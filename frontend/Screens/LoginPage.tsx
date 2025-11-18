@@ -1,0 +1,299 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  StatusBar,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import Ionicons from '@react-native-vector-icons/ionicons';
+
+const colors = {
+  bg: '#3A3A3A',
+  primary: '#F3BD55',
+  white: '#D9D9D9',
+  inputBorder: '#CCCCCC',
+  inputText: '#CACACA',
+  black: '#000000',
+};
+
+import { NavigationProp } from '@react-navigation/native';
+
+type RootStackParamList = {
+  SignupOptions: undefined;
+  GenrePreferences: undefined;
+};
+
+type LoginPageProps = {
+  navigation: NavigationProp<RootStackParamList>;
+};
+
+export default function LoginPage({ navigation }: LoginPageProps) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleLogin = () => {
+    console.log('Login with:', { email, password });
+    // After successful login
+    navigation.navigate('GenrePreferences');
+  };
+
+  const handleForgotPassword = () => {
+    console.log('Navigate to forgot password');
+    // Navigate to forgot password screen
+  };
+
+  const handleSocialLogin = (provider: string) => {
+    console.log(`Log in with ${provider}`);
+    // After successful social login
+    navigation.navigate('GenrePreferences');
+  };
+
+  const handleCreateAccount = () => {
+    navigation.navigate('SignupOptions');
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardView}
+      >
+        <View style={styles.content}>
+          <Text style={styles.title}>Log In</Text>
+          <Text style={styles.subtitle}>
+            Enter your credential to Login
+          </Text>
+
+          {/* Email Input */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Email</Text>
+            <View style={styles.inputWrapper}>
+              <Ionicons
+                name="mail-outline"
+                size={20}
+                color={colors.inputText}
+                style={styles.inputIcon}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Email address"
+                placeholderTextColor={colors.inputText}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
+          </View>
+
+          {/* Password Input */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Password</Text>
+            <View style={styles.inputWrapper}>
+              <Ionicons
+                name="lock-closed-outline"
+                size={20}
+                color={colors.inputText}
+                style={styles.inputIcon}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Enter password"
+                placeholderTextColor={colors.inputText}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+              />
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                style={styles.eyeIcon}
+              >
+                <Ionicons
+                  name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                  size={20}
+                  color={colors.inputText}
+                />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Forgot Password */}
+          <TouchableOpacity
+            onPress={handleForgotPassword}
+            style={styles.forgotPasswordContainer}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+          </TouchableOpacity>
+
+          {/* Login Button */}
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={handleLogin}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.loginButtonText}>Log In</Text>
+          </TouchableOpacity>
+
+          {/* Social Login */}
+          <Text style={styles.socialText}>Log In with</Text>
+          <View style={styles.socialButtons}>
+            <TouchableOpacity
+              style={styles.socialButton}
+              onPress={() => handleSocialLogin('Facebook')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="logo-facebook" size={24} color={colors.black} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.socialButton}
+              onPress={() => handleSocialLogin('Google')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="logo-google" size={24} color={colors.black} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Create Account */}
+          <View style={styles.createAccountContainer}>
+            <Text style={styles.createAccountText}>
+              Don't have an account?{' '}
+            </Text>
+            <TouchableOpacity
+              onPress={handleCreateAccount}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.createAccountLink}>Create acoount</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 38,
+    paddingTop: 80,
+    paddingBottom: 40,
+  },
+  title: {
+    fontSize: 36,
+    fontWeight: '700',
+    color: colors.primary,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  subtitle: {
+    fontSize: 20,
+    fontWeight: '400',
+    color: colors.white,
+    textAlign: 'center',
+    marginBottom: 70,
+  },
+  inputContainer: {
+    marginBottom: 24,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.white,
+    marginBottom: 8,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: 22,
+    height: 44,
+    paddingHorizontal: 16,
+  },
+  inputIcon: {
+    marginRight: 12,
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    color: colors.white,
+    padding: 0,
+  },
+  eyeIcon: {
+    padding: 4,
+  },
+  forgotPasswordContainer: {
+    alignSelf: 'flex-end',
+    marginBottom: 30,
+  },
+  forgotPasswordText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  loginButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 36,
+    height: 55,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  loginButtonText: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: colors.black,
+  },
+  socialText: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: colors.white,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  socialButtons: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 12,
+    marginBottom: 30,
+  },
+  socialButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  createAccountContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  createAccountText: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: colors.white,
+  },
+  createAccountLink: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: colors.primary,
+  },
+});
