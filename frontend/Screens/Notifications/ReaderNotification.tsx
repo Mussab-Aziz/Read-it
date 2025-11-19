@@ -8,7 +8,6 @@ import {
   Animated,
   SafeAreaView,
 } from 'react-native';
-// This is the main change: importing from 'react-native-vector-icons'
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
 interface NotificationSettings {

@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
-  FlatList,
   Alert,
 } from 'react-native';
 
@@ -53,6 +52,43 @@ const extraGenres: Genre[] = [
   { id: 'science', name: 'Science' },
 ];
 
+// --- DEFINITIONS ---
+
+interface GenreButtonProps {
+  genre: Genre;
+  isSelected: boolean;
+  onToggle: (genreId: string) => void;
+  // FIX: Explicitly adding key here to satisfy your strict TypeScript config
+  key?: string | number; 
+}
+
+const GenreButton = ({ genre, isSelected, onToggle }: GenreButtonProps) => {
+  return (
+    <TouchableOpacity
+      style={[
+        styles.genreButton,
+        isSelected ? styles.genreButtonSelected : styles.genreButtonUnselected,
+      ]}
+      onPress={() => onToggle(genre.id)}
+      activeOpacity={0.7}
+    >
+      <Text
+        style={[
+          styles.genreText,
+          isSelected ? styles.genreTextSelected : styles.genreTextUnselected,
+        ]}
+      >
+        {genre.name}
+      </Text>
+      <Text style={[isSelected ? styles.checkmark : styles.plusIcon]}>
+        {isSelected ? '✓' : '+'}
+      </Text>
+    </TouchableOpacity>
+  );
+};
+
+// --- MAIN APP ---
+
 export default function App() {
   const [selectedGenres, setSelectedGenres] = useState<Set<string>>(
     new Set(['fiction', 'thriller', 'sci-fi'])
@@ -75,8 +111,6 @@ export default function App() {
   const handleContinue = () => {
     if (canContinue) {
       console.log('Selected genres:', Array.from(selectedGenres));
-      // Here you would typically save the selected genres and navigate to the main app screen
-      // For now, we'll just log the selected genres
       Alert.alert('Success', 'Your genre preferences have been saved!');
     }
   };
@@ -133,37 +167,6 @@ export default function App() {
         </View>
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-interface GenreButtonProps {
-  genre: Genre;
-  isSelected: boolean;
-  onToggle: (genreId: string) => void;
-}
-
-function GenreButton({ genre, isSelected, onToggle }: GenreButtonProps) {
-  return (
-    <TouchableOpacity
-      style={[
-        styles.genreButton,
-        isSelected ? styles.genreButtonSelected : styles.genreButtonUnselected,
-      ]}
-      onPress={() => onToggle(genre.id)}
-      activeOpacity={0.7}
-    >
-      <Text
-        style={[
-          styles.genreText,
-          isSelected ? styles.genreTextSelected : styles.genreTextUnselected,
-        ]}
-      >
-        {genre.name}
-      </Text>
-      <Text style={[isSelected ? styles.checkmark : styles.plusIcon]}>
-        {isSelected ? '✓' : '+'}
-      </Text>
-    </TouchableOpacity>
   );
 }
 

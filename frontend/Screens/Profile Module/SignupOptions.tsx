@@ -109,7 +109,6 @@ const styles = StyleSheet.create({
     marginBottom: height * 0.12, // 12% of screen height
     textAlign: 'center',
     maxWidth: '90%',
-    adjustsFontSizeToFit: true,
   },
   buttonsContainer: {
     width: '100%',
