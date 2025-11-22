@@ -1,3 +1,3 @@
 // Change ONLY this line.
 // Example: "Auth/LoginPage" or "ModuleX/TestScreen"
-export const ENTRY_SCREEN = "ProfileModule/LoginPage";
+export const ENTRY_SCREEN = "HomeScreens/HomepageAuthor";
