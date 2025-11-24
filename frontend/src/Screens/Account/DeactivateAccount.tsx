@@ -2,141 +2,134 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   TextInput,
   TouchableOpacity,
   StyleSheet,
+  ScrollView,
   SafeAreaView,
   Alert,
-  // Image is imported but not used, keeping for completeness
-  Image, 
-  Platform, // Import Platform for better SafeArea handling if needed, though not strictly required here
+  // Dimensions import removed as it wasn't used, width was destructured but not utilized
+  Platform, // Imported for safe font selection
 } from 'react-native';
+// CLI setup requires installing 'react-native-vector-icons' and linking it
+// Installation: npm install react-native-vector-icons && npx react-native link react-native-vector-icons
+import Feather from 'react-native-vector-icons/Feather'; 
 
-// Import from 'react-native-vector-icons' instead of '@expo/vector-icons'
-// Install this dependency: npm install react-native-vector-icons && npx react-native link react-native-vector-icons
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; 
+// Removed: const { width } = Dimensions.get('window'); as 'width' was not used
 
-// Define the component's expected properties
-interface DeleteAccountScreenProps {
-  onBack?: () => void;
-  onConfirm?: (password: string) => void;
-}
-
-export default function DeleteAccountScreen({
-  onBack,
-  onConfirm,
-}: DeleteAccountScreenProps) {
+export default function DeactivateAccountScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleDelete = () => {
-    if (!password.trim()) {
+  const handleDeactivate = () => {
+    if (!password) {
       Alert.alert('Error', 'Please enter your password');
       return;
     }
-    // Call the confirmation handler with the entered password
-    onConfirm?.(password);
-  };
-
-  const handleCancel = () => {
-    Alert.alert('Cancel', 'Account deletion cancelled', [
-      { text: 'OK', onPress: onBack },
+    Alert.alert('Confirm', 'Are you sure you want to deactivate your account?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Deactivate',
+        onPress: () => {
+          console.log('Account deactivated with password:', password);
+          Alert.alert('Success', 'Your account has been deactivated');
+        },
+        style: 'destructive',
+      },
     ]);
   };
 
+  const handleCancel = () => {
+    setPassword('');
+    Alert.alert('Cancelled', 'Account deactivation cancelled');
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      {/* On Android, SafeAreaView only applies to padding, so a common pattern is to wrap the header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <MaterialIcons name="chevron-left" size={28} color="#D9D9D9" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Delete Account</Text>
-        {/* Placeholder to balance the header layout */}
-        <View style={{ width: 28 }} /> 
-      </View>
-
-      {/* Content */}
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Warning Banner */}
-        <View style={styles.warningBanner}>
-          <MaterialIcons name="warning" size={24} color="#353833" />
-          <View style={styles.warningTextContainer}>
-            <Text style={styles.warningTitle}>Important: This action is permanent</Text>
-            <Text style={styles.warningSubtitle}>it cannot be undone</Text>
-          </View>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton}>
+            {/* Feather icon usage remains the same */}
+            <Feather name="chevron-left" size={30} color="#D9D9D9" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Deactivate Account</Text>
         </View>
 
-        {/* What Happens Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>What Happens when you Deactivate:</Text>
-          
-          <View style={styles.listItem}>
-            <Text style={styles.listNumber}>1:</Text>
-            <Text style={styles.listText}>Your profile and Content will be deleted immediately</Text>
+        {/* Main Card */}
+        <View style={styles.card}>
+          {/* Warning Banner */}
+          <View style={styles.warningBanner}>
+            <View style={styles.warningIconContainer}>
+              <Text style={styles.warningIcon}>⚠</Text>
+            </View>
+            <Text style={styles.warningText}>Important: Please read Carefully</Text>
           </View>
 
-          <View style={styles.listItem}>
-            <Text style={styles.listNumber}>2:</Text>
-            <Text style={styles.listText}>You will lose all data of your all saved books and progess</Text>
-          </View>
-
-          <View style={styles.listItem}>
-            <Text style={styles.listNumber}>3:</Text>
-            <Text style={styles.listText}>Any pending earnings or sales data will be for fited</Text>
-          </View>
-
-          <View style={styles.listItem}>
-            <Text style={styles.listNumber}>4:</Text>
-            <Text style={styles.listText}>This action cannot be reversed</Text>
-          </View>
-        </View>
-
-        {/* Confirm Decision Section */}
-        <View style={styles.section}>
-          <Text style={styles.confirmTitle}>Confirm your Decision</Text>
-
-          <View style={styles.inputContainer}>
-            <View style={styles.inputWrapper}>
-              <MaterialIcons name="lock" size={20} color="#353833" style={styles.lockIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Re-Type password"
-                placeholderTextColor="#999"
-                secureTextEntry={!showPassword}
-                value={password}
-                onChangeText={setPassword}
-                // TextInput props are the same in both environments
-              />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <MaterialIcons
-                  name={showPassword ? 'visibility' : 'visibility-off'}
-                  size={20}
-                  color="#353833"
-                />
-              </TouchableOpacity>
+          {/* What Happens Section */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>What Happens when you Deactivate:</Text>
+            <View style={styles.listContainer}>
+              <Text style={styles.listItem}>
+                <Text style={styles.listNumber}>1: </Text>
+                <Text style={styles.listText}>Your profile and Content will hidden immediately</Text>
+              </Text>
+              <Text style={styles.listItem}>
+                <Text style={styles.listNumber}>2: </Text>
+                <Text style={styles.listText}>You will lose access of your all saved books and progess</Text>
+              </Text>
+              <Text style={styles.listItem}>
+                <Text style={styles.listNumber}>3: </Text>
+                <Text style={styles.listText}>Your account can reactivated by login in 30 days</Text>
+              </Text>
+              <Text style={styles.listItem}>
+                <Text style={styles.listNumber}>4: </Text>
+                <Text style={styles.listText}>Your whole data will be deleted after 30 days</Text>
+              </Text>
             </View>
           </View>
 
-          {/* Delete Button */}
-          <TouchableOpacity
-            style={styles.deleteButton}
-            onPress={handleDelete}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.deleteButtonText}>Deleted My Account</Text>
-          </TouchableOpacity>
+          {/* Confirm Decision Section */}
+          <View style={[styles.section, { marginTop: 24 }]}>
+            <Text style={styles.sectionTitle}>Confirm your Decision</Text>
 
-          {/* Cancel Button */}
-          <TouchableOpacity
-            style={styles.cancelButton}
-            onPress={handleCancel}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.cancelButtonText}>Cancel</Text>
-          </TouchableOpacity>
+            {/* Password Input */}
+            <View style={styles.passwordSection}>
+              <Text style={styles.label}>Re-Type Password</Text>
+              <View style={styles.passwordInputWrapper}>
+                <Feather name="lock" size={24} color="#666" style={styles.lockIcon} />
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder="Re-Type password"
+                  placeholderTextColor="#999"
+                  secureTextEntry={!showPassword}
+                  value={password}
+                  onChangeText={setPassword}
+                />
+                <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                  <Feather name={showPassword ? 'eye' : 'eye-off'} size={20} color="#666" />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Deactivate Button */}
+            <TouchableOpacity
+              style={styles.deactivateButton}
+              onPress={handleDeactivate}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.deactivateButtonText}>Deactivite My Account</Text>
+            </TouchableOpacity>
+
+            {/* Cancel Button */}
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={handleCancel}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -144,131 +137,152 @@ export default function DeleteAccountScreen({
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#3A3A3A',
+  },
   container: {
     flex: 1,
-    backgroundColor: '#FFF',
+    backgroundColor: '#3A3A3A',
+    paddingHorizontal: 16,
   },
   header: {
-    backgroundColor: '#3A3A3A',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    paddingVertical: 24,
+    marginBottom: 32,
+    position: 'relative',
   },
   backButton: {
-    padding: 4,
+    position: 'absolute',
+    left: 0,
+    padding: 8,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
     color: '#D9D9D9',
-    // CHANGED: Replaced custom font 'Inknut Antiqua' with a system default
+    // CHANGED: Replaced custom/generic font with a system default for CLI compatibility
     fontFamily: Platform.select({ ios: 'System', android: 'sans-serif-medium' }), 
     letterSpacing: 0.72,
   },
-  content: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 24,
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 5,
+    padding: 20,
+    marginBottom: 32,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
   },
   warningBanner: {
     backgroundColor: '#FFD21D',
     borderRadius: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     marginBottom: 24,
   },
-  warningTextContainer: {
-    marginLeft: 12,
+  warningIconContainer: {
+    marginRight: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  warningIcon: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  warningText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#000',
     flex: 1,
   },
-  warningTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#000',
-  },
-  warningSubtitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#000',
-  },
   section: {
-    marginBottom: 28,
+    marginBottom: 16,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#000',
-    marginBottom: 16,
+    marginBottom: 12,
+  },
+  listContainer: {
+    gap: 8,
   },
   listItem: {
-    flexDirection: 'row',
-    marginBottom: 12,
-    alignItems: 'flex-start',
+    fontSize: 14,
+    color: '#000',
+    lineHeight: 20,
   },
   listNumber: {
-    fontSize: 14,
     fontWeight: '600',
     color: '#000',
-    marginRight: 8,
   },
   listText: {
-    fontSize: 14,
     fontWeight: '300',
     color: '#000',
-    flex: 1,
   },
-  confirmTitle: {
-    fontSize: 16,
+  passwordSection: {
+    marginTop: 16,
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 13,
     fontWeight: '700',
-    color: '#000',
-    marginBottom: 16,
-    textAlign: 'center',
+    color: '#212020',
+    marginBottom: 8,
   },
-  inputContainer: {
-    marginBottom: 16,
-  },
-  inputWrapper: {
+  passwordInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#CCC',
-    borderRadius: 21,
+    borderColor: '#CCCCCC',
+    borderRadius: 25,
     paddingHorizontal: 12,
+    height: 43,
     backgroundColor: '#FFF',
-    height: 50,
   },
   lockIcon: {
     marginRight: 8,
   },
-  input: {
+  passwordInput: {
     flex: 1,
     fontSize: 16,
     color: '#000',
     paddingVertical: 8,
+    paddingHorizontal: 4,
+    // Add padding to fix text clipping on Android TextInput
+    paddingTop: Platform.OS === 'android' ? 0 : 8, 
+    paddingBottom: Platform.OS === 'android' ? 0 : 8,
   },
-  deleteButton: {
+  deactivateButton: {
     backgroundColor: '#F53535',
     borderRadius: 5,
-    paddingVertical: 14,
-    marginBottom: 12,
+    height: 58,
+    justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: 12,
   },
-  deleteButtonText: {
+  deactivateButtonText: {
     fontSize: 15,
     fontWeight: '700',
     color: '#FDFCF7',
     letterSpacing: 0.45,
   },
   cancelButton: {
-    borderWidth: 1,
-    borderColor: '#000',
+    backgroundColor: '#FDFCF7',
     borderRadius: 5,
-    paddingVertical: 14,
+    height: 58,
+    justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#161010',
   },
   cancelButtonText: {
     fontSize: 15,
