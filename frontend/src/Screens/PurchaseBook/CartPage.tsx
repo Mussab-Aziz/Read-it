@@ -9,6 +9,7 @@ import {
   Image,
   FlatList,
 } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 
 // ============================================
 // TYPES
@@ -84,7 +85,7 @@ const CartPage: React.FC<CartPageProps> = ({
         style={styles.removeButton}
         onPress={() => removeItem(item.id)}
       >
-        <CloseIcon />
+        <Ionicons name="close" size={20} color="#E0E0E0" />
       </TouchableOpacity>
     </View>
   );
@@ -139,7 +140,7 @@ const Header: React.FC<HeaderProps> = ({ onClose }) => {
   return (
     <View style={styles.header}>
       <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-        <Text style={styles.closeIcon}>×</Text>
+        <Ionicons name="close" size={28} color="#FFFFFF" />
       </TouchableOpacity>
       <Text style={styles.headerTitle}>My Cart</Text>
     </View>
@@ -163,10 +164,10 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
 }) => {
   const tabs = [
     { id: 'Reading', label: 'Reading', icon: 'book' },
-    { id: 'Shorts', label: 'Shorts', icon: 'clock' },
+    { id: 'Shorts', label: 'Shorts', icon: 'time' },
     { id: 'Home', label: 'Home', icon: 'home' },
     { id: 'Cart', label: 'Cart', icon: 'cart' },
-    { id: 'Profile', label: 'Profile', icon: 'user' },
+    { id: 'Profile', label: 'Profile', icon: 'person' },
   ];
 
   const handlePress = (tabId: string) => {
@@ -185,11 +186,11 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
           onPress={() => handlePress(tab.id)}
         >
           <View style={styles.navIconContainer}>
-            {tab.id === 'Reading' && <BookIcon />}
-            {tab.id === 'Shorts' && <ClockIcon />}
-            {tab.id === 'Home' && <HomeIcon />}
-            {tab.id === 'Cart' && <CartIcon />}
-            {tab.id === 'Profile' && <UserIcon />}
+            <Ionicons
+              name={activeTab === tab.id ? tab.icon : `${tab.icon}-outline`}
+              size={24}
+              color="#F3BD55"
+            />
           </View>
           <Text
             style={[
@@ -204,34 +205,6 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
     </View>
   );
 };
-
-// ============================================
-// SVG ICON COMPONENTS
-// ============================================
-
-const CloseIcon = () => (
-  <Text style={styles.closeIconSmall}>×</Text>
-);
-
-const BookIcon = () => (
-  <Text style={styles.navIcon}>📖</Text>
-);
-
-const ClockIcon = () => (
-  <Text style={styles.navIcon}>⏰</Text>
-);
-
-const HomeIcon = () => (
-  <Text style={styles.navIcon}>🏠</Text>
-);
-
-const CartIcon = () => (
-  <Text style={styles.navIcon}>🛒</Text>
-);
-
-const UserIcon = () => (
-  <Text style={styles.navIcon}>👤</Text>
-);
 
 // ============================================
 // STYLES
@@ -252,15 +225,6 @@ const styles = StyleSheet.create({
   closeButton: {
     padding: 8,
     marginRight: 16,
-  },
-  closeIcon: {
-    fontSize: 32,
-    color: '#FFFFFF',
-    fontWeight: '300',
-  },
-  closeIconSmall: {
-    fontSize: 20,
-    color: '#E0E0E0',
   },
   headerTitle: {
     fontSize: 24,
@@ -374,9 +338,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 4,
-  },
-  navIcon: {
-    fontSize: 24,
   },
   navLabel: {
     fontSize: 10,
