@@ -1,3 +1,3 @@
 // Change ONLY this line.
 // Example: "Auth/LoginPage" or "ModuleX/TestScreen"
-export const ENTRY_SCREEN = "SearchBooks/BookDetailForFreeBooks";
+export const ENTRY_SCREEN = "SearchBooks/BookDetailForPaidBooks";
