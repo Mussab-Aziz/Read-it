@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Animated,
   SafeAreaView,
+  Alert,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
@@ -37,7 +38,7 @@ const NotificationToggle = ({
       duration: 200,
       useNativeDriver: false,
     }).start();
-  }, [value]);
+  }, [value, animValue]);
 
   const translateX = animValue.interpolate({
     inputRange: [0, 1],
@@ -50,7 +51,16 @@ const NotificationToggle = ({
         styles.toggleContainer,
         { backgroundColor: value ? '#F3BD55' : '#666666' },
       ]}
-      onPress={() => onValueChange(!value)}
+      onPress={() => {
+        try {
+          onValueChange(!value);
+        } catch (e) {
+          // Log and surface error without crashing the app
+          // eslint-disable-next-line no-console
+          console.error('Toggle press handler error', e);
+          Alert.alert('Error', String(e));
+        }
+      }}
       activeOpacity={0.8}
     >
       <Animated.View
@@ -67,13 +77,52 @@ const NotificationToggle = ({
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 const BottomNavItem = ({ icon, label, onPress }: { icon: IoniconName; label: string; onPress?: () => void }) => (
-  <TouchableOpacity style={styles.navItem} onPress={onPress}>
+  <TouchableOpacity
+    style={styles.navItem}
+    onPress={() => {
+      try {
+        onPress?.();
+      } catch (e) {
+        // eslint-disable-next-line no-console
+        console.error('BottomNavItem onPress error', e);
+        Alert.alert('Error', String(e));
+      }
+    }}
+  >
     <Ionicons name={icon} size={28} color="#F3BD55" />
     <Text style={styles.navLabel}>{label}</Text>
   </TouchableOpacity>
 );
 
-export default function NotificationScreen() {
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; error: any }> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: any) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: any, info: any) {
+    // eslint-disable-next-line no-console
+    console.error('ErrorBoundary caught an error', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+          <Text style={{ color: '#fff', fontSize: 16, marginBottom: 8 }}>An unexpected error occurred.</Text>
+          <Text style={{ color: '#fff', fontSize: 12 }}>{String(this.state.error)}</Text>
+        </SafeAreaView>
+      );
+    }
+    return this.props.children as any;
+  }
+}
+
+function NotificationScreen() {
   const [settings, setSettings] = useState<NotificationSettings>({
     muteAll: true,
     newComments: true,
@@ -108,7 +157,7 @@ export default function NotificationScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => { try { /* no-op or navigation.goBack() if available */ } catch (e) { console.error(e); Alert.alert('Error', String(e)); } }}>
           <Ionicons name="chevron-back" size={30} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notification</Text>
@@ -214,7 +263,15 @@ export default function NotificationScreen() {
         {/* Reset to Default */}
         <TouchableOpacity
           style={styles.section}
-          onPress={resetToDefault}
+          onPress={() => {
+            try {
+              resetToDefault();
+            } catch (e) {
+              // eslint-disable-next-line no-console
+              console.error('resetToDefault error', e);
+              Alert.alert('Error', String(e));
+            }
+          }}
           activeOpacity={0.7}
         >
           <View style={styles.row}>
@@ -322,7 +379,7 @@ const styles = StyleSheet.create({
   navItem: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    // `gap` is not supported by all React Native versions; use spacing on children instead
   },
   navLabel: {
     fontSize: 12,
@@ -331,3 +388,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 });
+
+export default function ReaderNotificationSettingsWrapper() {
+  return (
+    <ErrorBoundary>
+      <NotificationScreen />
+    </ErrorBoundary>
+  );
+}

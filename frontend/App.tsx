@@ -1,14 +1,32 @@
 import React from "react";
-import { View, Text } from "react-native";
+import { View, Text, Alert } from "react-native";
 import { ENTRY_SCREEN } from "./src/config/entryScreen";
 
-// Import all your screens here (add more as needed)
-import YourPage from "./src/Screens/SearchBooks/BookDetailForPaidBooks";
+declare const global: any;
 
+// Import all your screens here (add more as needed)
+import YourPage from "./src/Screens/Notifications/ReaderNotificationSettings";
+
+// Install a global JS error handler so runtime exceptions are shown in the emulator
+const globalErrorHandler = (error: any, isFatal?: boolean) => {
+  // Log to console for adb / metro
+  // eslint-disable-next-line no-console
+  console.error('Global JS error', error);
+  try {
+    Alert.alert('Unhandled JS Exception', `${error?.name || 'Error'}: ${error?.message || String(error)}\n\n${error?.stack || ''}`);
+  } catch (e) {
+    // ignore
+  }
+};
+
+const ErrorUtilsAny: any = (global as any).ErrorUtils;
+if (ErrorUtilsAny && typeof ErrorUtilsAny.setGlobalHandler === 'function') {
+  ErrorUtilsAny.setGlobalHandler(globalErrorHandler);
+}
 
 // Map full paths → actual components
 const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
-  "SearchBooks/BookDetailForPaidBooks": YourPage,
+  "Notifications/ReaderNotificationSettings": YourPage,
 
   // Add more like:
   // "Module2/SomeScreen": SomeScreenComponent
