@@ -5,7 +5,7 @@ import { ENTRY_SCREEN } from "./src/config/entryScreen";
 declare const global: any;
 
 // Import all your screens here (add more as needed)
-import YourPage from "./src/Screens/Notifications/ReaderNotificationSettings";
+import YourPage from "./src/Screens/Account/ProfilePageForReader";
 
 // Install a global JS error handler so runtime exceptions are shown in the emulator
 const globalErrorHandler = (error: any, isFatal?: boolean) => {
@@ -26,7 +26,7 @@ if (ErrorUtilsAny && typeof ErrorUtilsAny.setGlobalHandler === 'function') {
 
 // Map full paths → actual components
 const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
-  "Notifications/ReaderNotificationSettings": YourPage,
+  "Account/ProfilePageForReader": YourPage,
 
   // Add more like:
   // "Module2/SomeScreen": SomeScreenComponent
