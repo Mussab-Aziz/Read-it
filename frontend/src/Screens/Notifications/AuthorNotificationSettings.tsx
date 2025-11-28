@@ -1,319 +1,215 @@
-import React, { useState, useEffect, useRef, ComponentProps } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
-  TouchableOpacity,
   StyleSheet,
-  Animated,
+  TouchableOpacity,
+  ScrollView,
   SafeAreaView,
-  Alert,
+  Switch,
+  StatusBar,
+  Platform
 } from 'react-native';
-// Using the same icon library that works in your Reader page
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ChevronLeft, RotateCcw } from 'lucide-react-native';
 
-// 1. Define Settings Interface
-interface AuthorNotificationSettings {
-  muteAll: boolean;
-  contentFlagged: boolean;
-  policyUpdate: boolean;
-  royaltyUpdates: boolean;
-  bookSale: boolean;
-  booksToFavorites: boolean;
-  newComments: boolean;
-  bookReviews: boolean;
-  bookRatings: boolean;
-}
+export default function AuthorNotificationScreen() {
+  // --- STATE MANAGEMENT ---
+  
+  // Master Toggle
+  const [muteAll, setMuteAll] = useState(false);
+  
+  // Moderation & Compliance
+  const [contentFlagged, setContentFlagged] = useState(true);
+  const [policyUpdate, setPolicyUpdate] = useState(true);
 
-// 2. The Toggle Component
-// Note: We use 'useNativeDriver: false' to match your working Reader page animations
-const NotificationToggle = ({
-  value,
-  onPress,
-}: {
-  value: boolean;
-  onPress: () => void;
-}) => {
-  const animValue = useRef(new Animated.Value(value ? 1 : 0)).current;
+  // Sales & Earnings Notifications
+  const [royaltyUpdates, setRoyaltyUpdates] = useState(true);
+  const [bookSale, setBookSale] = useState(true);
 
-  useEffect(() => {
-    Animated.timing(animValue, {
-      toValue: value ? 1 : 0,
-      duration: 200,
-      useNativeDriver: false, // Keep false for layout animations (width/colors)
-    }).start();
-  }, [value]);
+  // Community Notifications
+  const [booksFavorited, setBooksFavorited] = useState(true);
+  const [newComments, setNewComments] = useState(true);
+  const [bookReviews, setBookReviews] = useState(true);
+  const [bookRatings, setBookRatings] = useState(true);
 
-  const translateX = animValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [3, 29], // Thumb movement range
-  });
+  // --- REUSABLE COMPONENTS ---
 
-  return (
-    <TouchableOpacity
-      style={[
-        styles.toggleContainer,
-        { backgroundColor: value ? '#F3BD55' : '#666666' },
-      ]}
-          onPress={() => {
-            try {
-              onPress();
-            } catch (e) {
-              // eslint-disable-next-line no-console
-              console.error('NotificationToggle onPress error', e);
-              Alert.alert('Error', String(e));
-            }
-          }}
-      activeOpacity={0.8}
-    >
-      <Animated.View
-        style={[
-          styles.toggleThumb,
-          { transform: [{ translateX }] },
-        ]}
+  const SettingRow = ({ label, value, onValueChange, isLast = false }: { label: string, value: boolean, onValueChange: (val: boolean) => void, isLast?: boolean }) => (
+    <View style={[styles.row, !isLast && styles.rowBorder]}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Switch
+        trackColor={{ false: "#555", true: "#FDBA36" }} // Gold color from image
+        thumbColor={value ? "#FFFFFF" : "#f4f3f4"}
+        ios_backgroundColor="#3e3e3e"
+        onValueChange={onValueChange}
+        value={value}
+        style={styles.switch}
       />
-    </TouchableOpacity>
-  );
-};
-
-function AuthorNotificationScreen() {
-  // 3. Initialize State
-  const [settings, setSettings] = useState<AuthorNotificationSettings>({
-    muteAll: false,
-    contentFlagged: true,
-    policyUpdate: true,
-    royaltyUpdates: true,
-    bookSale: true,
-    booksToFavorites: true,
-    newComments: true,
-    bookReviews: true,
-    bookRatings: true,
-  });
-
-  // 4. Toggle Handler
-  const toggleSetting = (key: keyof AuthorNotificationSettings) => {
-    setSettings((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
-
-  const resetToDefault = () => {
-    setSettings({
-      muteAll: false,
-      contentFlagged: true,
-      policyUpdate: true,
-      royaltyUpdates: true,
-      bookSale: true,
-      booksToFavorites: true,
-      newComments: true,
-      bookReviews: true,
-      bookRatings: true,
-    });
-  };
-
-  // Helper to render rows cleanly and make the WHOLE row clickable
-  const renderRow = (label: string, key: keyof AuthorNotificationSettings, borderTop = false) => (
-    <TouchableOpacity
-      style={[styles.row, borderTop && { borderTopWidth: 1, borderTopColor: '#3A3A3A' }]}
-      onPress={() => {
-        try {
-          toggleSetting(key);
-        } catch (e) {
-          // eslint-disable-next-line no-console
-          console.error('renderRow onPress error', e);
-          Alert.alert('Error', String(e));
-        }
-      }}
-      activeOpacity={0.7}
-    >
-      <Text style={styles.rowText}>{label}</Text>
-      <NotificationToggle
-        value={settings[key]}
-        onPress={() => toggleSetting(key)}
-      />
-    </TouchableOpacity>
+    </View>
   );
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="#2C2C2C" />
+      
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity>
-          <Ionicons name="chevron-back" size={30} color="#D9D9D9" />
+        <TouchableOpacity style={styles.backButton}>
+          <ChevronLeft size={28} color="#E5E5E5" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notification</Text>
-        <View style={{ width: 30 }} />
+        <View style={{ width: 28 }} /> 
       </View>
 
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        
         {/* Mute All Section */}
-        <View style={styles.section}>
-          {renderRow('Mute All Notification', 'muteAll')}
+        <View style={styles.card}>
+          <SettingRow 
+            label="Mute All Notification" 
+            value={muteAll} 
+            onValueChange={setMuteAll} 
+            isLast={true}
+          />
         </View>
 
-        {/* Moderation & Compliance */}
-        <View style={styles.section}>
+        {/* Moderation & Compliance Section */}
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Moderation & Compliance</Text>
-          {renderRow('My Content Flagged', 'contentFlagged')}
-          {renderRow('Policy Update', 'policyUpdate', true)}
+          <SettingRow 
+            label="My Content Flagged" 
+            value={contentFlagged} 
+            onValueChange={setContentFlagged} 
+          />
+          <SettingRow 
+            label="Policy Update" 
+            value={policyUpdate} 
+            onValueChange={setPolicyUpdate} 
+            isLast={true}
+          />
         </View>
 
-        {/* Sales & Earnings */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Sales & Earnings</Text>
-          {renderRow('Royalty/Payout Updates', 'royaltyUpdates')}
-          {renderRow('Book Sale', 'bookSale', true)}
+        {/* Sales & Earnings Notifications Section */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Sales & Earnings Notifications</Text>
+          <SettingRow 
+            label="Royalty/Payout Updates" 
+            value={royaltyUpdates} 
+            onValueChange={setRoyaltyUpdates} 
+          />
+          <SettingRow 
+            label="Book Sale" 
+            value={bookSale} 
+            onValueChange={setBookSale} 
+            isLast={true}
+          />
         </View>
 
-        {/* Community Notifications */}
-        <View style={styles.section}>
+        {/* Community Notifications Section */}
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Community Notifications</Text>
-          {renderRow('Books Added to Favorites', 'booksToFavorites')}
-          {renderRow('New Comments', 'newComments', true)}
-          {renderRow('Book Reviews', 'bookReviews', true)}
-          {renderRow('Book Ratings', 'bookRatings', true)}
+          <SettingRow 
+            label="Books Added to Favorites" 
+            value={booksFavorited} 
+            onValueChange={setBooksFavorited} 
+          />
+          <SettingRow 
+            label="New Comments Books" 
+            value={newComments} 
+            onValueChange={setNewComments} 
+          />
+          <SettingRow 
+            label="Book Reviews" 
+            value={bookReviews} 
+            onValueChange={setBookReviews} 
+          />
+          <SettingRow 
+            label="Book Ratings" 
+            value={bookRatings} 
+            onValueChange={setBookRatings} 
+            isLast={true}
+          />
         </View>
 
         {/* Reset Button */}
-        <TouchableOpacity
-          style={styles.section}
-          onPress={() => {
-            try {
-              resetToDefault();
-            } catch (e) {
-              // eslint-disable-next-line no-console
-              console.error('resetToDefault error', e);
-              Alert.alert('Error', String(e));
-            }
-          }}
-          activeOpacity={0.7}
-        >
-          <View style={styles.row}>
-            <Text style={styles.rowText}>Reset to Default</Text>
-            <Ionicons name="refresh" size={36} color="#F3BD55" />
-          </View>
+        <TouchableOpacity style={[styles.card, styles.resetButton]} activeOpacity={0.7}>
+          <Text style={styles.resetText}>Reset to Default</Text>
+          <RotateCcw size={20} color="#FDBA36" />
         </TouchableOpacity>
 
-        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-// 5. Styles
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#3A3A3A',
+    backgroundColor: '#333333', // Dark gray background matching Author View
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 16,
     paddingVertical: 16,
-    paddingHorizontal: 18,
+    backgroundColor: '#333333',
+  },
+  backButton: {
+    padding: 4,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#D9D9D9',
-    letterSpacing: 0.72,
-  },
-  content: {
-    flex: 1,
+    fontSize: 20,
+    fontWeight: 'bold', 
+    color: '#E5E5E5',
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    letterSpacing: 0.5,
   },
   scrollContent: {
-    paddingHorizontal: 11,
-    paddingTop: 10,
-    paddingBottom: 20,
+    padding: 16,
+    paddingBottom: 40,
   },
-  section: {
-    backgroundColor: '#272828',
-    borderRadius: 5,
-    marginVertical: 8,
-    overflow: 'hidden',
+  card: {
+    backgroundColor: '#222222', // Darker card background
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '400',
-    color: '#FDFCF7',
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    marginBottom: 8,
-    letterSpacing: -0.408,
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 16,
   },
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 12,
-    paddingHorizontal: 10,
   },
-  rowText: {
-    fontSize: 18,
-    fontWeight: '400',
-    color: '#FFFFFF',
-    letterSpacing: -0.408,
+  rowBorder: {
+    // Optional border if you want distinct lines
+    // borderBottomWidth: 1,
+    // borderBottomColor: '#2A2A2A',
+  },
+  rowLabel: {
+    color: '#E5E5E5',
+    fontSize: 15,
     flex: 1,
-    paddingRight: 10,
   },
-  toggleContainer: {
-    width: 56,
-    height: 31,
-    borderRadius: 10,
-    justifyContent: 'center',
-    paddingHorizontal: 3,
+  switch: {
+    transform: [{ scaleX: 0.9 }, { scaleY: 0.9 }],
   },
-  toggleThumb: {
-    width: 22,
-    height: 25,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    elevation: 5,
+  resetButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+    paddingVertical: 18,
+  },
+  resetText: {
+    color: '#E5E5E5',
+    fontSize: 16,
+    fontWeight: '500',
   },
 });
-
-class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; error: any }> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error: any) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: any, info: any) {
-    // eslint-disable-next-line no-console
-    console.error('Author ErrorBoundary caught an error', error, info);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }}>
-          <Text style={{ color: '#fff', fontSize: 16, marginBottom: 8 }}>An unexpected error occurred.</Text>
-          <Text style={{ color: '#fff', fontSize: 12 }}>{String(this.state.error)}</Text>
-        </SafeAreaView>
-      );
-    }
-    return this.props.children as any;
-  }
-}
-
-export default function AuthorNotificationSettingsWrapper() {
-  return (
-    <ErrorBoundary>
-      <AuthorNotificationScreen />
-    </ErrorBoundary>
-  );
-}
