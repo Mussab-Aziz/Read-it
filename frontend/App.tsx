@@ -3,12 +3,12 @@ import { View, Text } from "react-native";
 import { ENTRY_SCREEN } from "./src/config/entryScreen";
 
 // Import all your screens here (add more as needed)
-import YourPage from "./src/Screens/Account/EarningAuthor";
+import YourPage from "./src/Screens/Account/AuthorInfoPage";
 
 
 // Map full paths → actual components
 const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
-  "Account/EarningAuthor": YourPage,
+  "Account/AuthorInfoPage": YourPage,
 
   // Add more like:
   // "Module2/SomeScreen": SomeScreenComponent
