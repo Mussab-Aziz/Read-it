@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   Image,
   FlatList,
@@ -12,6 +11,7 @@ import {
   Dimensions
 } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 // --- Types ---
 type Tab = 'Saved' | 'Purchased' | 'Downloads';

@@ -6,11 +6,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   Alert,
   // Dimensions import removed as it wasn't used, width was destructured but not utilized
   Platform, // Imported for safe font selection
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 // CLI setup requires installing 'react-native-vector-icons' and linking it
 // Installation: npm install react-native-vector-icons && npx react-native link react-native-vector-icons
 import Feather from 'react-native-vector-icons/Feather'; 

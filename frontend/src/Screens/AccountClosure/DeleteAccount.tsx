@@ -6,13 +6,13 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   Alert,
   // Image is imported but not used, keeping for completeness
   Image, 
   Platform, // Impor
   // t Platform for better SafeArea handling if needed, though not strictly required here
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Import from 'react-native-vector-icons' instead of '@expo/vector-icons'
 // Install this dependency: npm install react-native-vector-icons && npx react-native link react-native-vector-icons

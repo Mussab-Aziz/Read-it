@@ -5,11 +5,11 @@ import {
   Image,
   StyleSheet,
   FlatList,
-  SafeAreaView,
   ScrollView,
   TouchableOpacity,
   Dimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 // ============================================
 // BOOK CARD COMPONENT

@@ -5,10 +5,10 @@ import {
   Image,
   FlatList,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'react-native-feather';
 
 interface Notification {
