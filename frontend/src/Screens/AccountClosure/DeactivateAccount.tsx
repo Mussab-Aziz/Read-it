@@ -95,12 +95,12 @@ export default function DeactivateAccountScreen() {
 
             {/* Password Input */}
             <View style={styles.passwordSection}>
-              <Text style={styles.label}>Re-Type Password</Text>
+              <Text style={styles.label}>Enter your Password</Text>
               <View style={styles.passwordInputWrapper}>
                 <Feather name="lock" size={24} color="#666" style={styles.lockIcon} />
                 <TextInput
                   style={styles.passwordInput}
-                  placeholder="Re-Type password"
+                  placeholder="Enter your password"
                   placeholderTextColor="#999"
                   secureTextEntry={!showPassword}
                   value={password}

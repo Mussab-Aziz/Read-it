@@ -104,7 +104,7 @@ export default function DeleteAccountScreen({
               <MaterialIcons name="lock" size={20} color="#353833" style={styles.lockIcon} />
               <TextInput
                 style={styles.input}
-                placeholder="Re-Type password"
+                placeholder="Enter your password"
                 placeholderTextColor="#999"
                 secureTextEntry={!showPassword}
                 value={password}
