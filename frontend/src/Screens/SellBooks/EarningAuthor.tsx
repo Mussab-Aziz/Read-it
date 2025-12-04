@@ -5,17 +5,14 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  SafeAreaView,
   StatusBar,
   Dimensions,
   Platform
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
   ChevronLeft, 
-  Plus, 
   Wallet, 
-  TrendingUp, 
-  Clock, 
   ChevronRight,
   BookOpen,
   Timer,
@@ -87,34 +84,23 @@ export default function EarningsScreen() {
             <Text style={styles.balanceLabel}>Balance</Text>
             <Text style={styles.balanceAmount}>$50,540.00</Text>
           </View>
-          <TouchableOpacity style={styles.addButton}>
-            <Plus size={24} color="#000" />
-          </TouchableOpacity>
+          {/* Plus button removed here */}
         </View>
 
-        {/* Stats Cards (Gold & Black Theme) */}
+        {/* Stats Row */}
         <View style={styles.statsRow}>
-          {/* Card 1 - Gold */}
+          {/* Card 1 - Gold (Renamed to Dollar and expands to full width) */}
           <View style={[styles.statCard, styles.goldCard]}>
             <View style={styles.iconWrapperBlack}>
               <Wallet size={24} color="#FDBA36" />
             </View>
             <View>
-              <Text style={styles.statLabelDark}>Currency</Text>
+              <Text style={styles.statLabelDark}>Dollar</Text>
               <Text style={styles.statValueDark}>$20,321</Text>
             </View>
           </View>
-
-          {/* Card 2 - Dark */}
-          <View style={[styles.statCard, styles.darkCard]}>
-            <View style={styles.iconWrapperGold}>
-              <TrendingUp size={24} color="#000" />
-            </View>
-            <View>
-              <Text style={styles.statLabelLight}>Shares</Text>
-              <Text style={styles.statValueLight}>$15,500</Text>
-            </View>
-          </View>
+          
+          {/* Shares Card Removed */}
         </View>
 
         {/* Charts Section */}
@@ -145,7 +131,7 @@ export default function EarningsScreen() {
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Bottom Nav (Consistent with previous screens) */}
+      {/* Bottom Nav */}
       <View style={styles.bottomNav}>
         <NavButton icon={BookOpen} label="Reading" />
         <NavButton icon={Timer} label="Shorts" />
@@ -217,20 +203,10 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: 'bold',
   },
-  addButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FDBA36', // Gold
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   // Stats Cards
   statsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     marginBottom: 30,
-    gap: 12,
   },
   statCard: {
     flex: 1,
@@ -238,28 +214,18 @@ const styles = StyleSheet.create({
     padding: 16,
     height: 110,
     justifyContent: 'space-between',
+    // Added flexDirection row to make it look good as a wide card
+    flexDirection: 'column', 
+    alignItems: 'flex-start'
   },
   goldCard: {
     backgroundColor: '#FDBA36', // Gold Theme
-  },
-  darkCard: {
-    backgroundColor: '#2A2A2A', // Dark Theme
-    borderWidth: 1,
-    borderColor: '#333',
   },
   iconWrapperBlack: {
     width: 40,
     height: 40,
     borderRadius: 8,
     backgroundColor: '#1A1A1A',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconWrapperGold: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: '#FDBA36',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -271,17 +237,6 @@ const styles = StyleSheet.create({
   },
   statValueDark: {
     color: '#1A1A1A',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  statLabelLight: {
-    color: '#AAA',
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 12,
-  },
-  statValueLight: {
-    color: '#FFF',
     fontSize: 18,
     fontWeight: 'bold',
   },
@@ -359,7 +314,7 @@ const styles = StyleSheet.create({
   },
   // Info Cards (Payout)
   infoCard: {
-    backgroundColor: '#FFF', // White cards as per prototype, or could be dark. Prototype has white.
+    backgroundColor: '#FFF',
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
@@ -381,7 +336,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   actionButton: {
-    backgroundColor: '#1A1A1A', // Fixed: Removed duplicate key
+    backgroundColor: '#1A1A1A', 
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -415,4 +370,4 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontWeight: '500',
   },
-})
+});
