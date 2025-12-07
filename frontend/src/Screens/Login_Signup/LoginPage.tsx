@@ -31,6 +31,7 @@ type RootStackParamList = {
   GenrePreferences: undefined;
   HomepageReader: undefined;
   HomepageAuthor: undefined;
+  ForgotPassword: undefined;
 };
 
 type LoginPageProps = {
