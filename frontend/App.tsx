@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 import React, { useState, ComponentProps } from 'react';
 import {
   View,
@@ -236,6 +237,70 @@ export default function NotificationScreen() {
         <BottomNavItem icon="person" label="Profile" />
       </View>
     </SafeAreaView>
+=======
+﻿import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Linking } from 'react-native';
+import SignupOptions from './src/Screens/Login_Signup/SignupOptions';
+import LoginPage from './src/Screens/Login_Signup/LoginPage';
+import SignupForReader from './src/Screens/Login_Signup/SignupForReader';
+import SignupForAuthor from './src/Screens/Login_Signup/SignupForAuthor';
+import GenrePreferences from './src/Screens/Login_Signup/GenrePreferences';
+import ForgotPassword from './src/Screens/Login_Signup/ForgotPassword';
+import ResetPasswordPage from './src/Screens/Login_Signup/ResetPasswordPage';
+import ChangePasswordPage from './src/Screens/Login_Signup/ChangePasswordPage';
+import HomepageReader from './src/Screens/HomeScreens/HomepageReader';
+import HomepageAuthor from './src/Screens/HomeScreens/HomepageAuthor';
+
+const Stack = createNativeStackNavigator();
+
+// Deep linking configuration
+const linking = {
+  prefixes: ['readit://', 'https://readit.app', 'http://localhost:3000'],
+  config: {
+    screens: {
+      ResetPasswordPage: {
+        path: 'reset-password',
+        parse: {
+          token: (token: string) => token,
+        },
+      },
+      LoginPage: 'login',
+      SignupOptions: 'signup',
+      ForgotPassword: 'forgot-password',
+    },
+  },
+};
+
+export default function App() {
+  console.log('🚀 App starting with full navigation and deep linking...');
+  
+  return (
+    <NavigationContainer 
+      linking={linking}
+      fallback={<></>}
+      onReady={() => {
+        console.log('✅ Navigation ready with deep linking support');
+      }}
+    >
+      <Stack.Navigator 
+        initialRouteName="SignupOptions" 
+        screenOptions={{ headerShown: false }}
+      >
+        <Stack.Screen name="SignupOptions" component={SignupOptions} />
+        <Stack.Screen name="LoginPage" component={LoginPage} />
+        <Stack.Screen name="SignupForReader" component={SignupForReader} />
+        <Stack.Screen name="SignupForAuthor" component={SignupForAuthor} />
+        <Stack.Screen name="GenrePreferences" component={GenrePreferences} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+        <Stack.Screen name="ResetPasswordPage" component={ResetPasswordPage} />
+        <Stack.Screen name="ChangePasswordPage" component={ChangePasswordPage} />
+        <Stack.Screen name="HomepageReader" component={HomepageReader} />
+        <Stack.Screen name="HomepageAuthor" component={HomepageAuthor} />
+      </Stack.Navigator>
+    </NavigationContainer>
+>>>>>>> Stashed changes
   );
 }
 

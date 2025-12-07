@@ -9,8 +9,11 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import authService from '../../services/authService';
 
 const colors = {
   bg: '#3A3A3A',
@@ -26,6 +29,8 @@ import { NavigationProp } from '@react-navigation/native';
 type RootStackParamList = {
   SignupOptions: undefined;
   GenrePreferences: undefined;
+  HomepageReader: undefined;
+  HomepageAuthor: undefined;
 };
 
 type LoginPageProps = {
@@ -36,22 +41,46 @@ export default function LoginPage({ navigation }: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
-    console.log('Login with:', { email, password });
-    // After successful login
-    navigation.navigate('GenrePreferences');
+  const handleLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('Error', 'Please enter email and password');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await authService.login({ email, password });
+      
+      if (response.status === 'success') {
+        console.log('✅ Login successful!', response.data.user);
+        
+        // Navigate based on user role
+        if (response.data.user.role === 'author') {
+          navigation.navigate('HomepageAuthor');
+        } else {
+          navigation.navigate('HomepageReader');
+        }
+      }
+    } catch (error: any) {
+      console.error('Login error:', error);
+      Alert.alert('Login Failed', 'Invalid email or password');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleForgotPassword = () => {
-    console.log('Navigate to forgot password');
-    // Navigate to forgot password screen
+    navigation.navigate('ForgotPassword');
   };
 
   const handleSocialLogin = (provider: string) => {
-    console.log(`Log in with ${provider}`);
-    // After successful social login
-    navigation.navigate('GenrePreferences');
+    Alert.alert(
+      'Social Login',
+      `${provider} login feature coming soon!`,
+      [{ text: 'OK' }]
+    );
   };
 
   const handleCreateAccount = () => {
@@ -89,6 +118,7 @@ export default function LoginPage({ navigation }: LoginPageProps) {
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                editable={!loading}
               />
             </View>
           </View>
@@ -110,6 +140,7 @@ export default function LoginPage({ navigation }: LoginPageProps) {
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
+                editable={!loading}
               />
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
@@ -129,17 +160,23 @@ export default function LoginPage({ navigation }: LoginPageProps) {
             onPress={handleForgotPassword}
             style={styles.forgotPasswordContainer}
             activeOpacity={0.7}
+            disabled={loading}
           >
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
           </TouchableOpacity>
 
           {/* Login Button */}
           <TouchableOpacity
-            style={styles.loginButton}
+            style={[styles.loginButton, loading && styles.loginButtonDisabled]}
             onPress={handleLogin}
             activeOpacity={0.8}
+            disabled={loading}
           >
-            <Text style={styles.loginButtonText}>Log In</Text>
+            {loading ? (
+              <ActivityIndicator color={colors.black} />
+            ) : (
+              <Text style={styles.loginButtonText}>Log In</Text>
+            )}
           </TouchableOpacity>
 
           {/* Social Login */}
@@ -149,6 +186,7 @@ export default function LoginPage({ navigation }: LoginPageProps) {
               style={styles.socialButton}
               onPress={() => handleSocialLogin('Facebook')}
               activeOpacity={0.8}
+              disabled={loading}
             >
               <Ionicons name="logo-facebook" size={24} color={colors.black} />
             </TouchableOpacity>
@@ -156,6 +194,7 @@ export default function LoginPage({ navigation }: LoginPageProps) {
               style={styles.socialButton}
               onPress={() => handleSocialLogin('Google')}
               activeOpacity={0.8}
+              disabled={loading}
             >
               <Ionicons name="logo-google" size={24} color={colors.black} />
             </TouchableOpacity>
@@ -254,6 +293,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 30,
+  },
+  loginButtonDisabled: {
+    opacity: 0.6,
   },
   loginButtonText: {
     fontSize: 20,

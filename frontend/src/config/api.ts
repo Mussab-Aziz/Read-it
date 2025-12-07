@@ -1,0 +1,20 @@
+// API Configuration
+// For Android Emulator use: http://10.0.2.2:3000/api
+// For iOS Simulator use: http://localhost:3000/api
+// For Physical Device use: http://YOUR_IP:3000/api
+const API_BASE_URL = 'http://10.0.2.2:3000/api';
+
+export const API_ENDPOINTS = {
+  AUTH: {
+    SIGNUP: `${API_BASE_URL}/auth/signup`,
+    LOGIN: `${API_BASE_URL}/auth/login`,
+    CHANGE_PASSWORD: `${API_BASE_URL}/auth/change-password`,
+    FORGOT_PASSWORD: `${API_BASE_URL}/auth/forgot-password`,
+    RESET_PASSWORD: `${API_BASE_URL}/auth/reset-password`,
+    PROFILE: `${API_BASE_URL}/auth/profile`,
+    GENRES: `${API_BASE_URL}/auth/genres`,
+    GENRE_PREFERENCES: `${API_BASE_URL}/auth/genre-preferences`,
+  },
+};
+
+export default API_BASE_URL;

@@ -11,8 +11,10 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import authService from '../../services/authService';
 
 const colors = {
   bg: '#3A3A3A',
@@ -41,19 +43,49 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
   const [password, setPassword] = useState('');
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleSignUp = () => {
+  const handleSignUp = async () => {
     if (!agreeToTerms) {
       Alert.alert('Required', 'Please agree to Terms and Privacy Policy');
       return;
     }
-    console.log('Author sign up with:', { name, penName, email, phone, password });
-    navigation.navigate('GenrePreferences');
+
+    if (!name || !email || !phone || !password || !penName) {
+      Alert.alert('Error', 'Please fill in all fields');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await authService.signup({
+        name,
+        email,
+        phone,
+        password,
+        pen_name: penName,
+        role: 'author',
+      });
+
+      if (response.status === 'success') {
+        console.log('✅ Author signup successful!', response.data.user);
+        navigation.navigate('GenrePreferences');
+      }
+    } catch (error: any) {
+      console.error('Signup error:', error);
+      const errorMessage = error.response?.data?.message || 'Signup failed. Please try again.';
+      Alert.alert('Signup Failed', errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSocialSignup = (provider: string) => {
-    console.log(`Sign up with ${provider}`);
-    // Add social signup logic here
+    Alert.alert(
+      'Social Signup',
+      `${provider} signup feature coming soon!`,
+      [{ text: 'OK' }]
+    );
   };
 
   return (
@@ -217,11 +249,16 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
 
           {/* Sign Up Button */}
           <TouchableOpacity
-            style={styles.signupButton}
+            style={[styles.signupButton, loading && styles.signupButtonDisabled]}
             onPress={handleSignUp}
             activeOpacity={0.8}
+            disabled={loading}
           >
-            <Text style={styles.signupButtonText}>Sign Up</Text>
+            {loading ? (
+              <ActivityIndicator color={colors.black} />
+            ) : (
+              <Text style={styles.signupButtonText}>Sign Up</Text>
+            )}
           </TouchableOpacity>
 
           {/* Social Sign Up */}
@@ -342,6 +379,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
+  },
+  signupButtonDisabled: {
+    opacity: 0.6,
   },
   signupButtonText: {
     fontSize: 20,
