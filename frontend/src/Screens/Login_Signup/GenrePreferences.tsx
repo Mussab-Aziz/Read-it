@@ -9,12 +9,8 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-<<<<<<< Updated upstream:frontend/Screens/Profile Module/GenrePreferences.tsx
-=======
-import { SafeAreaView } from 'react-native-safe-area-context';
 import authService from '../../services/authService';
 import { NavigationProp } from '@react-navigation/native';
->>>>>>> Stashed changes:frontend/src/Screens/Login_Signup/GenrePreferences.tsx
 
 const colors = {
   bg: '#3A3A3A',

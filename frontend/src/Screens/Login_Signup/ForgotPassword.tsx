@@ -13,11 +13,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Mail } from 'lucide-react-native';
-<<<<<<< Updated upstream:frontend/Screens/Profile Module/ForgotPassword.tsx
-=======
-import { SafeAreaView } from 'react-native-safe-area-context';
 import authService from '../../services/authService';
->>>>>>> Stashed changes:frontend/src/Screens/Login_Signup/ForgotPassword.tsx
 
 export default function ForgotPasswordScreen({ navigation }: any) {
   const [email, setEmail] = useState('');
