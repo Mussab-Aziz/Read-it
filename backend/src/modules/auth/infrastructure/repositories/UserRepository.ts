@@ -129,4 +129,28 @@ export class UserRepository implements IUserRepository {
     `;
     await this.db.query(query, [userId]);
   }
+
+  async deactivateAccount(userId: string): Promise<void> {
+    const query = `
+      UPDATE users 
+      SET is_active = FALSE, updated_at = NOW() 
+      WHERE user_id = $1
+    `;
+    await this.db.query(query, [userId]);
+  }
+
+  async deleteAccount(userId: string): Promise<void> {
+    // Delete user and all related data (CASCADE will handle related tables)
+    const query = 'DELETE FROM users WHERE user_id = $1';
+    await this.db.query(query, [userId]);
+  }
+
+  async reactivateAccount(userId: string): Promise<void> {
+    const query = `
+      UPDATE users 
+      SET is_active = TRUE, updated_at = NOW() 
+      WHERE user_id = $1
+    `;
+    await this.db.query(query, [userId]);
+  }
 }

@@ -7,41 +7,91 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
-  // Dimensions import removed as it wasn't used, width was destructured but not utilized
-  Platform, // Imported for safe font selection
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-// CLI setup requires installing 'react-native-vector-icons' and linking it
-// Installation: npm install react-native-vector-icons && npx react-native link react-native-vector-icons
-import Feather from 'react-native-vector-icons/Feather'; 
+import Feather from 'react-native-vector-icons/Feather';
+import { API_ENDPOINTS } from '../../config/api';
+import authService from '../../services/authService';
 
-// Removed: const { width } = Dimensions.get('window'); as 'width' was not used
+interface DeactivateAccountScreenProps {
+  navigation: any;
+}
 
-export default function DeactivateAccountScreen() {
+export default function DeactivateAccountScreen({ navigation }: DeactivateAccountScreenProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleDeactivate = () => {
-    if (!password) {
+  const handleDeactivate = async () => {
+    if (!password.trim()) {
       Alert.alert('Error', 'Please enter your password');
       return;
     }
-    Alert.alert('Confirm', 'Are you sure you want to deactivate your account?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Deactivate',
-        onPress: () => {
-          console.log('Account deactivated with password:', password);
-          Alert.alert('Success', 'Your account has been deactivated');
+
+    Alert.alert(
+      'Confirm Deactivation',
+      'Are you sure you want to deactivate your account? You can reactivate it by logging in within 30 days.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Deactivate',
+          style: 'destructive',
+          onPress: async () => {
+            setLoading(true);
+            try {
+              const token = await authService.getToken();
+              if (!token) {
+                Alert.alert('Error', 'You must be logged in to deactivate your account');
+                return;
+              }
+
+              const response = await fetch(API_ENDPOINTS.AUTH.DEACTIVATE_ACCOUNT, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify({ password }),
+              });
+
+              const data = await response.json();
+
+              if (response.ok) {
+                Alert.alert(
+                  'Account Deactivated',
+                  'Your account has been deactivated successfully. You can reactivate it by logging in within 30 days.',
+                  [
+                    {
+                      text: 'OK',
+                      onPress: async () => {
+                        await authService.logout();
+                        navigation.reset({
+                          index: 0,
+                          routes: [{ name: 'LoginPage' }],
+                        });
+                      },
+                    },
+                  ]
+                );
+              } else {
+                Alert.alert('Error', data.message || 'Failed to deactivate account');
+              }
+            } catch (error) {
+              console.error('Deactivate account error:', error);
+              Alert.alert('Error', 'An error occurred while deactivating your account');
+            } finally {
+              setLoading(false);
+            }
+          },
         },
-        style: 'destructive',
-      },
-    ]);
+      ]
+    );
   };
 
   const handleCancel = () => {
-    setPassword('');
-    Alert.alert('Cancelled', 'Account deactivation cancelled');
+    navigation.goBack();
   };
 
   return (
@@ -49,8 +99,7 @@ export default function DeactivateAccountScreen() {
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton}>
-            {/* Feather icon usage remains the same */}
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
             <Feather name="chevron-left" size={30} color="#D9D9D9" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Deactivate Account</Text>
@@ -72,19 +121,19 @@ export default function DeactivateAccountScreen() {
             <View style={styles.listContainer}>
               <Text style={styles.listItem}>
                 <Text style={styles.listNumber}>1: </Text>
-                <Text style={styles.listText}>Your profile and Content will hidden immediately</Text>
+                <Text style={styles.listText}>Your profile and Content will be hidden immediately</Text>
               </Text>
               <Text style={styles.listItem}>
                 <Text style={styles.listNumber}>2: </Text>
-                <Text style={styles.listText}>You will lose access of your all saved books and progess</Text>
+                <Text style={styles.listText}>You will lose access to all your saved books and progress</Text>
               </Text>
               <Text style={styles.listItem}>
                 <Text style={styles.listNumber}>3: </Text>
-                <Text style={styles.listText}>Your account can reactivated by login in 30 days</Text>
+                <Text style={styles.listText}>Your account can be reactivated by logging in within 30 days</Text>
               </Text>
               <Text style={styles.listItem}>
                 <Text style={styles.listNumber}>4: </Text>
-                <Text style={styles.listText}>Your whole data will be deleted after 30 days</Text>
+                <Text style={styles.listText}>Your data will be permanently deleted after 30 days</Text>
               </Text>
             </View>
           </View>
@@ -105,6 +154,7 @@ export default function DeactivateAccountScreen() {
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
+                  editable={!loading}
                 />
                 <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
                   <Feather name={showPassword ? 'eye' : 'eye-off'} size={20} color="#666" />
@@ -114,11 +164,16 @@ export default function DeactivateAccountScreen() {
 
             {/* Deactivate Button */}
             <TouchableOpacity
-              style={styles.deactivateButton}
+              style={[styles.deactivateButton, loading && styles.buttonDisabled]}
               onPress={handleDeactivate}
               activeOpacity={0.8}
+              disabled={loading}
             >
-              <Text style={styles.deactivateButtonText}>Deactivite My Account</Text>
+              {loading ? (
+                <ActivityIndicator color="#FDFCF7" />
+              ) : (
+                <Text style={styles.deactivateButtonText}>Deactivate My Account</Text>
+              )}
             </TouchableOpacity>
 
             {/* Cancel Button */}
@@ -126,6 +181,7 @@ export default function DeactivateAccountScreen() {
               style={styles.cancelButton}
               onPress={handleCancel}
               activeOpacity={0.8}
+              disabled={loading}
             >
               <Text style={styles.cancelButtonText}>Cancel</Text>
             </TouchableOpacity>
@@ -268,6 +324,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   deactivateButtonText: {
     fontSize: 15,

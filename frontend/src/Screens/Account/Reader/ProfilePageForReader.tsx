@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,9 @@ import {
   Switch,
   StatusBar,
   Platform,
-  Dimensions
+  Dimensions,
+  ActivityIndicator,
+  Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
@@ -28,16 +30,66 @@ import {
   Timer,
   Book
 } from 'lucide-react-native';
+import authService, { User as UserType } from '../../../services/authService';
 
 const { width } = Dimensions.get('window');
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }: { navigation: any }) {
   const [isAuthorMode, setIsAuthorMode] = useState(false);
+  const [user, setUser] = useState<UserType | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadUserData();
+  }, []);
+
+  const loadUserData = async () => {
+    try {
+      const userData = await authService.getUser();
+      if (userData) {
+        setUser(userData);
+      }
+    } catch (error) {
+      console.error('Error loading user data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await authService.logout();
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'LoginPage' }],
+              });
+            } catch (error) {
+              console.error('Error logging out:', error);
+              Alert.alert('Error', 'Failed to logout. Please try again.');
+            }
+          },
+        },
+      ],
+      { cancelable: true }
+    );
+  };
 
   // Reusable Menu Item Component
-  const MenuItem = ({ icon: Icon, label, hasDivider = false, color = "#E5E5E5" }: { icon: any, label: string, hasDivider?: boolean, color?: string }) => (
+  const MenuItem = ({ icon: Icon, label, hasDivider = false, color = "#E5E5E5", onPress }: { icon: any, label: string, hasDivider?: boolean, color?: string, onPress?: () => void }) => (
     <View>
-      <TouchableOpacity activeOpacity={0.7} style={styles.menuItem}>
+      <TouchableOpacity activeOpacity={0.7} style={styles.menuItem} onPress={onPress}>
         <View style={styles.menuItemLeft}>
           <Icon size={22} color={color} strokeWidth={1.5} />
           <Text style={styles.menuItemText}>{label}</Text>
@@ -50,12 +102,12 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1A1A1A" />
+      <StatusBar barStyle="light-content" backgroundColor="#3A3A3A" />
       
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton}>
-          <ChevronLeft size={28} color="#FFF" />
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+          <ChevronLeft size={28} color="#FDFCF7" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Profile</Text>
         <View style={{ width: 28 }} /> 
@@ -73,8 +125,14 @@ export default function ProfileScreen() {
             </View>
           </View>
           
-          <Text style={styles.userName}>Sabrina Aryan</Text>
-          <Text style={styles.userEmail}>SabrinaAry208@gmail.com</Text>
+          {loading ? (
+            <ActivityIndicator size="small" color="#F3BD55" style={{ marginVertical: 10 }} />
+          ) : (
+            <>
+              <Text style={styles.userName}>{user?.name || 'User Name'}</Text>
+              <Text style={styles.userEmail}>{user?.email || 'user@email.com'}</Text>
+            </>
+          )}
           
           <TouchableOpacity style={styles.editButton} activeOpacity={0.8}>
             <Text style={styles.editButtonText}>Edit Profile</Text>
@@ -102,9 +160,9 @@ export default function ProfileScreen() {
           <MenuItem icon={Book} label="Genre Preferences" />
           <MenuItem icon={CreditCard} label="Payment" hasDivider />
           
-          <MenuItem icon={Clock} label="Deactivate Account" />
-          <MenuItem icon={Trash2} label="Delete Account" />
-          <MenuItem icon={LogOut} label="Log Out" />
+          <MenuItem icon={Clock} label="Deactivate Account" onPress={() => navigation.navigate('DeactivateAccount')} />
+          <MenuItem icon={Trash2} label="Delete Account" onPress={() => navigation.navigate('DeleteAccount')} />
+          <MenuItem icon={LogOut} label="Log Out" onPress={handleLogout} />
         </View>
         
         {/* Bottom padding to ensure content isn't hidden behind nav bar */}
@@ -113,26 +171,26 @@ export default function ProfileScreen() {
 
       {/* Bottom Navigation Bar */}
       <View style={styles.bottomNav}>
-        <NavButton icon={BookOpen} label="Reading" />
-        <NavButton icon={Timer} label="Shorts" />
-        <NavButton icon={Home} label="Home" />
-        <NavButton icon={ShoppingCart} label="Cart" />
-        <NavButton icon={User} label="Profile" active />
+        <NavButton icon={BookOpen} label="Reading" onPress={() => {}} />
+        <NavButton icon={Timer} label="Shorts" onPress={() => {}} />
+        <NavButton icon={Home} label="Home" onPress={() => navigation.navigate('HomepageReader')} />
+        <NavButton icon={ShoppingCart} label="Cart" onPress={() => {}} />
+        <NavButton icon={User} label="Profile" active onPress={() => {}} />
       </View>
     </SafeAreaView>
   );
 }
 
-const NavButton = ({ icon: Icon, label, active = false }: { icon: any, label: string, active?: boolean }) => (
-  <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+const NavButton = ({ icon: Icon, label, active = false, onPress }: { icon: any, label: string, active?: boolean, onPress?: () => void }) => (
+  <TouchableOpacity style={styles.navItem} activeOpacity={0.7} onPress={onPress}>
     <Icon 
       size={24} 
-      color={active ? "#D4AF37" : "#888"} 
+      color={active ? "#F3BD55" : "#888"} 
       strokeWidth={active ? 2.5 : 2}
     />
     <Text style={[
       styles.navLabel, 
-      { color: active ? "#D4AF37" : "#888" }
+      { color: active ? "#F3BD55" : "#888" }
     ]}>
       {label}
     </Text>
@@ -142,7 +200,7 @@ const NavButton = ({ icon: Icon, label, active = false }: { icon: any, label: st
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1A1A1A', // Dark background matching the image
+    backgroundColor: '#3A3A3A',
   },
   header: {
     flexDirection: 'row',
@@ -157,7 +215,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFF',
+    color: '#FDFCF7',
     letterSpacing: 0.5,
   },
   scrollContent: {
@@ -176,15 +234,15 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 2,
-    borderColor: '#D4AF37', // Gold border
+    borderColor: '#D4AF37',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#252525',
+    backgroundColor: 'transparent',
   },
   userName: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#FFF',
+    fontSize: 24,
+    fontWeight: '600',
+    color: '#FDFCF7',
     marginBottom: 4,
   },
   userEmail: {
@@ -244,37 +302,36 @@ const styles = StyleSheet.create({
   },
   menuItemText: {
     fontSize: 15,
-    color: '#E5E5E5',
+    color: '#FDFCF7',
     marginLeft: 16,
     fontWeight: '500',
   },
   divider: {
     height: 1,
-    backgroundColor: '#333',
+    backgroundColor: 'rgba(253, 252, 247, 0.2)',
     marginHorizontal: 12,
     marginVertical: 4,
   },
   bottomNav: {
     flexDirection: 'row',
     justifyContent: 'space-around',
+    alignItems: 'center',
     paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: '#252525',
+    paddingHorizontal: 8,
     borderTopWidth: 1,
-    borderTopColor: '#333',
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 12, // Handle iPhone X notch area
+    borderTopColor: '#555',
+    backgroundColor: '#3A3A3A',
   },
   navItem: {
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
   },
   navLabel: {
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
-    fontWeight: '500',
+    fontWeight: '800',
+    color: '#F3BD55',
+    fontFamily: 'Montserrat',
   },
 });

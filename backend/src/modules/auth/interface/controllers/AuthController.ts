@@ -6,6 +6,9 @@ import { ForgotPasswordUseCase } from '../../application/usecases/ForgotPassword
 import { ResetPasswordUseCase } from '../../application/usecases/ResetPasswordUseCase';
 import { SaveGenrePreferencesUseCase } from '../../application/usecases/SaveGenrePreferencesUseCase';
 import { GetGenresUseCase } from '../../application/usecases/GetGenresUseCase';
+import { DeactivateAccountUseCase } from '../../application/usecases/DeactivateAccountUseCase';
+import { DeleteAccountUseCase } from '../../application/usecases/DeleteAccountUseCase';
+import { ReactivateAccountUseCase } from '../../application/usecases/ReactivateAccountUseCase';
 import { UserRepository } from '../../infrastructure/repositories/UserRepository';
 import { GenreRepository } from '../../infrastructure/repositories/GenreRepository';
 import { AuthRequest } from '../../../../shared/middleware/auth';
@@ -18,6 +21,9 @@ export class AuthController {
   private resetPasswordUseCase: ResetPasswordUseCase;
   private saveGenrePreferencesUseCase: SaveGenrePreferencesUseCase;
   private getGenresUseCase: GetGenresUseCase;
+  private deactivateAccountUseCase: DeactivateAccountUseCase;
+  private deleteAccountUseCase: DeleteAccountUseCase;
+  private reactivateAccountUseCase: ReactivateAccountUseCase;
 
   constructor() {
     const userRepository = new UserRepository();
@@ -33,6 +39,9 @@ export class AuthController {
       genreRepository
     );
     this.getGenresUseCase = new GetGenresUseCase(genreRepository);
+    this.deactivateAccountUseCase = new DeactivateAccountUseCase(userRepository);
+    this.deleteAccountUseCase = new DeleteAccountUseCase(userRepository);
+    this.reactivateAccountUseCase = new ReactivateAccountUseCase(userRepository);
   }
 
   signup = async (req: Request, res: Response, next: NextFunction) => {
@@ -178,6 +187,74 @@ export class AuthController {
       res.status(200).json({
         status: 'success',
         data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deactivateAccount = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.userId!;
+      const { password } = req.body;
+
+      if (!password) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Password is required',
+        });
+      }
+
+      await this.deactivateAccountUseCase.execute(userId, password);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Account deactivated successfully',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteAccount = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.userId!;
+      const { password } = req.body;
+
+      if (!password) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Password is required',
+        });
+      }
+
+      await this.deleteAccountUseCase.execute(userId, password);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Account deleted successfully',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  reactivateAccount = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Email and password are required',
+        });
+      }
+
+      await this.reactivateAccountUseCase.execute(email, password);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Account reactivated successfully',
       });
     } catch (error) {
       next(error);

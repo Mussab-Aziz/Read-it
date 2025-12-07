@@ -8,8 +8,11 @@ import {
   TextInput,
   FlatList,
   Alert,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { launchImageLibrary } from 'react-native-image-picker';
 
 // ============================================
 // TYPES
@@ -34,19 +37,26 @@ interface Tag {
 interface AddBookPageProps {
   onBack?: () => void;
   onSubmit?: (bookData: any) => void;
+  navigation?: any;
 }
 
-const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit }) => {
-  const [bookTitle, setBookTitle] = useState('Rich dad poor dad');
-  const [authorName, setAuthorName] = useState('Tolstoy');
-  const [description, setDescription] = useState(
-    'Urunun hikayesini anlat.\nIpucu: Hikayesi anlatilan kitapar diger kitaplara gore 8 kat daha hizli satiliyor.'
-  );
-  const [pages, setPages] = useState('210');
-  const [publisher, setPublisher] = useState('Rehan Ahmed');
-  const [language, setLanguage] = useState('English');
-  const [sellingPrice, setSellingPrice] = useState('10');
-  const [platformFee, setPlatformFee] = useState('2');
+const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation }) => {
+  const [bookTitle, setBookTitle] = useState('');
+  const [authorName, setAuthorName] = useState('');
+  const [description, setDescription] = useState('');
+  const [pages, setPages] = useState('');
+  const [publisher, setPublisher] = useState('');
+  const [language, setLanguage] = useState('');
+  const [sellingPrice, setSellingPrice] = useState('');
+  const [bookCover, setBookCover] = useState<string | null>(null);
+
+  // Calculate platform fee as 20% of selling price
+  const calculatePlatformFee = (price: string) => {
+    const priceNum = parseFloat(price) || 0;
+    return (priceNum * 0.2).toFixed(2);
+  };
+  
+  const platformFee = calculatePlatformFee(sellingPrice);
 
   const [categories, setCategories] = useState<Category[]>([
     { id: '1', name: 'Action', selected: false },
@@ -65,7 +75,25 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit }) => {
     { id: '4', name: 'Money Making', selected: true },
   ]);
 
-  const earnings = Math.max(0, (parseInt(sellingPrice) || 0) - (parseInt(platformFee) || 0));
+  const earnings = Math.max(0, (parseFloat(sellingPrice) || 0) - (parseFloat(platformFee) || 0));
+
+  const handlePickCover = () => {
+    launchImageLibrary(
+      {
+        mediaType: 'photo',
+        quality: 0.8,
+      },
+      (response) => {
+        if (response.didCancel) {
+          console.log('User cancelled image picker');
+        } else if (response.errorCode) {
+          Alert.alert('Error', 'Failed to pick image');
+        } else if (response.assets && response.assets[0]) {
+          setBookCover(response.assets[0].uri || null);
+        }
+      }
+    );
+  };
 
   const toggleCategory = (id: string) => {
     setCategories(
@@ -109,10 +137,17 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit }) => {
       <Header onBack={onBack} />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        {/* Book Cover Placeholder */}
-        <View style={styles.bookCoverPlaceholder}>
-          <Text style={styles.bookCoverText}>Book Cover</Text>
-        </View>
+        {/* Book Cover Picker */}
+        <TouchableOpacity style={styles.bookCoverPlaceholder} onPress={handlePickCover}>
+          {bookCover ? (
+            <Image source={{ uri: bookCover }} style={styles.bookCoverImage} />
+          ) : (
+            <>
+              <Ionicons name="image" size={40} color="#888" />
+              <Text style={styles.bookCoverText}>Tap to select Book Cover</Text>
+            </>
+          )}
+        </TouchableOpacity>
 
         {/* Book Information Section */}
         <View style={styles.formSection}>
@@ -217,16 +252,19 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit }) => {
             <FormField
               label="Selling Price"
               value={sellingPrice}
-              onChangeText={setSellingPrice}
+              onChangeText={(text) => {
+                setSellingPrice(text);
+              }}
               keyboardType="decimal-pad"
               containerStyle={styles.priceField}
             />
             <FormField
-              label="Platform fee"
+              label="Platform fee (20%)"
               value={platformFee}
-              onChangeText={setPlatformFee}
+              onChangeText={() => {}} 
               keyboardType="decimal-pad"
               containerStyle={styles.priceField}
+              editable={false}
             />
           </View>
 
@@ -245,7 +283,33 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit }) => {
         >
           <Text style={styles.submitButtonText}>Submit</Text>
         </TouchableOpacity>
+
+        <View style={{ height: 80 }} />
       </ScrollView>
+
+      {/* Bottom Navigation - Author (3 buttons) */}
+      <View style={styles.bottomNav}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => navigation?.navigate('HomepageAuthor')}
+        >
+          <Ionicons name="home" size={28} color="#F3BD55" />
+          <Text style={styles.navLabel}>Home</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.navItem}>
+          <Ionicons name="add-circle" size={28} color="#F3BD55" />
+          <Text style={styles.navLabel}>Upload</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => navigation?.navigate('ProfilePageForAuthor')}
+        >
+          <Ionicons name="person-circle" size={28} color="#F3BD55" />
+          <Text style={styles.navLabel}>Profile</Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 };
@@ -279,6 +343,7 @@ interface FormFieldProps {
   onChangeText: (text: string) => void;
   keyboardType?: 'default' | 'numeric' | 'decimal-pad' | 'email-address';
   containerStyle?: any;
+  editable?: boolean;
 }
 
 const FormField: React.FC<FormFieldProps> = ({
@@ -287,6 +352,7 @@ const FormField: React.FC<FormFieldProps> = ({
   onChangeText,
   keyboardType = 'default',
   containerStyle,
+  editable = true,
 }) => {
   return (
     <View style={containerStyle || styles.formField}>
@@ -297,6 +363,7 @@ const FormField: React.FC<FormFieldProps> = ({
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         placeholderTextColor="#919191"
+        editable={editable}
       />
     </View>
   );
@@ -390,20 +457,23 @@ const styles = StyleSheet.create({
   },
   bookCoverPlaceholder: {
     width: '100%',
-    height: 160,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    backgroundColor: '#272828',
+    aspectRatio: 0.67,
+    backgroundColor: '#E0E0E0',
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 20,
-    marginBottom: 24,
+    marginBottom: 20,
+    overflow: 'hidden',
+  },
+  bookCoverImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
   },
   bookCoverText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#F3BD55',
+    fontSize: 16,
+    color: '#888',
+    marginTop: 8,
   },
   formSection: {
     marginBottom: 24,
@@ -582,6 +652,25 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#3A3A3A',
+  },
+  bottomNav: {
+    flexDirection: 'row',
+    backgroundColor: '#3A3A3A',
+    borderTopWidth: 1,
+    borderTopColor: '#555',
+    paddingVertical: 8,
+  },
+  navItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+  },
+  navLabel: {
+    color: '#F3BD55',
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 2,
   },
 });
 

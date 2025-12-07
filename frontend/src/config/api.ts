@@ -14,6 +14,9 @@ export const API_ENDPOINTS = {
     PROFILE: `${API_BASE_URL}/auth/profile`,
     GENRES: `${API_BASE_URL}/auth/genres`,
     GENRE_PREFERENCES: `${API_BASE_URL}/auth/genre-preferences`,
+    DEACTIVATE_ACCOUNT: `${API_BASE_URL}/auth/deactivate-account`,
+    DELETE_ACCOUNT: `${API_BASE_URL}/auth/delete-account`,
+    REACTIVATE_ACCOUNT: `${API_BASE_URL}/auth/reactivate-account`,
   },
 };
 

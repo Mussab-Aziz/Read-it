@@ -11,4 +11,7 @@ export interface IUserRepository {
   savePasswordResetToken(userId: string, token: string, expiry: Date): Promise<void>;
   findByPasswordResetToken(token: string): Promise<User | null>;
   clearPasswordResetToken(userId: string): Promise<void>;
+  deactivateAccount(userId: string): Promise<void>;
+  deleteAccount(userId: string): Promise<void>;
+  reactivateAccount(userId: string): Promise<void>;
 }

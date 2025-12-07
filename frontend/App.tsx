@@ -12,6 +12,11 @@ import ResetPasswordPage from './src/Screens/Login_Signup/ResetPasswordPage';
 import ChangePasswordPage from './src/Screens/Login_Signup/ChangePasswordPage';
 import HomepageReader from './src/Screens/HomeScreens/HomepageReader';
 import HomepageAuthor from './src/Screens/HomeScreens/HomepageAuthor';
+import ProfilePageForReader from './src/Screens/Account/Reader/ProfilePageForReader';
+import ProfilePageForAuthor from './src/Screens/Account/Author/ProfilePageForAuthor';
+import UploadBook from './src/Screens/AuthorUploads/UploadBook';
+import DeactivateAccount from './src/Screens/AccountClosure/DeactivateAccount';
+import DeleteAccount from './src/Screens/AccountClosure/DeleteAccount';
 
 const Stack = createNativeStackNavigator();
 
@@ -58,6 +63,11 @@ export default function App() {
         <Stack.Screen name="ChangePasswordPage" component={ChangePasswordPage} />
         <Stack.Screen name="HomepageReader" component={HomepageReader} />
         <Stack.Screen name="HomepageAuthor" component={HomepageAuthor} />
+        <Stack.Screen name="ProfilePageForReader" component={ProfilePageForReader} />
+        <Stack.Screen name="ProfilePageForAuthor" component={ProfilePageForAuthor} />
+        <Stack.Screen name="UploadBook" component={UploadBook} />
+        <Stack.Screen name="DeactivateAccount" component={DeactivateAccount} />
+        <Stack.Screen name="DeleteAccount" component={DeleteAccount} />
       </Stack.Navigator>
     </NavigationContainer>
   );

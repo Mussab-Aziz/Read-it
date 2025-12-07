@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import authService from '../../services/authService';
+import { API_ENDPOINTS } from '../../config/api';
 
 const colors = {
   bg: '#3A3A3A',
@@ -66,7 +67,58 @@ export default function LoginPage({ navigation }: LoginPageProps) {
       }
     } catch (error: any) {
       console.error('Login error:', error);
-      Alert.alert('Login Failed', 'Invalid email or password');
+      
+      // Check if account is deactivated
+      if (error.message && error.message.includes('deactivated')) {
+        Alert.alert(
+          'Account Deactivated',
+          'Your account has been deactivated. Would you like to reactivate it?',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { 
+              text: 'Reactivate', 
+              onPress: () => handleReactivate()
+            }
+          ]
+        );
+      } else {
+        Alert.alert('Login Failed', 'Invalid email or password');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReactivate = async () => {
+    if (!email || !password) {
+      Alert.alert('Error', 'Please enter email and password first');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(API_ENDPOINTS.AUTH.REACTIVATE_ACCOUNT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        Alert.alert(
+          'Success',
+          'Your account has been reactivated! Please login again.',
+          [{ text: 'OK', onPress: () => handleLogin() }]
+        );
+      } else {
+        Alert.alert('Error', data.message || 'Failed to reactivate account');
+      }
+    } catch (error) {
+      console.error('Reactivation error:', error);
+      Alert.alert('Error', 'Failed to reactivate account');
     } finally {
       setLoading(false);
     }

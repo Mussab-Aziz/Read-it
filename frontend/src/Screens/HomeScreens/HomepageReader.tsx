@@ -70,7 +70,7 @@ const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
   </View>
 );
 
-function HomeScreen() {
+function HomeScreen({ navigation }: { navigation: any }) {
   const renderBookItem = ({ item }: { item: typeof BOOK_DATA[0] }) => (
     <BookCard book={item} />
   );
@@ -183,7 +183,7 @@ function HomeScreen() {
           <Text style={styles.navText}>Cart</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem}>
+        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('ProfilePageForReader')}>
           <User size={22} color="#F3BD55" />
           <Text style={styles.navText}>Profile</Text>
         </TouchableOpacity>
@@ -348,6 +348,6 @@ const styles = StyleSheet.create({
   },
 });
 // Export as HomepageReader for navigation
-export default function HomepageReader() {
-  return <HomeScreen />;
+export default function HomepageReader({ navigation }: { navigation: any }) {
+  return <HomeScreen navigation={navigation} />;
 }

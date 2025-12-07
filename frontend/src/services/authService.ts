@@ -134,9 +134,11 @@ class AuthService {
       if (data.status === 'success') {
         await this.storeToken(data.data.token);
         await this.storeUser(data.data.user);
+        return data;
+      } else {
+        // Throw error with the message from backend
+        throw new Error(data.message || 'Login failed');
       }
-
-      return data;
     } catch (error) {
       console.error('Login error:', error);
       throw error;

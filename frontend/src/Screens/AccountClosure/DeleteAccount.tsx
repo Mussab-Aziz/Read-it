@@ -7,56 +7,102 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
-  // Image is imported but not used, keeping for completeness
-  Image, 
-  Platform, // Impor
-  // t Platform for better SafeArea handling if needed, though not strictly required here
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { API_ENDPOINTS } from '../../config/api';
+import authService from '../../services/authService';
 
-// Import from 'react-native-vector-icons' instead of '@expo/vector-icons'
-// Install this dependency: npm install react-native-vector-icons && npx react-native link react-native-vector-icons
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; 
-
-// Define the component's expected properties
 interface DeleteAccountScreenProps {
-  onBack?: () => void;
-  onConfirm?: (password: string) => void;
+  navigation: any;
 }
 
-export default function DeleteAccountScreen({
-  onBack,
-  onConfirm,
-}: DeleteAccountScreenProps) {
+export default function DeleteAccountScreen({ navigation }: DeleteAccountScreenProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!password.trim()) {
       Alert.alert('Error', 'Please enter your password');
       return;
     }
-    // Call the confirmation handler with the entered password
-    onConfirm?.(password);
+
+    Alert.alert(
+      'Confirm Deletion',
+      'Are you sure you want to permanently delete your account? This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setLoading(true);
+            try {
+              const token = await authService.getToken();
+              if (!token) {
+                Alert.alert('Error', 'You must be logged in to delete your account');
+                return;
+              }
+
+              const response = await fetch(API_ENDPOINTS.AUTH.DELETE_ACCOUNT, {
+                method: 'DELETE',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify({ password }),
+              });
+
+              const data = await response.json();
+
+              if (response.ok) {
+                Alert.alert(
+                  'Account Deleted',
+                  'Your account has been permanently deleted.',
+                  [
+                    {
+                      text: 'OK',
+                      onPress: async () => {
+                        await authService.logout();
+                        navigation.reset({
+                          index: 0,
+                          routes: [{ name: 'LoginPage' }],
+                        });
+                      },
+                    },
+                  ]
+                );
+              } else {
+                Alert.alert('Error', data.message || 'Failed to delete account');
+              }
+            } catch (error) {
+              console.error('Delete account error:', error);
+              Alert.alert('Error', 'An error occurred while deleting your account');
+            } finally {
+              setLoading(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleCancel = () => {
-    Alert.alert('Cancel', 'Account deletion cancelled', [
-      { text: 'OK', onPress: onBack },
-    ]);
+    navigation.goBack();
   };
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      {/* On Android, SafeAreaView only applies to padding, so a common pattern is to wrap the header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <MaterialIcons name="chevron-left" size={28} color="#D9D9D9" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Delete Account</Text>
-        {/* Placeholder to balance the header layout */}
-        <View style={{ width: 28 }} /> 
+        <View style={{ width: 28 }} />
       </View>
 
       {/* Content */}
@@ -72,7 +118,7 @@ export default function DeleteAccountScreen({
 
         {/* What Happens Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>What Happens when you Deactivate:</Text>
+          <Text style={styles.sectionTitle}>What Happens when you Delete:</Text>
           
           <View style={styles.listItem}>
             <Text style={styles.listNumber}>1:</Text>
@@ -81,12 +127,12 @@ export default function DeleteAccountScreen({
 
           <View style={styles.listItem}>
             <Text style={styles.listNumber}>2:</Text>
-            <Text style={styles.listText}>You will lose all data of your all saved books and progess</Text>
+            <Text style={styles.listText}>You will lose all data of your saved books and progress</Text>
           </View>
 
           <View style={styles.listItem}>
             <Text style={styles.listNumber}>3:</Text>
-            <Text style={styles.listText}>Any pending earnings or sales data will be for fited</Text>
+            <Text style={styles.listText}>Any pending earnings or sales data will be forfeited</Text>
           </View>
 
           <View style={styles.listItem}>
@@ -109,7 +155,7 @@ export default function DeleteAccountScreen({
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={setPassword}
-                // TextInput props are the same in both environments
+                editable={!loading}
               />
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
                 <MaterialIcons
@@ -123,11 +169,16 @@ export default function DeleteAccountScreen({
 
           {/* Delete Button */}
           <TouchableOpacity
-            style={styles.deleteButton}
+            style={[styles.deleteButton, loading && styles.buttonDisabled]}
             onPress={handleDelete}
             activeOpacity={0.8}
+            disabled={loading}
           >
-            <Text style={styles.deleteButtonText}>Deleted My Account</Text>
+            {loading ? (
+              <ActivityIndicator color="#FDFCF7" />
+            ) : (
+              <Text style={styles.deleteButtonText}>Delete My Account</Text>
+            )}
           </TouchableOpacity>
 
           {/* Cancel Button */}
@@ -135,6 +186,7 @@ export default function DeleteAccountScreen({
             style={styles.cancelButton}
             onPress={handleCancel}
             activeOpacity={0.8}
+            disabled={loading}
           >
             <Text style={styles.cancelButtonText}>Cancel</Text>
           </TouchableOpacity>
@@ -147,7 +199,7 @@ export default function DeleteAccountScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF',
+    backgroundColor: '#3A3A3A',
   },
   header: {
     backgroundColor: '#3A3A3A',
@@ -164,14 +216,14 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     color: '#D9D9D9',
-    // CHANGED: Replaced custom font 'Inknut Antiqua' with a system default
-    fontFamily: Platform.select({ ios: 'System', android: 'sans-serif-medium' }), 
+    fontFamily: Platform.select({ ios: 'System', android: 'sans-serif-medium' }),
     letterSpacing: 0.72,
   },
   content: {
     flex: 1,
     paddingHorizontal: 16,
     paddingVertical: 24,
+    backgroundColor: '#FFF',
   },
   warningBanner: {
     backgroundColor: '#FFD21D',
@@ -257,6 +309,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginBottom: 12,
     alignItems: 'center',
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   deleteButtonText: {
     fontSize: 15,
