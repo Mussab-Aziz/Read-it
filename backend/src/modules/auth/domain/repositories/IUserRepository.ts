@@ -1,0 +1,14 @@
+import { User, CreateUserDTO } from '../entities/User';
+
+export interface IUserRepository {
+  create(userData: CreateUserDTO): Promise<User>;
+  findByEmail(email: string): Promise<User | null>;
+  findById(userId: string): Promise<User | null>;
+  findByPhone(phone: string): Promise<User | null>;
+  updatePassword(userId: string, hashedPassword: string): Promise<void>;
+  addUserGenres(userId: string, genreIds: number[]): Promise<void>;
+  getUserGenres(userId: string): Promise<number[]>;
+  savePasswordResetToken(userId: string, token: string, expiry: Date): Promise<void>;
+  findByPasswordResetToken(token: string): Promise<User | null>;
+  clearPasswordResetToken(userId: string): Promise<void>;
+}

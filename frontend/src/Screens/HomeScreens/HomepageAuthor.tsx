@@ -306,4 +306,25 @@ const getResponsiveStyles = (width: number) => {
   });
 };
 
-export default MyProfile;
+// Wrapper component for navigation
+export default function HomepageAuthor() {
+  const handleBack = () => {
+    console.log('Back pressed');
+  };
+
+  const handleEditProfile = () => {
+    console.log('Edit profile pressed');
+  };
+
+  const handleNavigate = (screen: string) => {
+    console.log('Navigate to:', screen);
+  };
+
+  return (
+    <MyProfile 
+      onBack={handleBack}
+      onEditProfile={handleEditProfile}
+      onNavigate={handleNavigate}
+    />
+  );
+}

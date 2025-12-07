@@ -70,7 +70,7 @@ const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
   </View>
 );
 
-export default function HomeScreen({ }) {
+function HomeScreen() {
   const renderBookItem = ({ item }: { item: typeof BOOK_DATA[0] }) => (
     <BookCard book={item} />
   );
@@ -347,3 +347,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Montserrat',
   },
 });
+// Export as HomepageReader for navigation
+export default function HomepageReader() {
+  return <HomeScreen />;
+}

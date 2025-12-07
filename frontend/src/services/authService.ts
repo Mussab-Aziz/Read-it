@@ -1,0 +1,321 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_ENDPOINTS } from '../config/api';
+
+// Types
+export interface SignupData {
+  name: string;
+  email: string;
+  phone?: string;
+  password: string;
+  role: 'reader' | 'author';
+  pen_name?: string;
+}
+
+export interface LoginData {
+  email: string;
+  password: string;
+}
+
+export interface User {
+  user_id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  pen_name?: string;
+  role: 'reader' | 'author';
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuthResponse {
+  status: string;
+  data: {
+    user: User;
+    token: string;
+  };
+}
+
+export interface Genre {
+  genre_id: number;
+  name: string;
+}
+
+// Auth Service Class
+class AuthService {
+  // Store token in AsyncStorage
+  async storeToken(token: string): Promise<void> {
+    try {
+      await AsyncStorage.setItem('token', token);
+    } catch (error) {
+      console.error('Error storing token:', error);
+      throw error;
+    }
+  }
+
+  // Get token from AsyncStorage
+  async getToken(): Promise<string | null> {
+    try {
+      return await AsyncStorage.getItem('token');
+    } catch (error) {
+      console.error('Error getting token:', error);
+      return null;
+    }
+  }
+
+  // Remove token from AsyncStorage
+  async removeToken(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem('token');
+      await AsyncStorage.removeItem('user');
+    } catch (error) {
+      console.error('Error removing token:', error);
+    }
+  }
+
+  // Store user data
+  async storeUser(user: User): Promise<void> {
+    try {
+      await AsyncStorage.setItem('user', JSON.stringify(user));
+    } catch (error) {
+      console.error('Error storing user:', error);
+    }
+  }
+
+  // Get user data
+  async getUser(): Promise<User | null> {
+    try {
+      const userData = await AsyncStorage.getItem('user');
+      return userData ? JSON.parse(userData) : null;
+    } catch (error) {
+      console.error('Error getting user:', error);
+      return null;
+    }
+  }
+
+  // Signup
+  async signup(userData: SignupData): Promise<AuthResponse> {
+    try {
+      const response = await fetch(API_ENDPOINTS.AUTH.SIGNUP, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(userData),
+      });
+
+      const data = await response.json();
+
+      if (data.status === 'success') {
+        await this.storeToken(data.data.token);
+        await this.storeUser(data.data.user);
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Signup error:', error);
+      throw error;
+    }
+  }
+
+  // Login
+  async login(credentials: LoginData): Promise<AuthResponse> {
+    try {
+      const response = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(credentials),
+      });
+
+      const data = await response.json();
+
+      if (data.status === 'success') {
+        await this.storeToken(data.data.token);
+        await this.storeUser(data.data.user);
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    }
+  }
+
+  // Logout
+  async logout(): Promise<void> {
+    await this.removeToken();
+  }
+
+  // Get all genres
+  async getGenres(): Promise<Genre[]> {
+    try {
+      const response = await fetch(API_ENDPOINTS.AUTH.GENRES, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const data = await response.json();
+
+      if (data.status === 'success') {
+        return data.data.genres;
+      }
+
+      return [];
+    } catch (error) {
+      console.error('Get genres error:', error);
+      throw error;
+    }
+  }
+
+  // Save genre preferences
+  async saveGenrePreferences(genreIds: number[]): Promise<any> {
+    try {
+      const token = await this.getToken();
+
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(API_ENDPOINTS.AUTH.GENRE_PREFERENCES, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ genreIds }),
+      });
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Save genre preferences error:', error);
+      throw error;
+    }
+  }
+
+  // Change password
+  async changePassword(newPassword: string, confirmPassword: string): Promise<any> {
+    try {
+      const token = await this.getToken();
+
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(API_ENDPOINTS.AUTH.CHANGE_PASSWORD, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ newPassword, confirmPassword }),
+      });
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Change password error:', error);
+      throw error;
+    }
+  }
+
+  // Forgot password - sends reset link to email
+  async forgotPassword(email: string): Promise<any> {
+    try {
+      // Increase timeout for email sending (30 seconds)
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+      const response = await fetch(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error: any) {
+      console.error('Forgot password error:', error);
+      if (error.name === 'AbortError') {
+        throw new Error('Request timeout. Please check your connection and try again.');
+      }
+      throw error;
+    }
+  }
+
+  // Reset password using token
+  async resetPassword(token: string, newPassword: string, confirmPassword: string): Promise<any> {
+    try {
+      const response = await fetch(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ token, newPassword, confirmPassword }),
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to reset password');
+      }
+      
+      return data;
+    } catch (error: any) {
+      console.error('Reset password error:', error);
+      throw error;
+    }
+  }
+
+  // Get user profile
+  async getProfile(): Promise<User | null> {
+    try {
+      const token = await this.getToken();
+
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(API_ENDPOINTS.AUTH.PROFILE, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (data.status === 'success') {
+        await this.storeUser(data.data.user);
+        return data.data.user;
+      }
+
+      return null;
+    } catch (error) {
+      console.error('Get profile error:', error);
+      throw error;
+    }
+  }
+
+  // Check if user is authenticated
+  async isAuthenticated(): Promise<boolean> {
+    const token = await this.getToken();
+    return token !== null;
+  }
+}
+
+export default new AuthService();
