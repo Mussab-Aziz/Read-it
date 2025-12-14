@@ -6,18 +6,17 @@ import {
   Image,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   FlatList,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Menu,
   Search,
   MessageCircle,
   ChevronRight,
-  Home as HomeIcon,
-  User,
-  Plus,
+  Bookmark,
 } from 'lucide-react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 
 const BOOK_DATA = [
   {
@@ -49,27 +48,28 @@ const FEATURED_BOOK = {
 
 interface BookCardProps {
   book: typeof BOOK_DATA[0];
+  showBookmark?: boolean;
 }
 
-const BookCard: React.FC<BookCardProps> = ({ book }) => (
+const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
   <View style={styles.bookCard}>
     <Image source={{ uri: book.image }} style={styles.bookImage} />
     <View style={styles.bookInfo}>
       <Text style={styles.bookTitle}>{book.title}</Text>
       <Text style={styles.bookAuthor}>{book.author}</Text>
+      {showBookmark && (
+        <TouchableOpacity style={styles.bookmarkButton}>
+          <Bookmark size={13} color="#FDFCF7" />
+        </TouchableOpacity>
+      )}
     </View>
   </View>
 );
 
-export default function AuthorHomeScreen({ }) {
+function HomeScreen({ navigation }: { navigation: any }) {
   const renderBookItem = ({ item }: { item: typeof BOOK_DATA[0] }) => (
     <BookCard book={item} />
   );
-
-  const handleUpload = () => {
-    // TODO: Implement upload functionality
-    console.log('Upload pressed');
-  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -155,24 +155,20 @@ export default function AuthorHomeScreen({ }) {
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Bottom Navigation - Author Version */}
+      {/* Bottom Navigation - Author (3 buttons) */}
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem}>
-          <View style={styles.homeIconContainer}>
-            <HomeIcon size={26} color="#F3BD55" fill="#F3BD55" />
-          </View>
+          <Ionicons name="home" size={28} color="#F3BD55" />
           <Text style={styles.navText}>Home</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.uploadButton} onPress={handleUpload}>
-          <View style={styles.uploadIconCircle}>
-            <Plus size={27} color="#F3BD55" strokeWidth={3} />
-          </View>
+        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('UploadBook')}>
+          <Ionicons name="add-circle" size={28} color="#F3BD55" />
           <Text style={styles.navText}>Upload</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem}>
-          <User size={22} color="#F3BD55" />
+        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('ProfilePageForAuthor')}>
+          <Ionicons name="person-circle" size={28} color="#F3BD55" />
           <Text style={styles.navText}>Profile</Text>
         </TouchableOpacity>
       </View>
@@ -236,109 +232,93 @@ const styles = StyleSheet.create({
     borderRadius: 7.5,
     marginBottom: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4.96 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
-    shadowRadius: 4.96,
+    shadowRadius: 3.84,
     elevation: 5,
   },
   bookInfo: {
     position: 'relative',
   },
   bookTitle: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '700',
     color: '#FDFCF7',
-    letterSpacing: 0.288,
     marginBottom: 4,
+    letterSpacing: 0.39,
   },
   bookAuthor: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: '400',
     color: '#FDFCF7',
-    letterSpacing: 0.238,
+    opacity: 0.7,
+    letterSpacing: 0.33,
+  },
+  bookmarkButton: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    padding: 4,
   },
   featuredCard: {
     flexDirection: 'row',
-    backgroundColor: '#FFEB00',
-    borderRadius: 6.2,
+    backgroundColor: '#4A4A4A',
+    borderRadius: 12,
     padding: 16,
-    marginTop: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4.13 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4.13,
-    elevation: 5,
+    gap: 16,
   },
   featuredImage: {
     width: 118,
-    height: 172,
-    borderRadius: 6.2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4.13 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4.13,
-    elevation: 5,
+    height: 153,
+    borderRadius: 7.5,
   },
   featuredContent: {
     flex: 1,
-    marginLeft: 16,
     justifyContent: 'center',
   },
   featuredCategory: {
-    fontSize: 9,
-    fontWeight: '700',
-    color: '#000',
-    letterSpacing: 0.264,
+    fontSize: 10,
+    fontWeight: '400',
+    color: '#F3BD55',
     marginBottom: 8,
+    letterSpacing: 0.3,
   },
   featuredTitle: {
-    fontSize: 22,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#000',
-    letterSpacing: 0.66,
+    color: '#FDFCF7',
     marginBottom: 8,
+    letterSpacing: 0.48,
   },
   featuredSubtitle: {
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '400',
-    color: '#000',
-    letterSpacing: 0.396,
-    lineHeight: 15.84,
+    color: '#FDFCF7',
+    opacity: 0.8,
+    letterSpacing: 0.33,
+    lineHeight: 16,
   },
   bottomNav: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 8,
+    backgroundColor: '#3A3A3A',
     borderTopWidth: 1,
     borderTopColor: '#555',
-    backgroundColor: '#3A3A3A',
+    paddingVertical: 12,
+    paddingHorizontal: 8,
   },
   navItem: {
-    alignItems: 'center',
-    gap: 4,
-  },
-  uploadButton: {
-    alignItems: 'center',
-    gap: 4,
-  },
-  uploadIconCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 3,
-    borderColor: '#F3BD55',
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  homeIconContainer: {
-    padding: 2,
+    gap: 4,
   },
   navText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#F3BD55',
-    fontFamily: 'Montserrat',
   },
 });
+
+export default function HomepageAuthor({ navigation }: { navigation: any }) {
+  return <HomeScreen navigation={navigation} />;
+}

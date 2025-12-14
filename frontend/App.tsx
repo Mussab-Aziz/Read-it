@@ -1,32 +1,74 @@
-import React from "react";
-import { View, Text } from "react-native";
-import { ENTRY_SCREEN } from "./src/config/entryScreen";
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Linking } from 'react-native';
+import SignupOptions from './src/Screens/Login_Signup/SignupOptions';
+import LoginPage from './src/Screens/Login_Signup/LoginPage';
+import SignupForReader from './src/Screens/Login_Signup/SignupForReader';
+import SignupForAuthor from './src/Screens/Login_Signup/SignupForAuthor';
+import GenrePreferences from './src/Screens/Login_Signup/GenrePreferences';
+import ForgotPassword from './src/Screens/Login_Signup/ForgotPassword';
+import ResetPasswordPage from './src/Screens/Login_Signup/ResetPasswordPage';
+import ChangePasswordPage from './src/Screens/Login_Signup/ChangePasswordPage';
+import HomepageReader from './src/Screens/HomeScreens/HomepageReader';
+import HomepageAuthor from './src/Screens/HomeScreens/HomepageAuthor';
+import ProfilePageForReader from './src/Screens/Account/Reader/ProfilePageForReader';
+import ProfilePageForAuthor from './src/Screens/Account/Author/ProfilePageForAuthor';
+import UploadBook from './src/Screens/AuthorUploads/UploadBook';
+import DeactivateAccount from './src/Screens/AccountClosure/DeactivateAccount';
+import DeleteAccount from './src/Screens/AccountClosure/DeleteAccount';
 
-// Import all your screens here (add more as needed)
-import YourPage from "./src/Screens/PurchaseBook/OrderCompletionPage";
+const Stack = createNativeStackNavigator();
 
-
-// Map full paths → actual components
-const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
-  "PurchaseBook/OrderCompletionPage": YourPage,
-
-  // Add more like:
-  // "Module2/SomeScreen": SomeScreenComponent
+// Deep linking configuration
+const linking = {
+  prefixes: ['readit://', 'https://readit.app', 'http://localhost:3000'],
+  config: {
+    screens: {
+      ResetPasswordPage: {
+        path: 'reset-password',
+        parse: {
+          token: (token: string) => token,
+        },
+      },
+      LoginPage: 'login',
+      SignupOptions: 'signup',
+      ForgotPassword: 'forgot-password',
+    },
+  },
 };
 
 export default function App() {
-  const SelectedScreen = SCREEN_MAP[ENTRY_SCREEN];
-
-  if (!SelectedScreen) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontSize: 18, fontWeight: "600", textAlign: "center" }}>
-          ❌ ERROR: Screen "{ENTRY_SCREEN}" not found.{"\n\n"}
-          Add it to SCREEN_MAP in App.tsx.
-        </Text>
-      </View>
-    );
-  }
-
-  return <SelectedScreen />;
+  console.log('🚀 App starting with full navigation and deep linking...');
+  
+  return (
+    <NavigationContainer 
+      linking={linking}
+      fallback={<></>}
+      onReady={() => {
+        console.log('✅ Navigation ready with deep linking support');
+      }}
+    >
+      <Stack.Navigator 
+        initialRouteName="SignupOptions" 
+        screenOptions={{ headerShown: false }}
+      >
+        <Stack.Screen name="SignupOptions" component={SignupOptions} />
+        <Stack.Screen name="LoginPage" component={LoginPage} />
+        <Stack.Screen name="SignupForReader" component={SignupForReader} />
+        <Stack.Screen name="SignupForAuthor" component={SignupForAuthor} />
+        <Stack.Screen name="GenrePreferences" component={GenrePreferences} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+        <Stack.Screen name="ResetPasswordPage" component={ResetPasswordPage} />
+        <Stack.Screen name="ChangePasswordPage" component={ChangePasswordPage} />
+        <Stack.Screen name="HomepageReader" component={HomepageReader} />
+        <Stack.Screen name="HomepageAuthor" component={HomepageAuthor} />
+        <Stack.Screen name="ProfilePageForReader" component={ProfilePageForReader} />
+        <Stack.Screen name="ProfilePageForAuthor" component={ProfilePageForAuthor} />
+        <Stack.Screen name="UploadBook" component={UploadBook} />
+        <Stack.Screen name="DeactivateAccount" component={DeactivateAccount} />
+        <Stack.Screen name="DeleteAccount" component={DeleteAccount} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
 }

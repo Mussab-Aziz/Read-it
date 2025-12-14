@@ -3,7 +3,16 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 project.ext.vectoricons = [
-    iconFontNames: [ 'Ionicons.ttf' ]
+    // Include all icon font files used across the app so fonts.gradle copies them
+    iconFontNames: [
+        'Ionicons.ttf',
+        'MaterialCommunityIcons.ttf',
+        'EvilIcons.ttf',
+        'MaterialIcons.ttf',
+        'Feather.ttf',
+        'FontAwesome.ttf',
+        'AntDesign.ttf',
+    ]
 ]
 apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")
 

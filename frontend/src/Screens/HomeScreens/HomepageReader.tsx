@@ -6,9 +6,9 @@ import {
   Image,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   FlatList,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Menu,
   Search,
@@ -70,7 +70,7 @@ const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
   </View>
 );
 
-export default function HomeScreen({ }) {
+function HomeScreen({ navigation }: { navigation: any }) {
   const renderBookItem = ({ item }: { item: typeof BOOK_DATA[0] }) => (
     <BookCard book={item} />
   );
@@ -183,7 +183,7 @@ export default function HomeScreen({ }) {
           <Text style={styles.navText}>Cart</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem}>
+        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('ProfilePageForReader')}>
           <User size={22} color="#F3BD55" />
           <Text style={styles.navText}>Profile</Text>
         </TouchableOpacity>
@@ -347,3 +347,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Montserrat',
   },
 });
+// Export as HomepageReader for navigation
+export default function HomepageReader({ navigation }: { navigation: any }) {
+  return <HomeScreen navigation={navigation} />;
+}

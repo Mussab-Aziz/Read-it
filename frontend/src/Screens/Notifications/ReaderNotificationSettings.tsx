@@ -1,239 +1,140 @@
-import React, { useState, ComponentProps } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
-  TouchableOpacity,
   StyleSheet,
-  Animated,
-  SafeAreaView,
+  TouchableOpacity,
+  ScrollView,
+  Switch,
+  StatusBar,
+  Platform
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-
-interface NotificationSettings {
-  muteAll: boolean;
-  newComments: boolean;
-  mentions: boolean;
-  newChapter: boolean;
-  newShorts: boolean;
-  readingReminder: boolean;
-  wishlistSale: boolean;
-  achievementUnlocked: boolean;
-  streakUpdate: boolean;
-}
-
-const NotificationToggle = ({
-  value,
-  onValueChange,
-}: {
-  value: boolean;
-  onValueChange: (value: boolean) => void;
-}) => {
-  const animValue = React.useRef(new Animated.Value(value ? 1 : 0)).current;
-
-  React.useEffect(() => {
-    Animated.timing(animValue, {
-      toValue: value ? 1 : 0,
-      duration: 200,
-      useNativeDriver: false,
-    }).start();
-  }, [value]);
-
-  const translateX = animValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [3, 29],
-  });
-
-  return (
-    <TouchableOpacity
-      style={[
-        styles.toggleContainer,
-        { backgroundColor: value ? '#F3BD55' : '#666666' },
-      ]}
-      onPress={() => onValueChange(!value)}
-      activeOpacity={0.8}
-    >
-      <Animated.View
-        style={[
-          styles.toggleThumb,
-          { transform: [{ translateX }] },
-        ]}
-      />
-    </TouchableOpacity>
-  );
-};
-
-// This type definition works perfectly with the new import
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
-
-const BottomNavItem = ({ icon, label, onPress }: { icon: IoniconName; label: string; onPress?: () => void }) => (
-  <TouchableOpacity style={styles.navItem} onPress={onPress}>
-    <Ionicons name={icon} size={28} color="#F3BD55" />
-    <Text style={styles.navLabel}>{label}</Text>
-  </TouchableOpacity>
-);
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChevronLeft, RotateCcw } from 'lucide-react-native';
 
 export default function NotificationScreen() {
-  const [settings, setSettings] = useState<NotificationSettings>({
-    muteAll: true,
-    newComments: true,
-    mentions: true,
-    newChapter: true,
-    newShorts: true,
-    readingReminder: true,
-    wishlistSale: true,
-    achievementUnlocked: true,
-    streakUpdate: true,
-  });
+  // State for all toggles
+  const [muteAll, setMuteAll] = useState(false);
+  
+  // Community & Social
+  const [newComments, setNewComments] = useState(true);
+  const [mentions, setMentions] = useState(true);
 
-  const toggleSetting = (key: keyof NotificationSettings) => {
-    setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  // Reading & Discovery
+  const [newChapter, setNewChapter] = useState(true);
+  const [newShorts, setNewShorts] = useState(true);
+  const [dailyReminder, setDailyReminder] = useState(true);
+  const [wishlistSale, setWishlistSale] = useState(true);
 
-  const resetToDefault = () => {
-    setSettings({
-      muteAll: true,
-      newComments: true,
-      mentions: true,
-      newChapter: true,
-      newShorts: true,
-      readingReminder: true,
-      wishlistSale: true,
-      achievementUnlocked: true,
-      streakUpdate: true,
-    });
-  };
+  // Gamification
+  const [achievement, setAchievement] = useState(true);
+  const [streakUpdate, setStreakUpdate] = useState(true);
+
+  // Reusable Row Component
+  const SettingRow = ({ label, value, onValueChange, isLast = false }: { label: string, value: boolean, onValueChange: (val: boolean) => void, isLast?: boolean }) => (
+    <View style={[styles.row, !isLast && styles.rowBorder]}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Switch
+        trackColor={{ false: "#555", true: "#FDBA36" }} // Gold color from image
+        thumbColor={value ? "#FFFFFF" : "#f4f3f4"}
+        ios_backgroundColor="#3e3e3e"
+        onValueChange={onValueChange}
+        value={value}
+        style={styles.switch}
+      />
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="#2C2C2C" />
+      
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity>
-          <Ionicons name="chevron-back" size={30} color="white" />
+        <TouchableOpacity style={styles.backButton}>
+          <ChevronLeft size={28} color="#E5E5E5" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notification</Text>
-        <View style={{ width: 30 }} />
+        <View style={{ width: 28 }} /> 
       </View>
 
-      {/* Content */}
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Mute All Notification */}
-        <View style={styles.section}>
-          <View style={styles.row}>
-            <Text style={styles.rowText}>Mute All Notification</Text>
-            <NotificationToggle
-              value={settings.muteAll}
-              onValueChange={() => toggleSetting('muteAll')}
-            />
-          </View>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        
+        {/* Mute All Section */}
+        <View style={styles.card}>
+          <SettingRow 
+            label="Mute All Notification" 
+            value={muteAll} 
+            onValueChange={setMuteAll} 
+            isLast={true}
+          />
         </View>
 
-        {/* Community & Social */}
-        <View style={styles.section}>
+        {/* Community & Social Section */}
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Community & Social</Text>
-
-          <View style={styles.row}>
-            <Text style={styles.rowText}>New Comments</Text>
-            <NotificationToggle
-              value={settings.newComments}
-              onValueChange={() => toggleSetting('newComments')}
-            />
-          </View>
-
-          <View style={[styles.row, { borderTopWidth: 1, borderTopColor: '#3A3A3A' }]}>
-            <Text style={styles.rowText}>Mentions (@username)</Text>
-            <NotificationToggle
-              value={settings.mentions}
-              onValueChange={() => toggleSetting('mentions')}
-            />
-          </View>
+          <SettingRow 
+            label="New Comments" 
+            value={newComments} 
+            onValueChange={setNewComments} 
+          />
+          <SettingRow 
+            label="Mentions (@username)" 
+            value={mentions} 
+            onValueChange={setMentions} 
+            isLast={true}
+          />
         </View>
 
-        {/* Reading & Discovery */}
-        <View style={styles.section}>
+        {/* Reading & Discovery Section */}
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Reading & Discovery</Text>
-
-          <View style={styles.row}>
-            <Text style={styles.rowText}>New Chapter</Text>
-            <NotificationToggle
-              value={settings.newChapter}
-              onValueChange={() => toggleSetting('newChapter')}
-            />
-          </View>
-
-          <View style={[styles.row, { borderTopWidth: 1, borderTopColor: '#3A3A3A' }]}>
-            <Text style={styles.rowText}>New Shorts</Text>
-            <NotificationToggle
-              value={settings.newShorts}
-              onValueChange={() => toggleSetting('newShorts')}
-            />
-          </View>
-
-          <View style={[styles.row, { borderTopWidth: 1, borderTopColor: '#3A3A3A' }]}>
-            <Text style={styles.rowText}>Reading(Daily Reminder)</Text>
-            <NotificationToggle
-              value={settings.readingReminder}
-              onValueChange={() => toggleSetting('readingReminder')}
-            />
-          </View>
-
-          <View style={[styles.row, { borderTopWidth: 1, borderTopColor: '#3A3A3A' }]}>
-            <Text style={styles.rowText}>Wishlist on Sale</Text>
-            <NotificationToggle
-              value={settings.wishlistSale}
-              onValueChange={() => toggleSetting('wishlistSale')}
-            />
-          </View>
+          <SettingRow 
+            label="New Chapter" 
+            value={newChapter} 
+            onValueChange={setNewChapter} 
+          />
+          <SettingRow 
+            label="New Shorts" 
+            value={newShorts} 
+            onValueChange={setNewShorts} 
+          />
+          <SettingRow 
+            label="Reading(Daily Reminder)" 
+            value={dailyReminder} 
+            onValueChange={setDailyReminder} 
+          />
+          <SettingRow 
+            label="Wishlist on Sale" 
+            value={wishlistSale} 
+            onValueChange={setWishlistSale} 
+            isLast={true}
+          />
         </View>
 
-        {/* Gamification */}
-        <View style={styles.section}>
+        {/* Gamification Section */}
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Gamification</Text>
-
-          <View style={styles.row}>
-            <Text style={styles.rowText}>Achievement Unlocked</Text>
-            <NotificationToggle
-              value={settings.achievementUnlocked}
-              onValueChange={() => toggleSetting('achievementUnlocked')}
-            />
-          </View>
-
-          <View style={[styles.row, { borderTopWidth: 1, borderTopColor: '#3A3A3A' }]}>
-            <Text style={styles.rowText}>Streak Update</Text>
-            <NotificationToggle
-              value={settings.streakUpdate}
-              onValueChange={() => toggleSetting('streakUpdate')}
-            />
-          </View>
+          <SettingRow 
+            label="Achievement Unlocked" 
+            value={achievement} 
+            onValueChange={setAchievement} 
+          />
+          <SettingRow 
+            label="Streak Update" 
+            value={streakUpdate} 
+            onValueChange={setStreakUpdate} 
+            isLast={true}
+          />
         </View>
 
-        {/* Reset to Default */}
-        <TouchableOpacity
-          style={styles.section}
-          onPress={resetToDefault}
-          activeOpacity={0.7}
-        >
-          <View style={styles.row}>
-            <Text style={styles.rowText}>Reset to Default</Text>
-            <Ionicons name="refresh" size={36} color="#F3BD55" />
-          </View>
+        {/* Reset Button */}
+        <TouchableOpacity style={[styles.card, styles.resetButton]} activeOpacity={0.7}>
+          <Text style={styles.resetText}>Reset to Default</Text>
+          <RotateCcw size={20} color="#FDBA36" />
         </TouchableOpacity>
 
-        <View style={{ height: 100 }} />
       </ScrollView>
-
-      {/* Bottom Navigation */}
-      <View style={styles.bottomNav}>
-        <BottomNavItem icon="book" label="Reading" />
-        <BottomNavItem icon="time" label="Shorts" />
-        <BottomNavItem icon="home" label="Home" />
-        <BottomNavItem icon="chatbubbles-outline" label="Chats" />
-        <BottomNavItem icon="person" label="Profile" />
-      </View>
     </SafeAreaView>
   );
 }
@@ -241,93 +142,71 @@ export default function NotificationScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#3A3A3A',
+    backgroundColor: '#333333', // Dark gray background
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 16,
     paddingVertical: 16,
-    paddingHorizontal: 18,
+    backgroundColor: '#333333',
+  },
+  backButton: {
+    padding: 4,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#D9D9D9',
-    letterSpacing: 0.72,
-  },
-  content: {
-    flex: 1,
+    fontSize: 20,
+    fontWeight: 'bold', // Heavier weight like serif font in image
+    color: '#E5E5E5',
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', // Trying to match the serif look
+    letterSpacing: 0.5,
   },
   scrollContent: {
-    paddingHorizontal: 11,
+    padding: 16,
+    paddingBottom: 40,
   },
-  section: {
-    backgroundColor: '#272828',
-    borderRadius: 5,
-    marginVertical: 8,
-    overflow: 'hidden',
+  card: {
+    backgroundColor: '#222222', // Darker card background
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 24,
-    fontWeight: '400',
-    color: '#FDFCF7',
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    marginBottom: 8,
-    letterSpacing: -0.408,
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 16,
   },
   row: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
     paddingVertical: 12,
-    paddingHorizontal: 10,
   },
-  rowText: {
-    fontSize: 24,
-    fontWeight: '400',
-    color: '#FFFFFF',
-    letterSpacing: -0.408,
+  rowBorder: {
+    // Optional: Add separator if needed, image doesn't show clear separators but good for UX
+    // borderBottomWidth: 1,
+    // borderBottomColor: '#333',
+  },
+  rowLabel: {
+    color: '#E5E5E5',
+    fontSize: 15,
     flex: 1,
-    paddingRight: 10,
   },
-  toggleContainer: {
-    width: 56,
-    height: 31,
-    borderRadius: 10,
-    justifyContent: 'center',
-    paddingHorizontal: 3,
+  switch: {
+    transform: [{ scaleX: 0.9 }, { scaleY: 0.9 }], // Slightly adjust size if needed
   },
-  toggleThumb: {
-    width: 22,
-    height: 25,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    elevation: 5,
-  },
-  bottomNav: {
+  resetButton: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
     alignItems: 'center',
-    height: 75,
-    backgroundColor: '#3A3A3A',
-    borderTopWidth: 1,
-    borderTopColor: '#555',
+    justifyContent: 'space-between',
+    marginTop: 8,
+    paddingVertical: 18,
   },
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  navLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#F3BD55',
-    marginTop: 4,
+  resetText: {
+    color: '#E5E5E5',
+    fontSize: 16,
+    fontWeight: '500',
   },
 });
