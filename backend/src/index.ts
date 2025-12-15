@@ -1,7 +1,9 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
 import authRoutes from './modules/auth/interface/routes/auth.routes';
+import bookRoutes from './modules/books/interface/routes/book.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -16,6 +18,9 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Serve static files (uploaded files)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
 // Request logging middleware
 app.use((req, res, next) => {
   console.log(`📨 ${req.method} ${req.path}`);
@@ -29,6 +34,7 @@ app.get('/health', (req, res) => {
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/books', bookRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

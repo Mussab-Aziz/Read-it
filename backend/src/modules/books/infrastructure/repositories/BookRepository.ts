@@ -1,0 +1,109 @@
+import { Pool } from 'pg';
+import { IBookRepository } from '../../domain/repositories/IBookRepository';
+import { Book, CreateBookDTO } from '../../domain/entities/Book';
+import pool from '../../../../shared/database/config';
+
+export class BookRepository implements IBookRepository {
+  private db: Pool;
+
+  constructor() {
+    this.db = pool;
+  }
+
+  async create(bookData: CreateBookDTO): Promise<Book> {
+    const platformFee = bookData.pricing_type === 'paid' && bookData.selling_price 
+      ? bookData.selling_price * 0.2 
+      : 0;
+
+    const query = `
+      INSERT INTO books (
+        author_id, title, author_name, description, pages, 
+        publisher, language, pricing_type, selling_price, platform_fee
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      RETURNING *
+    `;
+
+    const values = [
+      bookData.author_id,
+      bookData.title,
+      bookData.author_name,
+      bookData.description || null,
+      bookData.pages || null,
+      bookData.publisher || null,
+      bookData.language || null,
+      bookData.pricing_type,
+      bookData.selling_price || 0,
+      platformFee,
+    ];
+
+    const result = await this.db.query(query, values);
+    const book = result.rows[0];
+
+    // Add categories
+    if (bookData.categories && bookData.categories.length > 0) {
+      await this.addCategories(book.book_id, bookData.categories);
+    }
+
+    // Add tags
+    if (bookData.tags && bookData.tags.length > 0) {
+      await this.addTags(book.book_id, bookData.tags);
+    }
+
+    return book;
+  }
+
+  async findById(bookId: string): Promise<Book | null> {
+    const query = 'SELECT * FROM books WHERE book_id = $1';
+    const result = await this.db.query(query, [bookId]);
+    return result.rows[0] || null;
+  }
+
+  async findByAuthorId(authorId: string): Promise<Book[]> {
+    const query = 'SELECT * FROM books WHERE author_id = $1 ORDER BY created_at DESC';
+    const result = await this.db.query(query, [authorId]);
+    return result.rows;
+  }
+
+  async updateCoverImage(bookId: string, coverImageUrl: string): Promise<void> {
+    const query = `
+      UPDATE books 
+      SET cover_image_url = $1, updated_at = NOW() 
+      WHERE book_id = $2
+    `;
+    await this.db.query(query, [coverImageUrl, bookId]);
+  }
+
+  async updateManuscript(bookId: string, manuscriptUrl: string): Promise<void> {
+    const query = `
+      UPDATE books 
+      SET manuscript_url = $1, updated_at = NOW() 
+      WHERE book_id = $2
+    `;
+    await this.db.query(query, [manuscriptUrl, bookId]);
+  }
+
+  async addCategories(bookId: string, categories: string[]): Promise<void> {
+    const query = `
+      INSERT INTO book_categories (book_id, category_name)
+      VALUES ($1, $2)
+      ON CONFLICT DO NOTHING
+    `;
+
+    for (const category of categories) {
+      await this.db.query(query, [bookId, category]);
+    }
+  }
+
+  async addTags(bookId: string, tags: string[]): Promise<void> {
+    const query = `
+      INSERT INTO book_tags (book_id, tag_name)
+      VALUES ($1, $2)
+      ON CONFLICT DO NOTHING
+    `;
+
+    for (const tag of tags) {
+      await this.db.query(query, [bookId, tag]);
+    }
+  }
+}

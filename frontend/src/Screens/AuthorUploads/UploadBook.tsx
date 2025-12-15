@@ -9,10 +9,15 @@ import {
   FlatList,
   Alert,
   Image,
+  Platform,
+  PermissionsAndroid,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { launchImageLibrary, ImageLibraryOptions, Asset } from 'react-native-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_ENDPOINTS } from '../../config/api';
+import FilePicker from '../../components/FilePicker';
 
 // ============================================
 // TYPES
@@ -49,6 +54,9 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
   const [language, setLanguage] = useState('');
   const [sellingPrice, setSellingPrice] = useState('');
   const [bookCover, setBookCover] = useState<string | null>(null);
+  const [pricingType, setPricingType] = useState<'free' | 'paid'>('paid');
+  const [manuscriptFile, setManuscriptFile] = useState<{name: string; uri: string; type?: string; data?: string} | null>(null);
+  const [showFilePicker, setShowFilePicker] = useState(false);
 
   // Calculate platform fee as 20% of selling price
   const calculatePlatformFee = (price: string) => {
@@ -77,22 +85,81 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
 
   const earnings = Math.max(0, (parseFloat(sellingPrice) || 0) - (parseFloat(platformFee) || 0));
 
-  const handlePickCover = () => {
-    launchImageLibrary(
-      {
-        mediaType: 'photo',
-        quality: 0.8,
-      },
-      (response) => {
-        if (response.didCancel) {
-          console.log('User cancelled image picker');
-        } else if (response.errorCode) {
-          Alert.alert('Error', 'Failed to pick image');
-        } else if (response.assets && response.assets[0]) {
-          setBookCover(response.assets[0].uri || null);
+  const requestStoragePermission = async () => {
+    if (Platform.OS === 'android') {
+      try {
+        if (Platform.Version >= 33) {
+          // Android 13+ uses READ_MEDIA_IMAGES
+          const granted = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES,
+            {
+              title: 'Storage Permission',
+              message: 'App needs access to your photos to upload book covers',
+              buttonNeutral: 'Ask Me Later',
+              buttonNegative: 'Cancel',
+              buttonPositive: 'OK',
+            }
+          );
+          return granted === PermissionsAndroid.RESULTS.GRANTED;
+        } else {
+          // Android 12 and below
+          const granted = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
+            {
+              title: 'Storage Permission',
+              message: 'App needs access to your storage to upload files',
+              buttonNeutral: 'Ask Me Later',
+              buttonNegative: 'Cancel',
+              buttonPositive: 'OK',
+            }
+          );
+          return granted === PermissionsAndroid.RESULTS.GRANTED;
         }
+      } catch (err) {
+        console.warn(err);
+        return false;
       }
-    );
+    }
+    return true; // iOS doesn't need runtime permission
+  };
+
+  const handlePickCover = async () => {
+    const hasPermission = await requestStoragePermission();
+    if (!hasPermission) {
+      Alert.alert('Permission Denied', 'Storage permission is required to pick images');
+      return;
+    }
+
+    const options: ImageLibraryOptions = {
+      mediaType: 'photo',
+      quality: 0.8,
+      selectionLimit: 1,
+    };
+
+    try {
+      const result = await launchImageLibrary(options);
+      
+      if (result.didCancel) {
+        console.log('User cancelled image picker');
+      } else if (result.errorCode) {
+        Alert.alert('Error', 'Failed to pick image: ' + result.errorMessage);
+      } else if (result.assets && result.assets[0]) {
+        setBookCover(result.assets[0].uri || null);
+      }
+    } catch (error) {
+      console.error('Image picker error:', error);
+      Alert.alert('Error', 'Failed to open image picker');
+    }
+  };
+
+  const handlePickManuscript = () => {
+    setShowFilePicker(true);
+  };
+
+  const handleFilePicked = (file: { name: string; uri: string; type: string; data: string }) => {
+    console.log('File picked:', file.name, file.type);
+    setManuscriptFile(file);
+    Alert.alert('✓ Success', `Manuscript selected: ${file.name}`);
   };
 
   const toggleCategory = (id: string) => {
@@ -111,24 +178,118 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
     );
   };
 
-  const handleSubmit = () => {
-    const bookData = {
-      title: bookTitle,
-      author: authorName,
-      description,
-      pages: parseInt(pages),
-      publisher,
-      language,
-      sellingPrice: parseFloat(sellingPrice),
-      platformFee: parseFloat(platformFee),
-      categories: categories.filter((c) => c.selected).map((c) => c.name),
-      tags: tags.filter((t) => t.selected).map((t) => t.name),
-    };
+  const handleSubmit = async () => {
+    // Validation
+    if (!bookTitle.trim()) {
+      Alert.alert('Error', 'Please enter book title');
+      return;
+    }
+    if (!authorName.trim()) {
+      Alert.alert('Error', 'Please enter author name');
+      return;
+    }
+    if (pricingType === 'paid' && (!sellingPrice || parseFloat(sellingPrice) <= 0)) {
+      Alert.alert('Error', 'Please enter a valid selling price');
+      return;
+    }
 
-    if (onSubmit) {
-      onSubmit(bookData);
-    } else {
-      Alert.alert('Success', 'Book submitted: ' + JSON.stringify(bookData));
+    try {
+      // Get auth token
+      const token = await AsyncStorage.getItem('token');
+      if (!token) {
+        Alert.alert('Error', 'Please login to upload books');
+        return;
+      }
+
+      // Prepare book data
+      const bookData = {
+        title: bookTitle,
+        author_name: authorName,
+        description,
+        pages: pages ? parseInt(pages) : undefined,
+        publisher,
+        language,
+        pricing_type: pricingType,
+        selling_price: pricingType === 'paid' ? parseFloat(sellingPrice) : 0,
+        categories: categories.filter((c) => c.selected).map((c) => c.name),
+        tags: tags.filter((t) => t.selected).map((t) => t.name),
+      };
+
+      // Create book record
+      const createResponse = await fetch(API_ENDPOINTS.BOOKS.CREATE, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(bookData),
+      });
+
+      const createResult = await createResponse.json();
+
+      if (!createResponse.ok) {
+        throw new Error(createResult.message || 'Failed to create book');
+      }
+
+      const bookId = createResult.data.book.book_id;
+
+      // Upload cover image if selected
+      if (bookCover) {
+        const coverFormData = new FormData();
+        coverFormData.append('cover', {
+          uri: bookCover,
+          type: 'image/jpeg',
+          name: 'cover.jpg',
+        } as any);
+
+        await fetch(API_ENDPOINTS.BOOKS.UPLOAD_COVER(bookId), {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+          body: coverFormData,
+        });
+      }
+
+      // Upload manuscript if selected
+      if (manuscriptFile) {
+        const manuscriptFormData = new FormData();
+        manuscriptFormData.append('manuscript', {
+          uri: manuscriptFile.uri,
+          type: manuscriptFile.type || 'application/pdf',
+          name: manuscriptFile.name,
+        } as any);
+
+        await fetch(API_ENDPOINTS.BOOKS.UPLOAD_MANUSCRIPT(bookId), {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+          body: manuscriptFormData,
+        });
+      }
+
+      Alert.alert('Success', 'Book uploaded successfully!', [
+        {
+          text: 'OK',
+          onPress: () => {
+            // Reset form
+            setBookTitle('');
+            setAuthorName('');
+            setDescription('');
+            setPages('');
+            setPublisher('');
+            setLanguage('');
+            setSellingPrice('');
+            setBookCover(null);
+            setManuscriptFile(null);
+            setPricingType('paid');
+          },
+        },
+      ]);
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      Alert.alert('Error', error.message || 'Failed to upload book');
     }
   };
 
@@ -188,13 +349,10 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
             onChangeText={setDescription}
             multiline
             numberOfLines={4}
+            placeholder="Write a compelling description of your book..."
             placeholderTextColor="#919191"
             textAlignVertical="top"
           />
-          <Text style={styles.descriptionHint}>
-            Urunun hikayesini anlat.{'\n'}Ipucu: Hikayesi anlatilan kitapar diger
-            kitaplara gore 8 kat daha hizli satiliyor.
-          </Text>
         </View>
 
         {/* Upload Manuscript Section */}
@@ -208,11 +366,24 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
 
           <View style={styles.uploadBox}>
             <Text style={styles.uploadIcon}>📁</Text>
-            <Text style={styles.uploadText}>Select your file to start uploading</Text>
-            <Text style={styles.uploadDivider}>OR</Text>
-            <TouchableOpacity style={styles.browseButton}>
-              <Text style={styles.browseButtonText}>Browse files</Text>
-            </TouchableOpacity>
+            {manuscriptFile ? (
+              <Text style={styles.uploadText}>Selected: {manuscriptFile.name}</Text>
+            ) : (
+              <>
+                <Text style={styles.uploadText}>Select your file to start uploading</Text>
+                <Text style={styles.uploadDivider}>OR</Text>
+                <TouchableOpacity 
+                  style={styles.browseButton} 
+                  onPress={() => {
+                    console.log('🔘 Browse files button pressed');
+                    handlePickManuscript();
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.browseButtonText}>Browse files</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </View>
 
@@ -246,7 +417,31 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
           </View>
         </View>
 
-        {/* Pricing Section */}
+        {/* Pricing Type Toggle */}
+        <View style={styles.formSection}>
+          <Text style={styles.sectionTitle}>Pricing</Text>
+          <View style={styles.pricingTypeContainer}>
+            <TouchableOpacity
+              style={[styles.pricingTypeButton, pricingType === 'free' && styles.pricingTypeButtonActive]}
+              onPress={() => setPricingType('free')}
+            >
+              <Text style={[styles.pricingTypeText, pricingType === 'free' && styles.pricingTypeTextActive]}>
+                Free
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.pricingTypeButton, pricingType === 'paid' && styles.pricingTypeButtonActive]}
+              onPress={() => setPricingType('paid')}
+            >
+              <Text style={[styles.pricingTypeText, pricingType === 'paid' && styles.pricingTypeTextActive]}>
+                Paid
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Pricing Section - Only show if Paid */}
+        {pricingType === 'paid' && (
         <View style={styles.formSection}>
           <View style={styles.priceRow}>
             <FormField
@@ -274,6 +469,7 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
             <Text style={styles.earningsAmount}>${earnings.toFixed(2)}</Text>
           </View>
         </View>
+        )}
 
         {/* Submit Button */}
         <TouchableOpacity
@@ -310,6 +506,14 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
           <Text style={styles.navLabel}>Profile</Text>
         </TouchableOpacity>
       </View>
+
+      {/* File Picker Modal */}
+      <FilePicker
+        visible={showFilePicker}
+        onClose={() => setShowFilePicker(false)}
+        onFilePicked={handleFilePicked}
+        accept=".pdf,.epub,application/pdf,application/epub+zip,text/html"
+      />
     </SafeAreaView>
   );
 };
@@ -617,6 +821,33 @@ const styles = StyleSheet.create({
   },
   priceField: {
     flex: 1,
+  },
+  pricingTypeContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  pricingTypeButton: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    backgroundColor: '#272828',
+    alignItems: 'center',
+  },
+  pricingTypeButtonActive: {
+    backgroundColor: '#F3BD55',
+    borderColor: '#F3BD55',
+  },
+  pricingTypeText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  pricingTypeTextActive: {
+    color: '#3A3A3A',
   },
   earningsBox: {
     flexDirection: 'row',

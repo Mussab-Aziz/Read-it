@@ -120,3 +120,108 @@ WHERE reset_token IS NOT NULL;
 --   - CASCADE constraints handle related data in user_genres table
 --   - This action cannot be undone
 -- ============================================
+
+-- ============================================
+-- BOOKS TABLE (Dec 2025)
+-- ============================================
+-- **ACTION REQUIRED**: Run the following in pgAdmin to create books table
+-- This table stores all book uploads from authors
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS books (
+    book_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    
+    -- Author reference
+    author_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    
+    -- Book information
+    title VARCHAR(255) NOT NULL,
+    author_name VARCHAR(100) NOT NULL,
+    description TEXT,
+    pages INTEGER,
+    publisher VARCHAR(150),
+    language VARCHAR(50),
+    
+    -- File uploads
+    cover_image_url TEXT,
+    manuscript_url TEXT,
+    
+    -- Pricing
+    pricing_type VARCHAR(10) NOT NULL CHECK (pricing_type IN ('free', 'paid')),
+    selling_price DECIMAL(10, 2) DEFAULT 0.00,
+    platform_fee DECIMAL(10, 2) DEFAULT 0.00,
+    
+    -- Metadata
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    is_published BOOLEAN DEFAULT FALSE
+);
+
+-- ============================================
+-- BOOK CATEGORIES TABLE
+-- ============================================
+-- **ACTION REQUIRED**: Run the following to create book-category junction table
+-- Allows books to have multiple categories
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS book_categories (
+    id SERIAL PRIMARY KEY,
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    category_name VARCHAR(100) NOT NULL,
+    
+    UNIQUE(book_id, category_name)
+);
+
+-- ============================================
+-- BOOK TAGS TABLE
+-- ============================================
+-- **ACTION REQUIRED**: Run the following to create book-tags junction table
+-- Allows books to have multiple tags for better searchability
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS book_tags (
+    id SERIAL PRIMARY KEY,
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    tag_name VARCHAR(100) NOT NULL,
+    
+    UNIQUE(book_id, tag_name)
+);
+
+-- ============================================
+-- INDEXES FOR BOOKS
+-- ============================================
+-- **ACTION REQUIRED**: Run these to improve query performance
+-- ============================================
+
+CREATE INDEX IF NOT EXISTS idx_books_author_id ON books(author_id);
+CREATE INDEX IF NOT EXISTS idx_books_pricing_type ON books(pricing_type);
+CREATE INDEX IF NOT EXISTS idx_books_is_published ON books(is_published);
+CREATE INDEX IF NOT EXISTS idx_book_categories_book_id ON book_categories(book_id);
+CREATE INDEX IF NOT EXISTS idx_book_tags_book_id ON book_tags(book_id);
+
+-- ============================================
+-- VERIFY BOOKS TABLE SETUP
+-- ============================================
+-- **OPTIONAL**: Run this to verify tables were created successfully
+-- ============================================
+
+-- SELECT table_name 
+-- FROM information_schema.tables 
+-- WHERE table_schema = 'public' 
+-- AND table_name IN ('books', 'book_categories', 'book_tags');
+
+-- ============================================
+-- SAMPLE QUERY: View all books with author info
+-- ============================================
+-- SELECT 
+--     b.book_id,
+--     b.title,
+--     b.author_name,
+--     u.email as author_email,
+--     b.pricing_type,
+--     b.selling_price,
+--     b.is_published,
+--     b.created_at
+-- FROM books b
+-- JOIN users u ON b.author_id = u.user_id
+-- ORDER BY b.created_at DESC;

@@ -162,7 +162,7 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
           {/* Section 2 */}
           <MenuItem icon={Smartphone} label="Shorts" />
           <MenuItem icon={FileBarChart2} label="Summaries" />
-          <MenuItem icon={BookOpen} label="Books Uploaded" hasDivider />
+          <MenuItem icon={BookOpen} label="Books Uploaded" onPress={() => navigation.navigate('MyUploads')} hasDivider />
           
           {/* Section 3 - Standard Account Actions */}
           <MenuItem icon={Clock} label="Deactivate Account" onPress={() => navigation.navigate('DeactivateAccount')} />

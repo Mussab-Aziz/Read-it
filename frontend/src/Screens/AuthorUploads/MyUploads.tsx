@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,67 +9,71 @@ import {
   StyleSheet,
   FlatList,
   useWindowDimensions,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_ENDPOINTS } from '../../config/api';
 
 interface UploadedBook {
-  id: string;
+  book_id: string;
   title: string;
-  author: string;
-  price: string;
-  imageUrl: string;
+  author_name: string;
+  selling_price: number;
+  pricing_type: 'free' | 'paid';
+  cover_image_url: string | null;
+  description: string;
+  pages: number | null;
+  is_published: boolean;
 }
 
-const MyUploads = ({ onBack, onEditBook }: { onBack: () => void; onEditBook: (id: string) => void }) => {
+const MyUploads = ({ navigation }: { navigation: any }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [uploadedBooks, setUploadedBooks] = useState<UploadedBook[]>([]);
+  const [loading, setLoading] = useState(true);
   const { width } = useWindowDimensions();
 
   const isSmallScreen = width < 380;
   const isMediumScreen = width >= 380 && width < 480;
 
-  const uploadedBooks: UploadedBook[] = [
-    {
-      id: '1',
-      title: 'Project Hail Mary',
-      author: 'Andy War',
-      price: '$10',
-      imageUrl:
-        'https://api.builder.io/api/v1/image/assets/TEMP/dcf7455c66de68fcd3983032bea2a34a9550c499?width=134',
-    },
-    {
-      id: '2',
-      title: 'Project Hail Mary',
-      author: 'Andy War',
-      price: '$10',
-      imageUrl:
-        'https://api.builder.io/api/v1/image/assets/TEMP/dcf7455c66de68fcd3983032bea2a34a9550c499?width=134',
-    },
-    {
-      id: '3',
-      title: 'Project Hail Mary',
-      author: 'Andy War',
-      price: '$10',
-      imageUrl:
-        'https://api.builder.io/api/v1/image/assets/TEMP/dcf7455c66de68fcd3983032bea2a34a9550c499?width=134',
-    },
-    {
-      id: '4',
-      title: 'Project Hail Mary',
-      author: 'Andy War',
-      price: '$10',
-      imageUrl:
-        'https://api.builder.io/api/v1/image/assets/TEMP/dcf7455c66de68fcd3983032bea2a34a9550c499?width=134',
-    },
-    {
-      id: '5',
-      title: 'Project Hail Mary',
-      author: 'Andy War',
-      price: '$10',
-      imageUrl:
-        'https://api.builder.io/api/v1/image/assets/TEMP/dcf7455c66de68fcd3983032bea2a34a9550c499?width=134',
-    },
-  ];
+  useEffect(() => {
+    fetchMyBooks();
+  }, []);
+
+  const fetchMyBooks = async () => {
+    try {
+      setLoading(true);
+      const token = await AsyncStorage.getItem('token');
+      
+      if (!token) {
+        Alert.alert('Error', 'Please login to view your books');
+        return;
+      }
+
+      const response = await fetch(API_ENDPOINTS.BOOKS.MY_BOOKS, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const result = await response.json();
+
+      if (result.status === 'success') {
+        setUploadedBooks(result.data.books);
+      } else {
+        Alert.alert('Error', result.message || 'Failed to fetch books');
+      }
+    } catch (error) {
+      console.error('Fetch books error:', error);
+      Alert.alert('Error', 'Failed to load your books');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredBooks = uploadedBooks.filter(
     (book) =>
@@ -77,33 +81,42 @@ const MyUploads = ({ onBack, onEditBook }: { onBack: () => void; onEditBook: (id
       book.author.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const renderBookItem = ({ item }: { item: UploadedBook }) => (
-    <View style={getResponsiveStyles(width).bookCardContainer}>
-      <View style={getResponsiveStyles(width).bookCardContent}>
-        <Image
-          source={{ uri: item.imageUrl }}
-          style={getResponsiveStyles(width).bookImage}
-          resizeMode="cover"
-        />
+  const renderBookItem = ({ item }: { item: UploadedBook }) => {
+    const imageUrl = item.cover_image_url 
+      ? `http://10.0.2.2:3000${item.cover_image_url}`
+      : 'https://via.placeholder.com/134x200?text=No+Cover';
+    
+    const displayPrice = item.pricing_type === 'free' 
+      ? 'Free' 
+      : `$${item.selling_price.toFixed(2)}`;
 
-        <View style={getResponsiveStyles(width).bookInfoContainer}>
-          <Text
-            style={getResponsiveStyles(width).bookTitle}
-            numberOfLines={2}
-          >
-            {item.title}
-          </Text>
-          <Text style={getResponsiveStyles(width).bookAuthor}>
-            {item.author}
-          </Text>
-          <Text style={getResponsiveStyles(width).bookPrice}>
-            {item.price}
+    return (
+      <View style={getResponsiveStyles(width).bookCardContainer}>
+        <View style={getResponsiveStyles(width).bookCardContent}>
+          <Image
+            source={{ uri: imageUrl }}
+            style={getResponsiveStyles(width).bookImage}
+            resizeMode="cover"
+          />
+
+          <View style={getResponsiveStyles(width).bookInfoContainer}>
+            <Text
+              style={getResponsiveStyles(width).bookTitle}
+              numberOfLines={2}
+            >
+              {item.title}
+            </Text>
+            <Text style={getResponsiveStyles(width).bookAuthor}>
+              {item.author_name}
+            </Text>
+            <Text style={getResponsiveStyles(width).bookPrice}>
+              {displayPrice}
           </Text>
         </View>
 
         <TouchableOpacity
           style={getResponsiveStyles(width).editButton}
-          onPress={() => onEditBook(item.id)}
+          onPress={() => Alert.alert('Edit Book', 'Edit functionality coming soon!')}
         >
           <Ionicons
             name="create"
@@ -113,12 +126,13 @@ const MyUploads = ({ onBack, onEditBook }: { onBack: () => void; onEditBook: (id
         </TouchableOpacity>
       </View>
     </View>
-  );
+    );
+  };
 
   return (
     <SafeAreaView style={getResponsiveStyles(width).container}>
       <View style={getResponsiveStyles(width).header}>
-        <TouchableOpacity onPress={onBack}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons
             name="chevron-back"
             size={isSmallScreen ? 22 : 24}
@@ -144,14 +158,28 @@ const MyUploads = ({ onBack, onEditBook }: { onBack: () => void; onEditBook: (id
         />
       </View>
 
-      <FlatList
-        data={filteredBooks}
-        renderItem={renderBookItem}
-        keyExtractor={(item) => item.id}
-        scrollEnabled={true}
-        contentContainerStyle={getResponsiveStyles(width).listContainer}
-        showsVerticalScrollIndicator={false}
-      />
+      {loading ? (
+        <View style={getResponsiveStyles(width).loadingContainer}>
+          <ActivityIndicator size="large" color="#D9D9D9" />
+          <Text style={getResponsiveStyles(width).loadingText}>Loading your books...</Text>
+        </View>
+      ) : filteredBooks.length === 0 ? (
+        <View style={getResponsiveStyles(width).emptyContainer}>
+          <Ionicons name="book-outline" size={64} color="#D9D9D9" />
+          <Text style={getResponsiveStyles(width).emptyText}>
+            {searchQuery ? 'No books found matching your search' : 'No books uploaded yet'}
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredBooks}
+          renderItem={renderBookItem}
+          keyExtractor={(item) => item.book_id}
+          scrollEnabled={true}
+          contentContainerStyle={getResponsiveStyles(width).listContainer}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -263,6 +291,30 @@ const getResponsiveStyles = (width: number) => {
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: 'transparent',
+    },
+    loadingContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 16,
+    },
+    loadingText: {
+      color: '#D9D9D9',
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    emptyContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 16,
+      paddingHorizontal: 32,
+    },
+    emptyText: {
+      color: '#D9D9D9',
+      fontSize: 16,
+      fontWeight: '600',
+      textAlign: 'center',
     },
   });
 };

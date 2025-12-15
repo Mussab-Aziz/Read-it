@@ -18,6 +18,12 @@ export const API_ENDPOINTS = {
     DELETE_ACCOUNT: `${API_BASE_URL}/auth/delete-account`,
     REACTIVATE_ACCOUNT: `${API_BASE_URL}/auth/reactivate-account`,
   },
+  BOOKS: {
+    CREATE: `${API_BASE_URL}/books/create`,
+    UPLOAD_COVER: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-cover`,
+    UPLOAD_MANUSCRIPT: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-manuscript`,
+    MY_BOOKS: `${API_BASE_URL}/books/my-books`,
+  },
 };
 
 export default API_BASE_URL;
