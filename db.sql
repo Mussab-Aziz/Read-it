@@ -1,3 +1,8 @@
+-- ============================================
+-- **MIGRATION REQUIRED**: If users table already exists, run this to add profile_image_url column:
+-- ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_image_url TEXT;
+-- ============================================
+
 CREATE TABLE users (
     user_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
 
@@ -8,6 +13,7 @@ CREATE TABLE users (
 
     -- Only authors:
     pen_name VARCHAR(100),
+    profile_image_url TEXT,
 
     -- Login + security
     password_hash TEXT NOT NULL,

@@ -12,6 +12,8 @@ export const API_ENDPOINTS = {
     FORGOT_PASSWORD: `${API_BASE_URL}/auth/forgot-password`,
     RESET_PASSWORD: `${API_BASE_URL}/auth/reset-password`,
     PROFILE: `${API_BASE_URL}/auth/profile`,
+    UPDATE_PROFILE: `${API_BASE_URL}/auth/profile`,
+    UPLOAD_PROFILE_IMAGE: `${API_BASE_URL}/auth/profile-image`,
     GENRES: `${API_BASE_URL}/auth/genres`,
     GENRE_PREFERENCES: `${API_BASE_URL}/auth/genre-preferences`,
     DEACTIVATE_ACCOUNT: `${API_BASE_URL}/auth/deactivate-account`,

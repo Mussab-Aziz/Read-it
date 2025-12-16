@@ -24,9 +24,11 @@ export class AuthController {
   private deactivateAccountUseCase: DeactivateAccountUseCase;
   private deleteAccountUseCase: DeleteAccountUseCase;
   private reactivateAccountUseCase: ReactivateAccountUseCase;
+  private userRepository: UserRepository;
 
   constructor() {
     const userRepository = new UserRepository();
+    this.userRepository = userRepository;
     const genreRepository = new GenreRepository();
 
     this.signupUseCase = new SignupUseCase(userRepository);
@@ -255,6 +257,84 @@ export class AuthController {
       res.status(200).json({
         status: 'success',
         message: 'Account reactivated successfully',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  updateProfile = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'Unauthorized',
+        });
+      }
+
+      const { name, phone, pen_name } = req.body;
+
+      // Validate at least one field is provided
+      if (!name && phone === undefined && pen_name === undefined) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'At least one field must be provided for update',
+        });
+      }
+
+      // Validate name if provided
+      if (name !== undefined && !name.trim()) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Name cannot be empty',
+        });
+      }
+
+      const updatedUser = await this.userRepository.updateProfile(userId, {
+        name,
+        phone,
+        pen_name,
+      });
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Profile updated successfully',
+        data: updatedUser,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  uploadProfileImage = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'Unauthorized',
+        });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'No image file provided',
+        });
+      }
+
+      const imageUrl = `/uploads/profile/${req.file.filename}`;
+      await this.userRepository.updateProfileImage(userId, imageUrl);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Profile image uploaded successfully',
+        data: {
+          profile_image_url: imageUrl,
+        },
       });
     } catch (error) {
       next(error);

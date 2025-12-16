@@ -14,4 +14,6 @@ export interface IUserRepository {
   deactivateAccount(userId: string): Promise<void>;
   deleteAccount(userId: string): Promise<void>;
   reactivateAccount(userId: string): Promise<void>;
+  updateProfile(userId: string, updates: { name?: string; phone?: string; pen_name?: string }): Promise<User>;
+  updateProfileImage(userId: string, imageUrl: string): Promise<void>;
 }

@@ -10,7 +10,8 @@ import {
   Platform,
   Dimensions,
   ActivityIndicator,
-  Alert
+  Alert,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
@@ -40,7 +41,14 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
 
   useEffect(() => {
     loadUserData();
-  }, []);
+
+    // Reload profile data when screen comes into focus
+    const unsubscribe = navigation.addListener('focus', () => {
+      loadUserData();
+    });
+
+    return unsubscribe;
+  }, [navigation]);
 
   const loadUserData = async () => {
     try {
@@ -123,7 +131,14 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
         <View style={styles.profileSection}>
           <View style={styles.avatarContainer}>
             <View style={styles.avatarCircle}>
-              <User size={50} color="#D4AF37" strokeWidth={1} />
+              {user?.profile_image_url ? (
+                <Image 
+                  source={{ uri: `http://10.0.2.2:3000${user.profile_image_url}` }} 
+                  style={styles.avatarImage}
+                />
+              ) : (
+                <User size={50} color="#D4AF37" strokeWidth={1} />
+              )}
             </View>
           </View>
           
@@ -136,7 +151,11 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
             </>
           )}
           
-          <TouchableOpacity style={styles.editButton} activeOpacity={0.8}>
+          <TouchableOpacity 
+            style={styles.editButton} 
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('EditProfile')}
+          >
             <Text style={styles.editButtonText}>Edit Profile</Text>
           </TouchableOpacity>
         </View>
@@ -241,6 +260,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
   userName: {
     fontSize: 24,

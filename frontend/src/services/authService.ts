@@ -22,6 +22,7 @@ export interface User {
   email: string;
   phone?: string;
   pen_name?: string;
+  profile_image_url?: string;
   role: 'reader' | 'author';
   is_active: boolean;
   created_at: string;

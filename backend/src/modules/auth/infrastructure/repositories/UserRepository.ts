@@ -153,4 +153,47 @@ export class UserRepository implements IUserRepository {
     `;
     await this.db.query(query, [userId]);
   }
+
+  async updateProfile(userId: string, updates: { name?: string; phone?: string; pen_name?: string }): Promise<User> {
+    const fields: string[] = [];
+    const values: any[] = [];
+    let paramCount = 1;
+
+    if (updates.name !== undefined) {
+      fields.push(`name = $${paramCount++}`);
+      values.push(updates.name);
+    }
+
+    if (updates.phone !== undefined) {
+      fields.push(`phone = $${paramCount++}`);
+      values.push(updates.phone || null);
+    }
+
+    if (updates.pen_name !== undefined) {
+      fields.push(`pen_name = $${paramCount++}`);
+      values.push(updates.pen_name || null);
+    }
+
+    fields.push(`updated_at = NOW()`);
+    values.push(userId);
+
+    const query = `
+      UPDATE users 
+      SET ${fields.join(', ')}
+      WHERE user_id = $${paramCount}
+      RETURNING *
+    `;
+
+    const result = await this.db.query<User>(query, values);
+    return result.rows[0];
+  }
+
+  async updateProfileImage(userId: string, imageUrl: string): Promise<void> {
+    const query = `
+      UPDATE users 
+      SET profile_image_url = $1, updated_at = NOW() 
+      WHERE user_id = $2
+    `;
+    await this.db.query(query, [imageUrl, userId]);
+  }
 }
