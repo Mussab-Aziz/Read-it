@@ -65,6 +65,67 @@ export class BookRepository implements IBookRepository {
     return result.rows;
   }
 
+  async update(bookId: string, bookData: Partial<CreateBookDTO>): Promise<Book> {
+    const platformFee = bookData.pricing_type === 'paid' && bookData.selling_price 
+      ? bookData.selling_price * 0.2 
+      : 0;
+
+    const query = `
+      UPDATE books 
+      SET 
+        title = COALESCE($1, title),
+        author_name = COALESCE($2, author_name),
+        description = COALESCE($3, description),
+        pages = COALESCE($4, pages),
+        publisher = COALESCE($5, publisher),
+        language = COALESCE($6, language),
+        pricing_type = COALESCE($7, pricing_type),
+        selling_price = COALESCE($8, selling_price),
+        platform_fee = $9,
+        updated_at = NOW()
+      WHERE book_id = $10
+      RETURNING *
+    `;
+
+    const values = [
+      bookData.title,
+      bookData.author_name,
+      bookData.description,
+      bookData.pages,
+      bookData.publisher,
+      bookData.language,
+      bookData.pricing_type,
+      bookData.selling_price || 0,
+      platformFee,
+      bookId,
+    ];
+
+    const result = await this.db.query(query, values);
+    const book = result.rows[0];
+
+    // Update categories if provided
+    if (bookData.categories) {
+      // Remove existing categories
+      await this.db.query('DELETE FROM book_categories WHERE book_id = $1', [bookId]);
+      // Add new categories
+      if (bookData.categories.length > 0) {
+        await this.addCategories(bookId, bookData.categories);
+      }
+    }
+
+    // Update tags if provided
+    if (bookData.tags) {
+      // Remove existing tags
+      await this.db.query('DELETE FROM book_tags WHERE book_id = $1', [bookId]);
+      // Add new tags
+      if (bookData.tags.length > 0) {
+        await this.addTags(bookId, bookData.tags);
+      }
+    }
+
+    return book;
+  }
+
   async updateCoverImage(bookId: string, coverImageUrl: string): Promise<void> {
     const query = `
       UPDATE books 

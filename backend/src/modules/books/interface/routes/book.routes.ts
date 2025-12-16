@@ -8,8 +8,10 @@ const bookController = new BookController();
 
 // Protected routes - require authentication
 router.post('/create', authenticateToken, bookController.createBook);
+router.get('/my-books', authenticateToken, bookController.getAuthorBooks);
+router.get('/:bookId', authenticateToken, bookController.getBookById);
+router.put('/:bookId', authenticateToken, bookController.updateBook);
 router.post('/:bookId/upload-cover', authenticateToken, uploadCover, bookController.uploadCover);
 router.post('/:bookId/upload-manuscript', authenticateToken, uploadManuscript, bookController.uploadManuscript);
-router.get('/my-books', authenticateToken, bookController.getAuthorBooks);
 
 export default router;

@@ -2,14 +2,17 @@ import { Request, Response, NextFunction } from 'express';
 import { CreateBookUseCase } from '../../application/usecases/CreateBookUseCase';
 import { BookRepository } from '../../infrastructure/repositories/BookRepository';
 import { AuthRequest } from '../../../../shared/middleware/auth';
+import { NotificationService } from '../../../notifications/application/services/NotificationService';
 
 export class BookController {
   private createBookUseCase: CreateBookUseCase;
   private bookRepository: BookRepository;
+  private notificationService: NotificationService;
 
   constructor() {
     this.bookRepository = new BookRepository();
     this.createBookUseCase = new CreateBookUseCase(this.bookRepository);
+    this.notificationService = new NotificationService();
   }
 
   createBook = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -29,6 +32,13 @@ export class BookController {
       };
 
       const book = await this.createBookUseCase.execute(bookData);
+
+      // Create notification for book upload
+      await this.notificationService.createBookUploadedNotification(
+        userId,
+        book.title,
+        book.book_id
+      );
 
       res.status(201).json({
         status: 'success',
@@ -105,6 +115,73 @@ export class BookController {
       res.status(200).json({
         status: 'success',
         data: { books },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getBookById = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { bookId } = req.params;
+      const book = await this.bookRepository.findById(bookId);
+
+      if (!book) {
+        return res.status(404).json({
+          status: 'error',
+          message: 'Book not found',
+        });
+      }
+
+      res.status(200).json({
+        status: 'success',
+        data: { book },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  updateBook = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { bookId } = req.params;
+      const userId = req.user?.userId;
+      
+      if (!userId) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'User not authenticated',
+        });
+      }
+
+      // Verify the book belongs to the user
+      const existingBook = await this.bookRepository.findById(bookId);
+      if (!existingBook) {
+        return res.status(404).json({
+          status: 'error',
+          message: 'Book not found',
+        });
+      }
+
+      if (existingBook.author_id !== userId) {
+        return res.status(403).json({
+          status: 'error',
+          message: 'You do not have permission to edit this book',
+        });
+      }
+
+      const book = await this.bookRepository.update(bookId, req.body);
+
+      // Create notification for book edit
+      await this.notificationService.createBookEditedNotification(
+        userId,
+        book.title,
+        book.book_id
+      );
+
+      res.status(200).json({
+        status: 'success',
+        data: { book },
       });
     } catch (error) {
       next(error);

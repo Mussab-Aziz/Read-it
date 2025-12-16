@@ -40,7 +40,14 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
 
   useEffect(() => {
     fetchMyBooks();
-  }, []);
+
+    // Add focus listener to refresh when returning from edit screen
+    const unsubscribe = navigation.addListener('focus', () => {
+      fetchMyBooks();
+    });
+
+    return unsubscribe;
+  }, [navigation]);
 
   const fetchMyBooks = async () => {
     try {
@@ -78,7 +85,7 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
   const filteredBooks = uploadedBooks.filter(
     (book) =>
       book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      book.author.toLowerCase().includes(searchQuery.toLowerCase())
+      book.author_name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const renderBookItem = ({ item }: { item: UploadedBook }) => {
@@ -86,9 +93,10 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
       ? `http://10.0.2.2:3000${item.cover_image_url}`
       : 'https://via.placeholder.com/134x200?text=No+Cover';
     
+    const price = item.selling_price ? Number(item.selling_price) : 0;
     const displayPrice = item.pricing_type === 'free' 
       ? 'Free' 
-      : `$${item.selling_price.toFixed(2)}`;
+      : `$${price.toFixed(2)}`;
 
     return (
       <View style={getResponsiveStyles(width).bookCardContainer}>
@@ -116,7 +124,7 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
 
         <TouchableOpacity
           style={getResponsiveStyles(width).editButton}
-          onPress={() => Alert.alert('Edit Book', 'Edit functionality coming soon!')}
+          onPress={() => navigation.navigate('EditBook', { bookId: item.book_id })}
         >
           <Ionicons
             name="create"

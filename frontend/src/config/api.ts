@@ -20,9 +20,18 @@ export const API_ENDPOINTS = {
   },
   BOOKS: {
     CREATE: `${API_BASE_URL}/books/create`,
+    MY_BOOKS: `${API_BASE_URL}/books/my-books`,
+    GET_BY_ID: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
+    UPDATE: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
     UPLOAD_COVER: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-cover`,
     UPLOAD_MANUSCRIPT: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-manuscript`,
-    MY_BOOKS: `${API_BASE_URL}/books/my-books`,
+  },
+  NOTIFICATIONS: {
+    GET_ALL: `${API_BASE_URL}/notifications`,
+    GET_UNREAD: `${API_BASE_URL}/notifications/unread`,
+    GET_UNREAD_COUNT: `${API_BASE_URL}/notifications/unread-count`,
+    MARK_AS_READ: (notificationId: string) => `${API_BASE_URL}/notifications/${notificationId}/read`,
+    MARK_ALL_AS_READ: `${API_BASE_URL}/notifications/mark-all-read`,
   },
 };
 

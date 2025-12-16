@@ -16,6 +16,8 @@ import ProfilePageForReader from './src/Screens/Account/Reader/ProfilePageForRea
 import ProfilePageForAuthor from './src/Screens/Account/Author/ProfilePageForAuthor';
 import UploadBook from './src/Screens/AuthorUploads/UploadBook';
 import MyUploads from './src/Screens/AuthorUploads/MyUploads';
+import EditBook from './src/Screens/AuthorUploads/EditBook';
+import NotificationPage from './src/Screens/Notifications/NotificationPage';
 import DeactivateAccount from './src/Screens/AccountClosure/DeactivateAccount';
 import DeleteAccount from './src/Screens/AccountClosure/DeleteAccount';
 
@@ -68,6 +70,8 @@ export default function App() {
         <Stack.Screen name="ProfilePageForAuthor" component={ProfilePageForAuthor} />
         <Stack.Screen name="UploadBook" component={UploadBook} />
         <Stack.Screen name="MyUploads" component={MyUploads} />
+        <Stack.Screen name="EditBook" component={EditBook} />
+        <Stack.Screen name="NotificationPage" component={NotificationPage} />
         <Stack.Screen name="DeactivateAccount" component={DeactivateAccount} />
         <Stack.Screen name="DeleteAccount" component={DeleteAccount} />
       </Stack.Navigator>

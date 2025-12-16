@@ -225,3 +225,27 @@ CREATE INDEX IF NOT EXISTS idx_book_tags_book_id ON book_tags(book_id);
 -- FROM books b
 -- JOIN users u ON b.author_id = u.user_id
 -- ORDER BY b.created_at DESC;
+
+-- ============================================
+-- NOTIFICATIONS TABLE
+-- ============================================
+-- **ACTION REQUIRED**: Run the following to create notifications table
+-- Stores notifications for users (book uploads, purchases, etc.)
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS notifications (
+    notification_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    type VARCHAR(50) NOT NULL, -- 'book_uploaded', 'book_purchased', 'book_approved', etc.
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    related_book_id UUID REFERENCES books(book_id) ON DELETE CASCADE,
+    related_user_id UUID REFERENCES users(user_id) ON DELETE SET NULL, -- User who triggered the notification (e.g., buyer)
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Create index for faster queries
+CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);
+CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(created_at DESC);

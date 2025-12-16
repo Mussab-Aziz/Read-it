@@ -4,6 +4,7 @@ import cors from 'cors';
 import path from 'path';
 import authRoutes from './modules/auth/interface/routes/auth.routes';
 import bookRoutes from './modules/books/interface/routes/book.routes';
+import notificationRoutes from './modules/notifications/interface/routes/notification.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -35,6 +36,7 @@ app.get('/health', (req, res) => {
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

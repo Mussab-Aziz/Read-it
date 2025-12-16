@@ -157,7 +157,7 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
         <View style={styles.menuContainer}>
           {/* Section 1 */}
           <MenuItem icon={Coins} label="Earning" />
-          <MenuItem icon={Bell} label="Notification" hasDivider />
+          <MenuItem icon={Bell} label="Notification" onPress={() => navigation.navigate('NotificationPage')} hasDivider />
           
           {/* Section 2 */}
           <MenuItem icon={Smartphone} label="Shorts" />
