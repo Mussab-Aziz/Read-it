@@ -35,6 +35,34 @@ export const API_ENDPOINTS = {
     MARK_AS_READ: (notificationId: string) => `${API_BASE_URL}/notifications/${notificationId}/read`,
     MARK_ALL_AS_READ: `${API_BASE_URL}/notifications/mark-all-read`,
   },
+  SEARCH: {
+    BOOKS: `${API_BASE_URL}/search/books`,
+    BOOK_BY_ID: (bookId: string) => `${API_BASE_URL}/search/books/${bookId}`,
+    POPULAR: `${API_BASE_URL}/search/popular`,
+    BY_CATEGORY: (category: string) => `${API_BASE_URL}/search/category/${category}`,
+    CATEGORIES: `${API_BASE_URL}/search/categories`,
+    TAGS: `${API_BASE_URL}/search/tags`,
+  },
+  CART: {
+    ADD: `${API_BASE_URL}/cart`,
+    GET_ITEMS: `${API_BASE_URL}/cart`,
+    REMOVE: (bookId: string) => `${API_BASE_URL}/cart/${bookId}`,
+    CLEAR: `${API_BASE_URL}/cart`,
+  },
+  PAYMENTS: {
+    CREATE_ORDER: `${API_BASE_URL}/payments/orders`,
+    ORDER_HISTORY: `${API_BASE_URL}/payments/orders`,
+    ORDER_BY_ID: (orderId: string) => `${API_BASE_URL}/payments/orders/${orderId}`,
+    SAVE_PAYMENT_METHOD: `${API_BASE_URL}/payments/methods`,
+    GET_PAYMENT_METHODS: `${API_BASE_URL}/payments/methods`,
+    SET_DEFAULT_METHOD: (methodId: number) => `${API_BASE_URL}/payments/methods/${methodId}/default`,
+    DELETE_METHOD: (methodId: number) => `${API_BASE_URL}/payments/methods/${methodId}`,
+  },
+  LIBRARY: {
+    GET_BOOKS: `${API_BASE_URL}/library`,
+    CHECK_ACCESS: (bookId: string) => `${API_BASE_URL}/library/access/${bookId}`,
+    ADD_FREE_BOOK: `${API_BASE_URL}/library/add-free`,
+  },
 };
 
 export default API_BASE_URL;

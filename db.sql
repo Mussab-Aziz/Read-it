@@ -255,3 +255,120 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);
 CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(created_at DESC);
+
+-- ============================================
+-- CART TABLE
+-- ============================================
+-- **ACTION REQUIRED**: Run the following to create cart table
+-- Stores cart items for users before checkout
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS cart_items (
+    cart_item_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    added_at TIMESTAMP DEFAULT NOW(),
+    
+    UNIQUE(user_id, book_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_cart_items_user_id ON cart_items(user_id);
+CREATE INDEX IF NOT EXISTS idx_cart_items_book_id ON cart_items(book_id);
+
+-- ============================================
+-- ORDERS TABLE
+-- ============================================
+-- **ACTION REQUIRED**: Run the following to create orders table
+-- Stores completed orders
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS orders (
+    order_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    total_amount DECIMAL(10, 2) NOT NULL,
+    payment_method VARCHAR(50),
+    payment_status VARCHAR(20) DEFAULT 'pending' CHECK (payment_status IN ('pending', 'completed', 'failed', 'refunded')),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_orders_payment_status ON orders(payment_status);
+CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
+
+-- ============================================
+-- ORDER ITEMS TABLE
+-- ============================================
+-- **ACTION REQUIRED**: Run the following to create order_items table
+-- Stores individual items in each order
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS order_items (
+    order_item_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id UUID NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    price DECIMAL(10, 2) NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_book_id ON order_items(book_id);
+
+-- ============================================
+-- USER LIBRARY TABLE
+-- ============================================
+-- **ACTION REQUIRED**: Run the following to create user_library table
+-- Stores books owned/purchased by users
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS user_library (
+    library_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    acquired_at TIMESTAMP DEFAULT NOW(),
+    acquisition_type VARCHAR(20) DEFAULT 'purchase' CHECK (acquisition_type IN ('purchase', 'free', 'gift')),
+    
+    UNIQUE(user_id, book_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_library_user_id ON user_library(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_library_book_id ON user_library(book_id);
+
+-- ============================================
+-- PAYMENT METHODS TABLE
+-- ============================================
+-- **ACTION REQUIRED**: Run the following to create payment_methods table
+-- Stores saved payment methods for users with Stripe integration
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS payment_methods (
+    payment_method_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    stripe_customer_id VARCHAR(255),
+    stripe_payment_method_id VARCHAR(255),
+    card_type VARCHAR(20),
+    last_four_digits VARCHAR(4),
+    card_holder_name VARCHAR(100),
+    expiry_month INTEGER,
+    expiry_year INTEGER,
+    is_default BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_methods_user_id ON payment_methods(user_id);
+CREATE INDEX IF NOT EXISTS idx_payment_methods_stripe_customer ON payment_methods(stripe_customer_id);
+
+-- Run this SQL in pgAdmin to add Stripe columns to payment_methods table
+
+ALTER TABLE payment_methods 
+ADD COLUMN IF NOT EXISTS stripe_customer_id VARCHAR(255),
+ADD COLUMN IF NOT EXISTS stripe_payment_method_id VARCHAR(255);
+
+CREATE INDEX IF NOT EXISTS idx_payment_methods_stripe_customer 
+ON payment_methods(stripe_customer_id);
+
+-- Verify the changes
+SELECT column_name, data_type 
+FROM information_schema.columns 
+WHERE table_name = 'payment_methods';

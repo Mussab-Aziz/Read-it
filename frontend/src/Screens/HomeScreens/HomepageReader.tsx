@@ -86,7 +86,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
         <Text style={styles.logo}>Read-it</Text>
 
         <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.iconButton}>
+          <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('ExplorePage')}>
             <Search size={28} color="#FDFCF7" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.iconButton}>
@@ -178,7 +178,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
           <Text style={styles.navText}>Home</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem}>
+        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CartPage')}>
           <ShoppingCart size={22} color="#F3BD55" />
           <Text style={styles.navText}>Cart</Text>
         </TouchableOpacity>

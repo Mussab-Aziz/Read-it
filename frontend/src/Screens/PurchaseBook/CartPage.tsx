@@ -28,12 +28,14 @@ interface CartItem {
 // ============================================
 
 interface CartPageProps {
+  navigation?: any;
   onClose?: () => void;
   onPlaceOrder?: (items: CartItem[]) => void;
   onNavigate?: (screen: string) => void;
 }
 
 const CartPage: React.FC<CartPageProps> = ({
+  navigation,
   onClose,
   onPlaceOrder,
   onNavigate,
@@ -123,7 +125,11 @@ const CartPage: React.FC<CartPageProps> = ({
         </TouchableOpacity>
       </View>
 
-      <BottomNavigation activeTab={activeTab} onTabPress={setActiveTab} onNavigate={onNavigate} />
+      <BottomNavigation 
+        activeTab={activeTab} 
+        onTabPress={setActiveTab} 
+        onNavigate={(screen) => navigation?.navigate(screen)} 
+      />
     </SafeAreaView>
   );
 };
@@ -163,17 +169,17 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
   onNavigate,
 }) => {
   const tabs = [
-    { id: 'Reading', label: 'Reading', icon: 'book' },
-    { id: 'Shorts', label: 'Shorts', icon: 'time' },
-    { id: 'Home', label: 'Home', icon: 'home' },
-    { id: 'Cart', label: 'Cart', icon: 'cart' },
-    { id: 'Profile', label: 'Profile', icon: 'person' },
+    { id: 'Reading', label: 'Reading', icon: 'book', screen: 'ReaderLibrary' },
+    { id: 'Shorts', label: 'Shorts', icon: 'time', screen: null },
+    { id: 'Home', label: 'Home', icon: 'home', screen: 'HomepageReader' },
+    { id: 'Cart', label: 'Cart', icon: 'cart', screen: 'CartPage' },
+    { id: 'Profile', label: 'Profile', icon: 'person', screen: 'ProfilePageForReader' },
   ];
 
-  const handlePress = (tabId: string) => {
-    onTabPress(tabId);
-    if (onNavigate) {
-      onNavigate(tabId);
+  const handlePress = (tab: any) => {
+    onTabPress(tab.id);
+    if (onNavigate && tab.screen) {
+      onNavigate(tab.screen);
     }
   };
 
@@ -183,7 +189,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
         <TouchableOpacity
           key={tab.id}
           style={styles.navItem}
-          onPress={() => handlePress(tab.id)}
+          onPress={() => handlePress(tab)}
         >
           <View style={styles.navIconContainer}>
             <Ionicons

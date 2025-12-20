@@ -52,12 +52,18 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
 
   const loadUserData = async () => {
     try {
-      const userData = await authService.getUser();
+      // Always fetch fresh profile data from server
+      const userData = await authService.getProfile();
       if (userData) {
         setUser(userData);
       }
     } catch (error) {
       console.error('Error loading user data:', error);
+      // Fallback to stored user data if fetch fails
+      const storedUser = await authService.getUser();
+      if (storedUser) {
+        setUser(storedUser);
+      }
     } finally {
       setLoading(false);
     }

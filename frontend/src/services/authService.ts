@@ -44,6 +44,9 @@ export interface Genre {
 
 // Auth Service Class
 class AuthService {
+  // Expose API_ENDPOINTS for use in other components
+  public API_ENDPOINTS = API_ENDPOINTS;
+
   // Store token in AsyncStorage
   async storeToken(token: string): Promise<void> {
     try {
@@ -283,7 +286,7 @@ class AuthService {
     }
   }
 
-  // Get user profile
+  // Get user profile - always fetches fresh data from server
   async getProfile(): Promise<User | null> {
     try {
       const token = await this.getToken();
@@ -302,7 +305,8 @@ class AuthService {
 
       const data = await response.json();
 
-      if (data.status === 'success') {
+      if (data.status === 'success' && data.data && data.data.user) {
+        // Always update stored user with fresh data
         await this.storeUser(data.data.user);
         return data.data.user;
       }

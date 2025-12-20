@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,9 +8,12 @@ import {
   Image,
   StyleSheet,
   FlatList,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Search, Headphones, BookOpen } from 'lucide-react-native';
+import { API_ENDPOINTS } from '../../config/api';
 
 const TOPICS = [
   'Personal growth',
@@ -108,12 +111,94 @@ const BookCard: React.FC<BookCardProps> = ({ book }) => (
   </View>
 );
 
-export default function ExploreScreen({ }) {
+export default function ExploreScreen({ navigation }: { navigation: any }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+  const [books, setBooks] = useState<any[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const renderBookItem = ({ item }: { item: typeof FICTION_BOOKS[0] }) => (
-    <BookCard book={item} />
+  useEffect(() => {
+    loadInitialData();
+  }, []);
+
+  const loadInitialData = async () => {
+    try {
+      // Fetch categories
+      const catResponse = await fetch(API_ENDPOINTS.SEARCH.CATEGORIES);
+      const catData = await catResponse.json();
+      if (catData.status === 'success') {
+        setCategories(catData.data);
+      }
+
+      // Fetch popular books initially
+      await searchBooks();
+    } catch (error) {
+      console.error('Error loading data:', error);
+      Alert.alert('Error', 'Failed to load books');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const searchBooks = async (query?: string, category?: string) => {
+    try {
+      setLoading(true);
+      let url = API_ENDPOINTS.SEARCH.BOOKS;
+      const params = new URLSearchParams();
+      
+      if (query) params.append('query', query);
+      if (category) params.append('categories', category);
+      
+      if (params.toString()) {
+        url += '?' + params.toString();
+      }
+
+      const response = await fetch(url);
+      const data = await response.json();
+
+      if (data.status === 'success') {
+        setBooks(data.data.books);
+      }
+    } catch (error) {
+      console.error('Error searching books:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearch = () => {
+    searchBooks(searchQuery, selectedTopic || undefined);
+  };
+
+  const handleCategorySelect = (category: string) => {
+    const newTopic = selectedTopic === category ? null : category;
+    setSelectedTopic(newTopic);
+    searchBooks(searchQuery, newTopic || undefined);
+  };
+
+  const renderBookItem = ({ item }: { item: any }) => (
+    <View style={styles.bookCard}>
+      <Image 
+        source={{ 
+          uri: item.cover_image_url 
+            ? `http://10.0.2.2:3000${item.cover_image_url}` 
+            : 'https://via.placeholder.com/120x180'
+        }} 
+        style={styles.bookCover} 
+      />
+      <View style={styles.bookInfo}>
+        <Text style={styles.bookTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
+        <Text style={styles.bookAuthor} numberOfLines={1}>
+          {item.author_name}
+        </Text>
+        <Text style={styles.bookPrice}>
+          {item.pricing_type === 'free' ? 'Free' : `$${item.selling_price}`}
+        </Text>
+      </View>
+    </View>
   );
 
   const renderTopicItem = ({ item }: { item: string }) => (
@@ -122,7 +207,7 @@ export default function ExploreScreen({ }) {
         styles.topicPill,
         selectedTopic === item && styles.topicPillActive,
       ]}
-      onPress={() => setSelectedTopic(item === selectedTopic ? null : item)}
+      onPress={() => handleCategorySelect(item)}
     >
       <Text style={styles.topicText}>{item}</Text>
     </TouchableOpacity>
@@ -134,6 +219,7 @@ export default function ExploreScreen({ }) {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
+          onPress={() => navigation.goBack()}
         >
           <ChevronLeft size={24} color="#EAF4F4" />
         </TouchableOpacity>
@@ -160,6 +246,8 @@ export default function ExploreScreen({ }) {
             placeholderTextColor="#FFF"
             value={searchQuery}
             onChangeText={setSearchQuery}
+            onSubmitEditing={handleSearch}
+            returnKeyType="search"
           />
         </View>
 
@@ -167,7 +255,7 @@ export default function ExploreScreen({ }) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Topics</Text>
           <FlatList
-            data={TOPICS}
+            data={categories}
             renderItem={renderTopicItem}
             keyExtractor={(item) => item}
             horizontal
@@ -177,79 +265,29 @@ export default function ExploreScreen({ }) {
           />
         </View>
 
-        {/* Fiction Section */}
-        <View style={styles.categorySection}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryTitle}>Fiction</Text>
-            <TouchableOpacity style={styles.showAllButton}>
-              <Text style={styles.showAllText}>Show all</Text>
-              <View style={styles.chevronCircle}>
-                <ChevronLeft
-                  size={10}
-                  color="#F3BD55"
-                  style={{ transform: [{ rotate: '180deg' }] }}
-                />
-              </View>
-            </TouchableOpacity>
-          </View>
-          <FlatList
-            data={FICTION_BOOKS}
-            renderItem={renderBookItem}
-            keyExtractor={(item) => `fiction-${item.id}`}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.booksList}
-          />
-        </View>
+        {/* Books Grid */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            {selectedTopic ? `${selectedTopic} Books` : 'All Books'}
+          </Text>
 
-        {/* Culture & Society Section */}
-        <View style={styles.categorySection}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryTitle}>Culture & Society</Text>
-            <TouchableOpacity style={styles.showAllButton}>
-              <Text style={styles.showAllText}>Show all</Text>
-              <View style={styles.chevronCircle}>
-                <ChevronLeft
-                  size={10}
-                  color="#F3BD55"
-                  style={{ transform: [{ rotate: '180deg' }] }}
-                />
-              </View>
-            </TouchableOpacity>
-          </View>
-          <FlatList
-            data={CULTURE_BOOKS}
-            renderItem={renderBookItem}
-            keyExtractor={(item) => `culture-${item.id}`}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.booksList}
-          />
-        </View>
-
-        {/* Life style Section */}
-        <View style={styles.categorySection}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryTitle}>Life style</Text>
-            <TouchableOpacity style={styles.showAllButton}>
-              <Text style={styles.showAllText}>Show all</Text>
-              <View style={styles.chevronCircle}>
-                <ChevronLeft
-                  size={10}
-                  color="#F3BD55"
-                  style={{ transform: [{ rotate: '180deg' }] }}
-                />
-              </View>
-            </TouchableOpacity>
-          </View>
-          <FlatList
-            data={FICTION_BOOKS}
-            renderItem={renderBookItem}
-            keyExtractor={(item) => `lifestyle-${item.id}`}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.booksList}
-          />
+          {loading ? (
+            <ActivityIndicator size="large" color="#F3BD55" style={{ marginTop: 40 }} />
+          ) : books.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>No books found</Text>
+              <Text style={styles.emptySubtext}>Try different search terms or browse all books</Text>
+            </View>
+          ) : (
+            <FlatList
+              data={books}
+              renderItem={renderBookItem}
+              keyExtractor={(item) => item.book_id}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.booksList}
+            />
+          )}
         </View>
 
         <View style={{ height: 40 }} />
@@ -435,5 +473,27 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '400',
     color: '#3A3A3A',
+  },
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFF',
+    marginBottom: 8,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: '#C4CCCC',
+    textAlign: 'center',
+  },
+  bookPrice: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#F3BD55',
+    marginTop: 4,
   },
 });

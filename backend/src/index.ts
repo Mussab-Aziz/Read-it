@@ -5,6 +5,10 @@ import path from 'path';
 import authRoutes from './modules/auth/interface/routes/auth.routes';
 import bookRoutes from './modules/books/interface/routes/book.routes';
 import notificationRoutes from './modules/notifications/interface/routes/notification.routes';
+import searchRoutes from './modules/search/interface/routes/search.routes';
+import cartRoutes from './modules/bookshelf/interface/routes/cart.routes';
+import paymentRoutes from './modules/payments/interface/routes/payment.routes';
+import libraryRoutes from './modules/bookshelf/interface/routes/library.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -37,6 +41,10 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/search', searchRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/library', libraryRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

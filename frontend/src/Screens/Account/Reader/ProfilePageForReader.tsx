@@ -10,7 +10,8 @@ import {
   Platform,
   Dimensions,
   ActivityIndicator,
-  Alert
+  Alert,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
@@ -41,16 +42,29 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
 
   useEffect(() => {
     loadUserData();
-  }, []);
+
+    // Reload profile data when screen comes into focus
+    const unsubscribe = navigation.addListener('focus', () => {
+      loadUserData();
+    });
+
+    return unsubscribe;
+  }, [navigation]);
 
   const loadUserData = async () => {
     try {
-      const userData = await authService.getUser();
+      // Always fetch fresh profile data from server
+      const userData = await authService.getProfile();
       if (userData) {
         setUser(userData);
       }
     } catch (error) {
       console.error('Error loading user data:', error);
+      // Fallback to stored user data if fetch fails
+      const storedUser = await authService.getUser();
+      if (storedUser) {
+        setUser(storedUser);
+      }
     } finally {
       setLoading(false);
     }
@@ -121,7 +135,14 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
         <View style={styles.profileSection}>
           <View style={styles.avatarContainer}>
             <View style={styles.avatarCircle}>
-              <User size={50} color="#D4AF37" strokeWidth={1} />
+              {user?.profile_image_url ? (
+                <Image 
+                  source={{ uri: `http://10.0.2.2:3000${user.profile_image_url}` }} 
+                  style={styles.avatarImage}
+                />
+              ) : (
+                <User size={50} color="#D4AF37" strokeWidth={1} />
+              )}
             </View>
           </View>
           
@@ -134,7 +155,11 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
             </>
           )}
           
-          <TouchableOpacity style={styles.editButton} activeOpacity={0.8}>
+          <TouchableOpacity 
+            style={styles.editButton} 
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('ReaderEditProfile')}
+          >
             <Text style={styles.editButtonText}>Edit Profile</Text>
           </TouchableOpacity>
         </View>
@@ -153,12 +178,12 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
 
         {/* Menu Items */}
         <View style={styles.menuContainer}>
-          <MenuItem icon={Heart} label="My Books" />
+          <MenuItem icon={Heart} label="My Books" onPress={() => navigation.navigate('ReaderLibrary')} />
           <MenuItem icon={Upload} label="My Uploads" hasDivider />
           
-          <MenuItem icon={Bell} label="Notification" />
-          <MenuItem icon={Book} label="Genre Preferences" />
-          <MenuItem icon={CreditCard} label="Payment" hasDivider />
+          <MenuItem icon={Bell} label="Notification" onPress={() => navigation.navigate('NotificationPage')} />
+          <MenuItem icon={Book} label="Genre Preferences" onPress={() => navigation.navigate('GenrePreferencesEdit')} />
+          <MenuItem icon={CreditCard} label="Payment" onPress={() => navigation.navigate('PaymentMethodPage')} hasDivider />
           
           <MenuItem icon={Clock} label="Deactivate Account" onPress={() => navigation.navigate('DeactivateAccount')} />
           <MenuItem icon={Trash2} label="Delete Account" onPress={() => navigation.navigate('DeleteAccount')} />
@@ -171,10 +196,10 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
 
       {/* Bottom Navigation Bar */}
       <View style={styles.bottomNav}>
-        <NavButton icon={BookOpen} label="Reading" onPress={() => {}} />
+        <NavButton icon={BookOpen} label="Reading" onPress={() => navigation.navigate('ReaderLibrary')} />
         <NavButton icon={Timer} label="Shorts" onPress={() => {}} />
         <NavButton icon={Home} label="Home" onPress={() => navigation.navigate('HomepageReader')} />
-        <NavButton icon={ShoppingCart} label="Cart" onPress={() => {}} />
+        <NavButton icon={ShoppingCart} label="Cart" onPress={() => navigation.navigate('CartPage')} />
         <NavButton icon={User} label="Profile" active onPress={() => {}} />
       </View>
     </SafeAreaView>
@@ -238,6 +263,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
   userName: {
     fontSize: 24,
