@@ -147,7 +147,16 @@ export class PaymentController {
     try {
       const userId = req.user?.userId;
       const userEmail = req.user?.email;
-      const { stripe_token, is_default } = req.body;
+      const { 
+        stripe_token, 
+        card_number, 
+        card_holder_name, 
+        card_type, 
+        expiry_month, 
+        expiry_year, 
+        cvv, 
+        is_default 
+      } = req.body;
 
       if (!userId || !userEmail) {
         return res.status(401).json({
@@ -156,53 +165,68 @@ export class PaymentController {
         });
       }
 
-      if (!stripe_token) {
+      // Handle both Stripe token and direct card details
+      if (stripe_token) {
+        // Stripe token flow (from CardField)
+        const customer = await stripeService.createOrGetCustomer(userEmail, userId);
+        const paymentMethod = await stripeService.createPaymentMethod(stripe_token);
+        await stripeService.attachPaymentMethodToCustomer(paymentMethod.id, customer.id);
+
+        if (is_default) {
+          await stripeService.setDefaultPaymentMethod(customer.id, paymentMethod.id);
+        }
+
+        const savedMethod = await this.paymentRepository.savePaymentMethod({
+          user_id: userId,
+          stripe_customer_id: customer.id,
+          stripe_payment_method_id: paymentMethod.id,
+          card_type: paymentMethod.card?.brand || 'card',
+          card_number: paymentMethod.card?.last4 || '',
+          card_holder_name: card_holder_name || 'Card Holder',
+          expiry_month: paymentMethod.card?.exp_month || 12,
+          expiry_year: paymentMethod.card?.exp_year || 2025,
+          cvv: '',
+          is_default: is_default || false,
+        });
+
+        res.status(201).json({
+          status: 'success',
+          message: 'Payment method saved successfully',
+          data: {
+            payment_method_id: savedMethod.payment_method_id,
+            card_brand: paymentMethod.card?.brand,
+            last4: paymentMethod.card?.last4,
+            exp_month: paymentMethod.card?.exp_month,
+            exp_year: paymentMethod.card?.exp_year,
+            is_default: is_default || false,
+          },
+        });
+      } else if (card_number && card_holder_name && expiry_month && expiry_year) {
+        // Direct card details flow (manual input)
+        // For now, save without Stripe verification
+        // TODO: Integrate Stripe API for card verification
+        const savedMethod = await this.paymentRepository.savePaymentMethod({
+          user_id: userId,
+          card_type: card_type || 'Card',
+          card_number: card_number,
+          card_holder_name: card_holder_name,
+          expiry_month: parseInt(expiry_month),
+          expiry_year: parseInt(expiry_year),
+          cvv: cvv || '',
+          is_default: is_default || false,
+        });
+
+        res.status(201).json({
+          status: 'success',
+          message: 'Payment method saved successfully',
+          data: savedMethod,
+        });
+      } else {
         return res.status(400).json({
           status: 'error',
-          message: 'Stripe token is required',
+          message: 'Either stripe_token or complete card details are required',
         });
       }
-
-      // Create or get Stripe customer
-      const customer = await stripeService.createOrGetCustomer(userEmail, userId);
-
-      // Create payment method from token
-      const paymentMethod = await stripeService.createPaymentMethod(stripe_token);
-
-      // Attach to customer
-      await stripeService.attachPaymentMethodToCustomer(paymentMethod.id, customer.id);
-
-      // Set as default if requested
-      if (is_default) {
-        await stripeService.setDefaultPaymentMethod(customer.id, paymentMethod.id);
-      }
-
-      // Save to database
-      const savedMethod = await this.paymentRepository.savePaymentMethod({
-        user_id: userId,
-        stripe_customer_id: customer.id,
-        stripe_payment_method_id: paymentMethod.id,
-        card_type: paymentMethod.card?.brand || 'card',
-        card_number: paymentMethod.card?.last4 || '',
-        card_holder_name: req.body.card_holder_name || 'Card Holder',
-        expiry_month: paymentMethod.card?.exp_month || 12,
-        expiry_year: paymentMethod.card?.exp_year || 2025,
-        cvv: '',
-        is_default: is_default || false,
-      });
-
-      res.status(201).json({
-        status: 'success',
-        message: 'Payment method saved successfully',
-        data: {
-          payment_method_id: savedMethod.payment_method_id,
-          card_brand: paymentMethod.card?.brand,
-          last4: paymentMethod.card?.last4,
-          exp_month: paymentMethod.card?.exp_month,
-          exp_year: paymentMethod.card?.exp_year,
-          is_default: is_default || false,
-        },
-      });
     } catch (error: any) {
       console.error('Error saving payment method:', error);
       next(error);

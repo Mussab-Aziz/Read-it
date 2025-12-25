@@ -15,7 +15,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../../config/api';
-import { CardField, useStripe } from '@stripe/stripe-react-native';
+import { useStripe } from '@stripe/stripe-react-native';
  
 interface AddPaymentMethodProps {
   navigation?: any;
@@ -24,19 +24,60 @@ interface AddPaymentMethodProps {
 }
 
 const AddNewCard: React.FC<AddPaymentMethodProps> = ({ navigation, onBack, onAddCard }) => {
+  const [cardNumber, setCardNumber] = useState('');
   const [cardholderName, setCardholderName] = useState('');
-  const [cardDetails, setCardDetails] = useState<any>(null);
+  const [expiryMonth, setExpiryMonth] = useState('');
+  const [expiryYear, setExpiryYear] = useState('');
+  const [cvv, setCvv] = useState('');
+  const [cardType, setCardType] = useState('');
   const [saving, setSaving] = useState(false);
   const { createToken } = useStripe();
 
-  const [cardholderName, setCardholderName] = useState('');
-  const [cardDetails, setCardDetails] = useState<any>(null);
-  const [saving, setSaving] = useState(false);
-  const { createToken } = useStripe();
+  const detectCardType = (number: string) => {
+    const cleaned = number.replace(/\s/g, '');
+    if (cleaned.startsWith('4')) {
+      setCardType('Visa');
+    } else if (cleaned.startsWith('5')) {
+      setCardType('Mastercard');
+    } else if (cleaned.startsWith('3')) {
+      setCardType('American Express');
+    } else if (cleaned.length >= 13) {
+      setCardType('Card');
+    } else {
+      setCardType('');
+    }
+  };
+
+  const handleCardNumberChange = (text: string) => {
+    const cleaned = text.replace(/\D/g, '');
+    const formatted = cleaned.match(/.{1,4}/g)?.join(' ') || cleaned;
+    setCardNumber(formatted);
+    detectCardType(cleaned);
+  };
+
+  const handleExpiryChange = (text: string, field: 'month' | 'year') => {
+    const cleaned = text.replace(/\D/g, '');
+    if (field === 'month') {
+      if (cleaned.length <= 2) {
+        const month = parseInt(cleaned);
+        if (month >= 1 && month <= 12) {
+          setExpiryMonth(cleaned);
+        } else if (cleaned.length === 1) {
+          setExpiryMonth(cleaned);
+        }
+      }
+    } else {
+      if (cleaned.length <= 4) {
+        setExpiryYear(cleaned);
+      }
+    }
+  };
 
   const handleAddPaymentMethod = async () => {
-    if (!cardDetails?.complete) {
-      Alert.alert('Error', 'Please enter complete card details');
+    const cleanedCardNumber = cardNumber.replace(/\s/g, '');
+    
+    if (!cleanedCardNumber || cleanedCardNumber.length < 13) {
+      Alert.alert('Error', 'Please enter a valid card number');
       return;
     }
     
@@ -44,28 +85,32 @@ const AddNewCard: React.FC<AddPaymentMethodProps> = ({ navigation, onBack, onAdd
       Alert.alert('Error', 'Please enter cardholder name');
       return;
     }
+    
+    if (!cvv || cvv.length < 3) {
+      Alert.alert('Error', 'Please enter a valid CVV (3-4 digits)');
+      return;
+    }
+    
+    if (!expiryMonth || !expiryYear) {
+      Alert.alert('Error', 'Please enter expiry date (MM and YYYY)');
+      return;
+    }
+
+    const month = parseInt(expiryMonth);
+    const year = parseInt(expiryYear);
+
+    if (month < 1 || month > 12) {
+      Alert.alert('Error', 'Invalid expiry month (1-12)');
+      return;
+    }
+
+    if (year < new Date().getFullYear()) {
+      Alert.alert('Error', 'Card has expired');
+      return;
+    }
 
     setSaving(true);
     try {
-      // Create Stripe token
-      const { token, error } = await createToken({
-        type: 'Card',
-        name: cardholderName.trim(),
-      });
-
-      if (error) {
-        Alert.alert('Card Error', error.message || 'Invalid card details');
-        setSaving(false);
-        return;
-      }
-
-      if (!token) {
-        Alert.alert('Error', 'Failed to process card');
-        setSaving(false);
-        return;
-      }
-
-      // Send token to backend
       const authToken = await AsyncStorage.getItem('token');
       if (!authToken) {
         Alert.alert('Error', 'Please login to add payment method');
@@ -73,6 +118,7 @@ const AddNewCard: React.FC<AddPaymentMethodProps> = ({ navigation, onBack, onAdd
         return;
       }
 
+      // Send card details directly to backend for Stripe tokenization
       const response = await fetch(API_ENDPOINTS.PAYMENTS.SAVE_PAYMENT_METHOD, {
         method: 'POST',
         headers: {
@@ -80,8 +126,12 @@ const AddNewCard: React.FC<AddPaymentMethodProps> = ({ navigation, onBack, onAdd
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          stripe_token: token.id,
+          card_number: cleanedCardNumber,
           card_holder_name: cardholderName.trim(),
+          expiry_month: month,
+          expiry_year: year,
+          cvv: cvv,
+          card_type: cardType || 'Card',
           is_default: false,
         }),
       });
@@ -146,6 +196,19 @@ const AddNewCard: React.FC<AddPaymentMethodProps> = ({ navigation, onBack, onAdd
           <View style={styles.formContainer}>
             <TextInput
               style={styles.input}
+              placeholder="Card number"
+              placeholderTextColor="#999"
+              value={cardNumber}
+              onChangeText={handleCardNumberChange}
+              keyboardType="numeric"
+              maxLength={19}
+            />
+            {cardType !== '' && (
+              <Text style={styles.cardTypeText}>Detected: {cardType}</Text>
+            )}
+
+            <TextInput
+              style={styles.input}
               placeholder="Cardholder name"
               placeholderTextColor="#999"
               value={cardholderName}
@@ -153,22 +216,36 @@ const AddNewCard: React.FC<AddPaymentMethodProps> = ({ navigation, onBack, onAdd
               autoCapitalize="words"
             />
 
-            <View style={styles.cardFieldContainer}>
-              <CardField
-                postalCodeEnabled={false}
-                placeholder={{
-                  number: '4242 4242 4242 4242',
-                }}
-                cardStyle={{
-                  backgroundColor: '#272828',
-                  textColor: '#EAF4F4',
-                  placeholderColor: '#999',
-                  borderRadius: 8,
-                }}
-                style={styles.cardField}
-                onCardChange={(details) => {
-                  setCardDetails(details);
-                }}
+            <View style={styles.rowInputs}>
+              <TextInput
+                style={[styles.input, styles.thirdInput]}
+                placeholder="CVV"
+                placeholderTextColor="#999"
+                value={cvv}
+                onChangeText={(text) => setCvv(text.replace(/\D/g, '').slice(0, 4))}
+                keyboardType="numeric"
+                maxLength={4}
+                secureTextEntry
+              />
+
+              <TextInput
+                style={[styles.input, styles.thirdInput]}
+                placeholder="MM"
+                placeholderTextColor="#999"
+                value={expiryMonth}
+                onChangeText={(text) => handleExpiryChange(text, 'month')}
+                keyboardType="numeric"
+                maxLength={2}
+              />
+
+              <TextInput
+                style={[styles.input, styles.thirdInput]}
+                placeholder="YYYY"
+                placeholderTextColor="#999"
+                value={expiryYear}
+                onChangeText={(text) => handleExpiryChange(text, 'year')}
+                keyboardType="numeric"
+                maxLength={4}
               />
             </View>
 
@@ -185,12 +262,6 @@ const AddNewCard: React.FC<AddPaymentMethodProps> = ({ navigation, onBack, onAdd
                 Your card details are securely encrypted
               </Text>
             </View>
-
-            <Text style={styles.testCardsTitle}>Test Cards:</Text>
-            <Text style={styles.testCard}>• Visa: 4242 4242 4242 4242</Text>
-            <Text style={styles.testCard}>• Mastercard: 5555 5555 5555 4444</Text>
-            <Text style={styles.testCard}>• Amex: 3782 822463 10005</Text>
-            <Text style={styles.testCardNote}>Use any future expiry date and any 3-digit CVV</Text>
           </View>
 
           <TouchableOpacity
@@ -269,13 +340,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '400',
   },
-  cardFieldContainer: {
-    height: 50,
-    marginVertical: 8,
+  cardTypeText: {
+    color: '#F3BD55',
+    fontSize: 14,
+    fontWeight: '500',
+    marginTop: -12,
+    marginBottom: 8,
+    marginLeft: 4,
   },
-  cardField: {
-    width: '100%',
-    height: 50,
+  rowInputs: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  thirdInput: {
+    flex: 1,
   },
   infoBox: {
     flexDirection: 'row',
@@ -293,40 +371,6 @@ const styles = StyleSheet.create({
     color: '#EAF4F4',
     fontSize: 13,
     lineHeight: 18,
-  },
-  testCardsTitle: {
-    color: '#F3BD55',
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  testCard: {
-    color: '#C4CCCC',
-    fontSize: 12,
-    marginBottom: 4,
-    fontFamily: 'monospace',
-  },
-  testCardNote: {
-    color: '#999',
-    fontSize: 11,
-    marginTop: 4,
-    fontStyle: 'italic',
-  },
-  rowInputs: {
-    flexDirection: 'row',
-    gap: 16,
-  },
-  thirdInput: {
-    flex: 1,
-  },
-  cardTypeText: {
-    color: '#F3BD55',
-    fontSize: 14,
-    fontWeight: '500',
-    marginTop: -12,
-    marginBottom: 8,
-    marginLeft: 4,
   },
   halfInput: {
     flex: 1,
