@@ -13,7 +13,7 @@ import {
   KeyboardAvoidingView
 } from 'react-native';
 import { 
-  ChevronLeft, 
+  ArrowLeft, 
   Camera, 
   User, 
   Mail, 
@@ -59,7 +59,7 @@ export default function EditProfileScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton}>
-          <ChevronLeft size={28} color="#FFF" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Edit Profile</Text>
         <TouchableOpacity style={styles.saveHeaderButton}>

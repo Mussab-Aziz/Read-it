@@ -12,7 +12,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Search, Headphones, BookOpen } from 'lucide-react-native';
+import { ArrowLeft, Search, Headphones, BookOpen } from 'lucide-react-native';
 import { API_ENDPOINTS } from '../../config/api';
 
 const TOPICS = [
@@ -221,7 +221,7 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <ChevronLeft size={24} color="#EAF4F4" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Explore</Text>
       </View>

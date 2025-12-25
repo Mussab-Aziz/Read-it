@@ -5,13 +5,13 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   StatusBar,
   Dimensions,
   Platform
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
-  ChevronLeft, 
+  ArrowLeft, 
   Wallet, 
   ChevronRight,
   BookOpen,
@@ -70,7 +70,7 @@ export default function EarningsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton}>
-          <ChevronLeft size={28} color="#FFF" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Earnings</Text>
         <View style={{ width: 28 }} /> 

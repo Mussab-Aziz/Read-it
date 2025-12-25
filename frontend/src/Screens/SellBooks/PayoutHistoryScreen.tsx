@@ -5,16 +5,16 @@ import {
   StyleSheet,
   TouchableOpacity,
   FlatList,
-  SafeAreaView,
   StatusBar,
   Platform
 } from 'react-native';
 import { 
-  ChevronLeft, 
+  ArrowLeft, 
   Calendar,
   ChevronRight,
   ArrowUpRight
 } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Mock Data
 const HISTORY_DATA = [
@@ -57,7 +57,7 @@ export default function PayoutHistoryScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton}>
-          <ChevronLeft size={28} color="#FFF" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Payout History</Text>
         <View style={{width: 28}} />

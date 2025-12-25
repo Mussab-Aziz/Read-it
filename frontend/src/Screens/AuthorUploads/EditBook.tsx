@@ -14,7 +14,9 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import BottomNav from '../../components/BottomNav';
+import Icon from '../../components/Icon';
+import { colors } from '../../theme';
 import { launchImageLibrary, ImageLibraryOptions, Asset } from 'react-native-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../../config/api';
@@ -361,7 +363,7 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
             <Image source={{ uri: bookCover }} style={styles.bookCoverImage} />
           ) : (
             <>
-              <Ionicons name="image" size={40} color="#888" />
+              <Icon name="Image" size={40} color={colors.text.tertiary} />
               <Text style={styles.bookCoverText}>Tap to select Book Cover</Text>
             </>
           )}
@@ -540,29 +542,11 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
         <View style={{ height: 80 }} />
       </ScrollView>
 
-      {/* Bottom Navigation - Author (3 buttons) */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => navigation?.navigate('HomepageAuthor')}
-        >
-          <Ionicons name="home" size={28} color="#F3BD55" />
-          <Text style={styles.navLabel}>Home</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navItem}>
-          <Ionicons name="add-circle" size={28} color="#F3BD55" />
-          <Text style={styles.navLabel}>Upload</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => navigation?.navigate('ProfilePageForAuthor')}
-        >
-          <Ionicons name="person-circle" size={28} color="#F3BD55" />
-          <Text style={styles.navLabel}>Profile</Text>
-        </TouchableOpacity>
-      </View>
+      <BottomNav
+        activeTab="Upload"
+        mode="author"
+        onNavigate={(screen) => navigation?.navigate(screen)}
+      />
 
       {/* File Picker Modal */}
       <FilePicker
@@ -588,7 +572,7 @@ const Header: React.FC<HeaderProps> = ({ onBack, title = 'Edit Book' }) => {
   return (
     <View style={styles.header}>
       <TouchableOpacity onPress={onBack} style={styles.backButton}>
-        <Text style={styles.backIcon}>‹</Text>
+        <Icon name="ArrowLeft" size={28} color={colors.text.primary} />
       </TouchableOpacity>
       <Text style={styles.headerTitle}>{title}</Text>
     </View>
@@ -952,25 +936,6 @@ const styles = StyleSheet.create({
     color: '#D9D9D9',
     fontSize: 16,
     fontWeight: '600',
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    backgroundColor: '#3A3A3A',
-    borderTopWidth: 1,
-    borderTopColor: '#555',
-    paddingVertical: 8,
-  },
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-  },
-  navLabel: {
-    color: '#F3BD55',
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 2,
   },
 });
 

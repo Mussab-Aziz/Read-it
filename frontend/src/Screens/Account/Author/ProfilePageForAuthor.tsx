@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
-  ChevronLeft, 
+  ArrowLeft, 
   User, 
   Bell, 
   BookOpen, 
@@ -70,33 +70,15 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
   };
 
   const handleLogout = async () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await authService.logout();
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'LoginPage' }],
-              });
-            } catch (error) {
-              console.error('Error logging out:', error);
-              Alert.alert('Error', 'Failed to logout. Please try again.');
-            }
-          },
-        },
-      ],
-      { cancelable: true }
-    );
+    try {
+      await authService.logout();
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'LoginPage' }],
+      });
+    } catch (error) {
+      console.error('Error logging out:', error);
+    }
   };
 
   // Reusable Menu Item Component
@@ -123,7 +105,7 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton}>
-          <ChevronLeft size={28} color="#FFF" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Profile</Text>
         <View style={{ width: 28 }} /> 

@@ -10,7 +10,7 @@ import {
   Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, RotateCcw } from 'lucide-react-native';
+import { ArrowLeft, RotateCcw } from 'lucide-react-native';
 
 export default function NotificationScreen() {
   // State for all toggles
@@ -52,7 +52,7 @@ export default function NotificationScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton}>
-          <ChevronLeft size={28} color="#E5E5E5" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notification</Text>
         <View style={{ width: 28 }} /> 

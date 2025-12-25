@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Mail, Lock, Eye, EyeOff } from 'lucide-react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import authService from '../../services/authService';
 import { API_ENDPOINTS } from '../../config/api';
@@ -53,6 +54,7 @@ export default function LoginPage({ navigation }: LoginPageProps) {
 
     setLoading(true);
     try {
+      console.log('🔐 Attempting login...', { email });
       const response = await authService.login({ email, password });
       
       if (response.status === 'success') {
@@ -82,7 +84,8 @@ export default function LoginPage({ navigation }: LoginPageProps) {
           ]
         );
       } else {
-        Alert.alert('Login Failed', 'Invalid email or password');
+        const message = error?.message || 'Login failed. Please try again.';
+        Alert.alert('Login Failed', message);
       }
     } finally {
       setLoading(false);
@@ -157,12 +160,9 @@ export default function LoginPage({ navigation }: LoginPageProps) {
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Email</Text>
             <View style={styles.inputWrapper}>
-              <Ionicons
-                name="mail-outline"
-                size={20}
-                color={colors.inputText}
-                style={styles.inputIcon}
-              />
+              <View style={styles.inputIcon}>
+                <Mail size={20} color={colors.inputText} strokeWidth={2} />
+              </View>
               <TextInput
                 style={styles.input}
                 placeholder="Email address"
@@ -180,12 +180,9 @@ export default function LoginPage({ navigation }: LoginPageProps) {
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Password</Text>
             <View style={styles.inputWrapper}>
-              <Ionicons
-                name="lock-closed-outline"
-                size={20}
-                color={colors.inputText}
-                style={styles.inputIcon}
-              />
+              <View style={styles.inputIcon}>
+                <Lock size={20} color={colors.inputText} strokeWidth={2} />
+              </View>
               <TextInput
                 style={styles.input}
                 placeholder="Enter password"
@@ -199,11 +196,11 @@ export default function LoginPage({ navigation }: LoginPageProps) {
                 onPress={() => setShowPassword(!showPassword)}
                 style={styles.eyeIcon}
               >
-                <Ionicons
-                  name={showPassword ? 'eye-outline' : 'eye-off-outline'}
-                  size={20}
-                  color={colors.inputText}
-                />
+                {showPassword ? (
+                  <Eye size={20} color={colors.inputText} strokeWidth={2} />
+                ) : (
+                  <EyeOff size={20} color={colors.inputText} strokeWidth={2} />
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -320,6 +317,8 @@ const styles = StyleSheet.create({
   },
   inputIcon: {
     marginRight: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   input: {
     flex: 1,

@@ -13,7 +13,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ArrowLeft, Search, Pencil, BookOpen } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../../config/api';
 
@@ -126,10 +126,10 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
           style={getResponsiveStyles(width).editButton}
           onPress={() => navigation.navigate('EditBook', { bookId: item.book_id })}
         >
-          <Ionicons
-            name="create"
+          <Pencil
             size={isSmallScreen ? 16 : 18}
             color="#272828"
+            strokeWidth={2}
           />
         </TouchableOpacity>
       </View>
@@ -141,10 +141,10 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
     <SafeAreaView style={getResponsiveStyles(width).container}>
       <View style={getResponsiveStyles(width).header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons
-            name="chevron-back"
-            size={isSmallScreen ? 22 : 24}
-            color="#D9D9D9"
+          <ArrowLeft
+            size={28}
+            color="#FDFCF7"
+            strokeWidth={2}
           />
         </TouchableOpacity>
         <Text style={getResponsiveStyles(width).headerTitle}>My Uploads</Text>
@@ -158,10 +158,10 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
-        <Ionicons
-          name="search"
+        <Search
           size={isSmallScreen ? 24 : 30}
           color="#000"
+          strokeWidth={2}
           style={getResponsiveStyles(width).searchIcon}
         />
       </View>
@@ -173,7 +173,7 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
         </View>
       ) : filteredBooks.length === 0 ? (
         <View style={getResponsiveStyles(width).emptyContainer}>
-          <Ionicons name="book-outline" size={64} color="#D9D9D9" />
+          <BookOpen size={64} color="#D9D9D9" strokeWidth={1.5} />
           <Text style={getResponsiveStyles(width).emptyText}>
             {searchQuery ? 'No books found matching your search' : 'No books uploaded yet'}
           </Text>

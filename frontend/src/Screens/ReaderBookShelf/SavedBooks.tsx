@@ -10,7 +10,7 @@ import {
   Platform,
   Dimensions
 } from 'react-native';
-import { ChevronLeft } from 'lucide-react-native';
+import { ArrowLeft } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // --- Types ---
@@ -94,7 +94,7 @@ export default function MyBooksScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton}>
-          <ChevronLeft size={28} color="#E5E5E5" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Books</Text>
         <View style={{ width: 28 }} /> 

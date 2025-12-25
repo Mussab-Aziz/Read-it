@@ -11,7 +11,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ArrowLeft } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../../config/api';
@@ -179,10 +179,10 @@ const AddNewCard: React.FC<AddPaymentMethodProps> = ({ navigation, onBack, onAdd
             }} 
             style={styles.backButton}
           >
-            <Ionicons name="chevron-back" size={24} color="#EAF4F4" />
+            <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Add Payment Method</Text>
-          <View style={{ width: 24 }} />
+          <View style={{ width: 28 }} />
         </View>
 
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>

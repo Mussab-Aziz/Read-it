@@ -9,9 +9,11 @@ import {
   Alert,
   Platform,
   ActivityIndicator,
+  InteractionManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Feather from 'react-native-vector-icons/Feather';
+import Icon from '../../components/Icon';
+import { colors } from '../../theme';
 import { API_ENDPOINTS } from '../../config/api';
 import authService from '../../services/authService';
 
@@ -65,11 +67,13 @@ export default function DeactivateAccountScreen({ navigation }: DeactivateAccoun
                   [
                     {
                       text: 'OK',
-                      onPress: async () => {
-                        await authService.logout();
-                        navigation.reset({
-                          index: 0,
-                          routes: [{ name: 'LoginPage' }],
+                      onPress: () => {
+                        InteractionManager.runAfterInteractions(async () => {
+                          await authService.logout();
+                          navigation.reset({
+                            index: 0,
+                            routes: [{ name: 'LoginPage' }],
+                          });
                         });
                       },
                     },
@@ -100,7 +104,7 @@ export default function DeactivateAccountScreen({ navigation }: DeactivateAccoun
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <Feather name="chevron-left" size={30} color="#D9D9D9" />
+            <Icon name="ArrowLeft" size={28} color={colors.text.primary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Deactivate Account</Text>
         </View>
@@ -146,18 +150,22 @@ export default function DeactivateAccountScreen({ navigation }: DeactivateAccoun
             <View style={styles.passwordSection}>
               <Text style={styles.label}>Enter your Password</Text>
               <View style={styles.passwordInputWrapper}>
-                <Feather name="lock" size={24} color="#666" style={styles.lockIcon} />
+                <Icon name="Lock" size={24} color={colors.text.muted} style={styles.lockIcon} />
                 <TextInput
                   style={styles.passwordInput}
                   placeholder="Enter your password"
-                  placeholderTextColor="#999"
+                  placeholderTextColor={colors.text.tertiary}
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
                   editable={!loading}
                 />
                 <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                  <Feather name={showPassword ? 'eye' : 'eye-off'} size={20} color="#666" />
+                  <Icon
+                    name={showPassword ? 'Eye' : 'EyeOff'}
+                    size={20}
+                    color={colors.text.muted}
+                  />
                 </TouchableOpacity>
               </View>
             </View>

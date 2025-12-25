@@ -10,6 +10,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ArrowLeft } from 'lucide-react-native';
 
 // ============================================
 // BOOK CARD COMPONENT
@@ -182,7 +183,7 @@ const GenrePage: React.FC<GenrePageProps> = ({
     <SafeAreaView style={pageStyles.container}>
       <View style={pageStyles.header}>
         <TouchableOpacity onPress={onBack} style={pageStyles.backButton}>
-          <Text style={pageStyles.backIcon}>‹</Text>
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={pageStyles.headerTitle}>Explore</Text>
       </View>

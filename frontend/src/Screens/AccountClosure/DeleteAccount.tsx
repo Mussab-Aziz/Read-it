@@ -9,9 +9,10 @@ import {
   Alert,
   Platform,
   ActivityIndicator,
+  InteractionManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { ArrowLeft, Lock, Eye, EyeOff, AlertTriangle } from 'lucide-react-native';
 import { API_ENDPOINTS } from '../../config/api';
 import authService from '../../services/authService';
 
@@ -65,11 +66,13 @@ export default function DeleteAccountScreen({ navigation }: DeleteAccountScreenP
                   [
                     {
                       text: 'OK',
-                      onPress: async () => {
-                        await authService.logout();
-                        navigation.reset({
-                          index: 0,
-                          routes: [{ name: 'LoginPage' }],
+                      onPress: () => {
+                        InteractionManager.runAfterInteractions(async () => {
+                          await authService.logout();
+                          navigation.reset({
+                            index: 0,
+                            routes: [{ name: 'LoginPage' }],
+                          });
                         });
                       },
                     },
@@ -99,7 +102,7 @@ export default function DeleteAccountScreen({ navigation }: DeleteAccountScreenP
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialIcons name="chevron-left" size={28} color="#D9D9D9" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Delete Account</Text>
         <View style={{ width: 28 }} />
@@ -109,7 +112,7 @@ export default function DeleteAccountScreen({ navigation }: DeleteAccountScreenP
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         {/* Warning Banner */}
         <View style={styles.warningBanner}>
-          <MaterialIcons name="warning" size={24} color="#353833" />
+          <AlertTriangle size={24} color="#353833" strokeWidth={2} />
           <View style={styles.warningTextContainer}>
             <Text style={styles.warningTitle}>Important: This action is permanent</Text>
             <Text style={styles.warningSubtitle}>it cannot be undone</Text>
@@ -147,7 +150,7 @@ export default function DeleteAccountScreen({ navigation }: DeleteAccountScreenP
 
           <View style={styles.inputContainer}>
             <View style={styles.inputWrapper}>
-              <MaterialIcons name="lock" size={20} color="#353833" style={styles.lockIcon} />
+              <Lock size={20} color="#353833" strokeWidth={2} style={styles.lockIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="Enter your password"
@@ -158,11 +161,11 @@ export default function DeleteAccountScreen({ navigation }: DeleteAccountScreenP
                 editable={!loading}
               />
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <MaterialIcons
-                  name={showPassword ? 'visibility' : 'visibility-off'}
-                  size={20}
-                  color="#353833"
-                />
+                {showPassword ? (
+                  <Eye size={20} color="#353833" strokeWidth={2} />
+                ) : (
+                  <EyeOff size={20} color="#353833" strokeWidth={2} />
+                )}
               </TouchableOpacity>
             </View>
           </View>

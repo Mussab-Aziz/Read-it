@@ -12,7 +12,7 @@ import {
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, User, Camera } from 'lucide-react-native';
+import { ArrowLeft, User, Camera } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { API_ENDPOINTS } from '../../../config/api';
@@ -192,7 +192,7 @@ export default function EditProfile({ navigation }: { navigation: any }) {
             style={styles.backButton}
             activeOpacity={0.7}
           >
-            <ChevronLeft size={28} color="#FFFFFF" />
+            <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Edit Profile</Text>
           <View style={styles.placeholder} />

@@ -8,8 +8,11 @@ import {
   Image,
   FlatList,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Header from '../../components/Header';
+import BottomNav, { type TabId } from '../../components/BottomNav';
+import Icon from '../../components/Icon';
+import { colors } from '../../theme';
 
 // ============================================
 // TYPES
@@ -38,7 +41,7 @@ const CartPage: React.FC<CartPageProps> = ({
   navigation,
   onClose,
   onPlaceOrder,
-  onNavigate,
+  onNavigate: _onNavigate,
 }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([
     {
@@ -57,7 +60,7 @@ const CartPage: React.FC<CartPageProps> = ({
     },
   ]);
 
-  const [activeTab, setActiveTab] = useState('Cart');
+  const [activeTab, setActiveTab] = useState<TabId>('Cart');
 
   const totalAmount = cartItems.reduce((sum, item) => sum + item.price, 0);
 
@@ -87,14 +90,14 @@ const CartPage: React.FC<CartPageProps> = ({
         style={styles.removeButton}
         onPress={() => removeItem(item.id)}
       >
-        <Ionicons name="close" size={20} color="#E0E0E0" />
+        <Icon name="X" size={20} color={colors.text.secondary} />
       </TouchableOpacity>
     </View>
   );
 
   return (
     <SafeAreaView style={styles.container}>
-      <Header onClose={onClose} />
+      <Header title="My Cart" onClose={onClose} />
 
       <View style={styles.dividerGold} />
 
@@ -125,90 +128,13 @@ const CartPage: React.FC<CartPageProps> = ({
         </TouchableOpacity>
       </View>
 
-      <BottomNavigation 
-        activeTab={activeTab} 
-        onTabPress={setActiveTab} 
-        onNavigate={(screen) => navigation?.navigate(screen)} 
+      <BottomNav
+        activeTab={activeTab}
+        mode="reader"
+        onTabPress={setActiveTab}
+        onNavigate={(screen) => navigation?.navigate(screen)}
       />
     </SafeAreaView>
-  );
-};
-
-// ============================================
-// HEADER COMPONENT
-// ============================================
-
-interface HeaderProps {
-  onClose?: () => void;
-}
-
-const Header: React.FC<HeaderProps> = ({ onClose }) => {
-  return (
-    <View style={styles.header}>
-      <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-        <Ionicons name="close" size={28} color="#FFFFFF" />
-      </TouchableOpacity>
-      <Text style={styles.headerTitle}>My Cart</Text>
-    </View>
-  );
-};
-
-// ============================================
-// BOTTOM NAVIGATION COMPONENT
-// ============================================
-
-interface BottomNavigationProps {
-  activeTab: string;
-  onTabPress: (tab: string) => void;
-  onNavigate?: (screen: string) => void;
-}
-
-const BottomNavigation: React.FC<BottomNavigationProps> = ({
-  activeTab,
-  onTabPress,
-  onNavigate,
-}) => {
-  const tabs = [
-    { id: 'Reading', label: 'Reading', icon: 'book', screen: 'ReaderLibrary' },
-    { id: 'Shorts', label: 'Shorts', icon: 'time', screen: null },
-    { id: 'Home', label: 'Home', icon: 'home', screen: 'HomepageReader' },
-    { id: 'Cart', label: 'Cart', icon: 'cart', screen: 'CartPage' },
-    { id: 'Profile', label: 'Profile', icon: 'person', screen: 'ProfilePageForReader' },
-  ];
-
-  const handlePress = (tab: any) => {
-    onTabPress(tab.id);
-    if (onNavigate && tab.screen) {
-      onNavigate(tab.screen);
-    }
-  };
-
-  return (
-    <View style={styles.bottomNav}>
-      {tabs.map((tab) => (
-        <TouchableOpacity
-          key={tab.id}
-          style={styles.navItem}
-          onPress={() => handlePress(tab)}
-        >
-          <View style={styles.navIconContainer}>
-            <Ionicons
-              name={activeTab === tab.id ? tab.icon : `${tab.icon}-outline`}
-              size={24}
-              color="#F3BD55"
-            />
-          </View>
-          <Text
-            style={[
-              styles.navLabel,
-              activeTab === tab.id && styles.navLabelActive,
-            ]}
-          >
-            {tab.label}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </View>
   );
 };
 
@@ -219,29 +145,11 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#3A3A3A',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 20,
-    backgroundColor: '#3A3A3A',
-  },
-  closeButton: {
-    padding: 8,
-    marginRight: 16,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    flex: 1,
-    textAlign: 'center',
+    backgroundColor: colors.background.primary,
   },
   dividerGold: {
     height: 3,
-    backgroundColor: '#F3BD55',
+    backgroundColor: colors.primary,
   },
   content: {
     flex: 1,
@@ -293,7 +201,7 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: 16,
     paddingVertical: 20,
-    backgroundColor: '#3A3A3A',
+    backgroundColor: colors.background.primary,
   },
   totalSection: {
     flexDirection: 'row',
@@ -312,7 +220,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   placeOrderButton: {
-    backgroundColor: '#F3BD55',
+    backgroundColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 16,
     paddingHorizontal: 16,
@@ -323,36 +231,6 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     color: '#000000',
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'flex-start',
-    borderTopWidth: 1,
-    borderTopColor: '#555555',
-    backgroundColor: '#3A3A3A',
-    paddingVertical: 12,
-    paddingBottom: 20,
-  },
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    flex: 1,
-  },
-  navIconContainer: {
-    height: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  navLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#F3BD55',
-    textAlign: 'center',
-  },
-  navLabelActive: {
-    color: '#F3BD55',
   },
 });
 

@@ -11,7 +11,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, BookOpen, Download } from 'lucide-react-native';
+import { ArrowLeft, BookOpen, Download } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../../config/api';
 
@@ -158,7 +158,7 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
           style={styles.backButton} 
           onPress={() => navigation.goBack()}
         >
-          <ChevronLeft size={28} color="#FDFCF7" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Library</Text>
         <View style={{ width: 28 }} />

@@ -10,9 +10,7 @@ import {
   Platform, // Imported for potential use with safe area or text input adjustments
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-// Note: This import path is correct for a standard React Native CLI setup 
-// after running: npm install react-native-vector-icons && npx react-native link react-native-vector-icons
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { ArrowLeft } from 'lucide-react-native';
 
 // Define the possible tab states
 type TabType = 'saved' | 'purchased' | 'downloads';
@@ -108,7 +106,7 @@ const MyBooksScreen = () => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton}>
-          <MaterialIcons name="chevron-left" size={28} color="#FDFCF7" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Books</Text>
         {/* Placeholder to balance the header layout */}

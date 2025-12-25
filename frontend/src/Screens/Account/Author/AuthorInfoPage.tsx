@@ -10,7 +10,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ArrowLeft, Share2, User, Book, Mail } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
@@ -61,11 +61,11 @@ function OwnerInfoScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconButton}>
-          <Ionicons name="chevron-back" size={28} color="#FFF" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Owner Info</Text>
         <TouchableOpacity style={styles.iconButton}>
-          <Ionicons name="share-social" size={24} color="#FFF" />
+          <Share2 size={24} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
       </View>
 
@@ -78,7 +78,7 @@ function OwnerInfoScreen() {
               <Image source={{ uri: ownerData.avatar }} style={styles.avatarImage} />
             ) : (
               <View style={styles.avatarPlaceholder}>
-                <Ionicons name="person" size={60} color="#FDBA36" />
+                <User size={60} color="#FDBA36" strokeWidth={1.5} />
               </View>
             )}
             {/* Online Status Dot */}
@@ -93,7 +93,7 @@ function OwnerInfoScreen() {
         <View style={styles.statsCard}>
             <View style={styles.statItem}>
                 <View style={styles.statIconContainer}>
-                    <Ionicons name="book" size={24} color="#000" />
+                    <Book size={24} color="#000" strokeWidth={2} />
                 </View>
                 <View>
                     <Text style={styles.statValue}>{ownerData.booksPublished}</Text>
@@ -108,7 +108,7 @@ function OwnerInfoScreen() {
             {/* Email Row */}
             <View style={styles.detailRow}>
                 <View style={styles.detailIconWrapper}>
-                    <Ionicons name="mail" size={20} color="#FDBA36" />
+                    <Mail size={20} color="#FDBA36" strokeWidth={2} />
                 </View>
                 <View style={styles.detailTextWrapper}>
                     <Text style={styles.detailLabel}>Email Address</Text>
@@ -122,7 +122,7 @@ function OwnerInfoScreen() {
             {/* Bio Row (Optional but good for context) */}
             <View style={styles.detailRow}>
                 <View style={styles.detailIconWrapper}>
-                    <Ionicons name="person-circle" size={20} color="#FDBA36" />
+                    <User size={20} color="#FDBA36" strokeWidth={2} />
                 </View>
                 <View style={styles.detailTextWrapper}>
                     <Text style={styles.detailLabel}>About Author</Text>

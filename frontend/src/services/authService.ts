@@ -44,6 +44,20 @@ export interface Genre {
 
 // Auth Service Class
 class AuthService {
+  // Unified JSON response handler
+  private async parseJson(response: Response): Promise<any> {
+    let data: any = null;
+    try {
+      data = await response.json();
+    } catch (e) {
+      // Non-JSON response; keep data null
+    }
+    if (!response.ok) {
+      const message = (data && (data.message || data.error)) || `HTTP error! status: ${response.status}`;
+      throw new Error(message);
+    }
+    return data;
+  }
   // Expose API_ENDPOINTS for use in other components
   public API_ENDPOINTS = API_ENDPOINTS;
 
@@ -107,14 +121,11 @@ class AuthService {
         },
         body: JSON.stringify(userData),
       });
-
-      const data = await response.json();
-
+      const data = await this.parseJson(response);
       if (data.status === 'success') {
         await this.storeToken(data.data.token);
         await this.storeUser(data.data.user);
       }
-
       return data;
     } catch (error) {
       console.error('Signup error:', error);
@@ -132,9 +143,7 @@ class AuthService {
         },
         body: JSON.stringify(credentials),
       });
-
-      const data = await response.json();
-
+      const data = await this.parseJson(response);
       if (data.status === 'success') {
         await this.storeToken(data.data.token);
         await this.storeUser(data.data.user);
@@ -159,17 +168,12 @@ class AuthService {
     try {
       const response = await fetch(API_ENDPOINTS.AUTH.GENRES, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        // No need to send Content-Type for GET
       });
-
-      const data = await response.json();
-
+      const data = await this.parseJson(response);
       if (data.status === 'success') {
         return data.data.genres;
       }
-
       return [];
     } catch (error) {
       console.error('Get genres error:', error);
@@ -181,11 +185,9 @@ class AuthService {
   async saveGenrePreferences(genreIds: number[]): Promise<any> {
     try {
       const token = await this.getToken();
-
       if (!token) {
         throw new Error('No authentication token found');
       }
-
       const response = await fetch(API_ENDPOINTS.AUTH.GENRE_PREFERENCES, {
         method: 'POST',
         headers: {
@@ -194,8 +196,7 @@ class AuthService {
         },
         body: JSON.stringify({ genreIds }),
       });
-
-      const data = await response.json();
+      const data = await this.parseJson(response);
       return data;
     } catch (error) {
       console.error('Save genre preferences error:', error);
@@ -207,11 +208,9 @@ class AuthService {
   async changePassword(newPassword: string, confirmPassword: string): Promise<any> {
     try {
       const token = await this.getToken();
-
       if (!token) {
         throw new Error('No authentication token found');
       }
-
       const response = await fetch(API_ENDPOINTS.AUTH.CHANGE_PASSWORD, {
         method: 'POST',
         headers: {
@@ -220,8 +219,7 @@ class AuthService {
         },
         body: JSON.stringify({ newPassword, confirmPassword }),
       });
-
-      const data = await response.json();
+      const data = await this.parseJson(response);
       return data;
     } catch (error) {
       console.error('Change password error:', error);
@@ -272,13 +270,7 @@ class AuthService {
         },
         body: JSON.stringify({ token, newPassword, confirmPassword }),
       });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to reset password');
-      }
-      
+      const data = await this.parseJson(response);
       return data;
     } catch (error: any) {
       console.error('Reset password error:', error);
@@ -290,27 +282,21 @@ class AuthService {
   async getProfile(): Promise<User | null> {
     try {
       const token = await this.getToken();
-
       if (!token) {
         throw new Error('No authentication token found');
       }
-
       const response = await fetch(API_ENDPOINTS.AUTH.PROFILE, {
         method: 'GET',
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
       });
-
-      const data = await response.json();
-
+      const data = await this.parseJson(response);
       if (data.status === 'success' && data.data && data.data.user) {
         // Always update stored user with fresh data
         await this.storeUser(data.data.user);
         return data.data.user;
       }
-
       return null;
     } catch (error) {
       console.error('Get profile error:', error);

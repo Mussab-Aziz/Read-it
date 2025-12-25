@@ -10,9 +10,7 @@ import {
   Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import EvilIcons from 'react-native-vector-icons/EvilIcons';
+import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -57,18 +55,18 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
           {/* Navigation Buttons Overlay */}
           <View style={styles.buttonRow}>
             <TouchableOpacity style={styles.iconButton} onPress={() => navigation?.goBack()}>
-              <MaterialCommunityIcons name="chevron-left" size={24} color="#FFF" />
+              <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
             </TouchableOpacity>
 
             <View style={styles.rightButtons}>
               <TouchableOpacity style={styles.iconButton}>
-                <Ionicons name="alert-circle" size={24} color="#FFF" />
+                <AlertCircle size={24} color="#FDFCF7" strokeWidth={2} />
               </TouchableOpacity>
               <TouchableOpacity style={styles.iconButton}>
-                <EvilIcons name="share-apple" size={28} color="#FFF" />
+                <Share2 size={24} color="#FDFCF7" strokeWidth={2} />
               </TouchableOpacity>
               <TouchableOpacity style={styles.iconButton}>
-                <MaterialCommunityIcons name="heart" size={24} color="#FFF" />
+                <Heart size={24} color="#FDFCF7" strokeWidth={2} />
               </TouchableOpacity>
             </View>
           </View>

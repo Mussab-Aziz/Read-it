@@ -16,7 +16,7 @@ import {
   ChevronRight,
   Bookmark,
 } from 'lucide-react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import BottomNav from '../../components/BottomNav';
 
 const BOOK_DATA = [
   {
@@ -155,23 +155,11 @@ function HomeScreen({ navigation }: { navigation: any }) {
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Bottom Navigation - Author (3 buttons) */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem}>
-          <Ionicons name="home" size={28} color="#F3BD55" />
-          <Text style={styles.navText}>Home</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('UploadBook')}>
-          <Ionicons name="add-circle" size={28} color="#F3BD55" />
-          <Text style={styles.navText}>Upload</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('ProfilePageForAuthor')}>
-          <Ionicons name="person-circle" size={28} color="#F3BD55" />
-          <Text style={styles.navText}>Profile</Text>
-        </TouchableOpacity>
-      </View>
+        <BottomNav
+          activeTab="Home"
+          mode="author"
+          onNavigate={(screen) => navigation.navigate(screen)}
+        />
     </SafeAreaView>
   );
 }
@@ -297,25 +285,6 @@ const styles = StyleSheet.create({
     opacity: 0.8,
     letterSpacing: 0.33,
     lineHeight: 16,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    backgroundColor: '#3A3A3A',
-    borderTopWidth: 1,
-    borderTopColor: '#555',
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-  },
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  navText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#F3BD55',
   },
 });
 

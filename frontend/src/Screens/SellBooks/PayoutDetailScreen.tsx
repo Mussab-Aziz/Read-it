@@ -5,17 +5,17 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   StatusBar,
   Platform
 } from 'react-native';
 import { 
-  ChevronLeft, 
+  ArrowLeft, 
   CreditCard, 
   CheckCircle2, 
   AlertCircle,
   HelpCircle
 } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function PayoutDetailScreen() {
   return (
@@ -25,7 +25,7 @@ export default function PayoutDetailScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton}>
-          <ChevronLeft size={28} color="#FFF" />
+          <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Payout Detail</Text>
         <TouchableOpacity style={styles.backButton}>

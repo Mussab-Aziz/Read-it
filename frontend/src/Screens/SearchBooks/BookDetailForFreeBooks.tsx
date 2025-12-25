@@ -9,7 +9,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -29,23 +29,23 @@ export default function BookDetailsScreen() {
           {/* Navigation Buttons */}
           <View style={styles.headerButtons}>
             <TouchableOpacity style={styles.iconButton}>
-              <Icon name="chevron-left" size={24} color="#FFF" />
+              <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
             </TouchableOpacity>
             
             <View style={styles.centerButtons}>
               <TouchableOpacity style={styles.iconButton}>
-                <Icon name="alert-circle-outline" size={24} color="#FFF" />
+                <AlertCircle size={24} color="#FDFCF7" strokeWidth={2} />
               </TouchableOpacity>
               <TouchableOpacity style={styles.iconButton}>
-                <Icon name="share-variant" size={24} color="#FFF" />
+                <Share2 size={24} color="#FDFCF7" strokeWidth={2} />
               </TouchableOpacity>
               <TouchableOpacity style={styles.iconButton}>
-                <Icon name="heart-outline" size={24} color="#FFF" />
+                <Heart size={24} color="#FDFCF7" strokeWidth={2} />
               </TouchableOpacity>
             </View>
             
             <TouchableOpacity style={styles.iconButton}>
-              <Icon name="dots-vertical" size={24} color="#FFF" />
+              <MoreVertical size={24} color="#FDFCF7" strokeWidth={2} />
             </TouchableOpacity>
           </View>
         </View>

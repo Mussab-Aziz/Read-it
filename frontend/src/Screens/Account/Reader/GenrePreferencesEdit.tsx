@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Check, Plus } from 'lucide-react-native';
+import { ArrowLeft, Check, Plus } from 'lucide-react-native';
 import authService from '../../../services/authService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -178,7 +178,7 @@ export default function GenrePreferencesEdit({ navigation }: { navigation: any }
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <ChevronLeft size={28} color={colors.white} />
+          <ArrowLeft size={28} color={colors.white} strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Genre Preferences</Text>
         <View style={{ width: 28 }} />
