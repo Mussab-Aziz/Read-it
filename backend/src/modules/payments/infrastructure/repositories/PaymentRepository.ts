@@ -136,7 +136,7 @@ export class PaymentRepository implements IPaymentRepository {
     return result.rows;
   }
 
-  async getPaymentMethodById(paymentMethodId: number, userId: string): Promise<PaymentMethod | null> {
+  async getPaymentMethodById(paymentMethodId: string, userId: string): Promise<PaymentMethod | null> {
     const result = await pool.query(
       'SELECT * FROM payment_methods WHERE payment_method_id = $1 AND user_id = $2',
       [paymentMethodId, userId]
@@ -145,7 +145,7 @@ export class PaymentRepository implements IPaymentRepository {
     return result.rows[0] || null;
   }
 
-  async setDefaultPaymentMethod(paymentMethodId: number, userId: string): Promise<void> {
+  async setDefaultPaymentMethod(paymentMethodId: string, userId: string): Promise<void> {
     // Start transaction
     const client = await pool.connect();
     try {
@@ -172,7 +172,7 @@ export class PaymentRepository implements IPaymentRepository {
     }
   }
 
-  async deletePaymentMethod(paymentMethodId: number, userId: string): Promise<void> {
+  async deletePaymentMethod(paymentMethodId: string, userId: string): Promise<void> {
     await pool.query(
       'DELETE FROM payment_methods WHERE payment_method_id = $1 AND user_id = $2',
       [paymentMethodId, userId]

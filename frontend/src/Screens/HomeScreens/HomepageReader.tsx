@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -21,46 +22,26 @@ import {
   ShoppingCart,
   User,
 } from 'lucide-react-native';
-
-const BOOK_DATA = [
-  {
-    id: '1',
-    title: 'Rich Dad Poor Dad',
-    author: 'Robert Kiyosaki',
-    image: 'https://api.builder.io/api/v1/image/assets/TEMP/9f93a3acf71d8bd49c17bf9f18083682843e41a0?width=283',
-  },
-  {
-    id: '2',
-    title: 'Rich Dad Poor Dad',
-    author: 'Robert Kiyosaki',
-    image: 'https://api.builder.io/api/v1/image/assets/TEMP/9f93a3acf71d8bd49c17bf9f18083682843e41a0?width=283',
-  },
-  {
-    id: '3',
-    title: 'Rich Dad Poor Dad',
-    author: 'Robert Kiyosaki',
-    image: 'https://api.builder.io/api/v1/image/assets/TEMP/49189f3f4521592b0fb4b2a628f5ad4b72d51ac5?width=283',
-  },
-];
-
-const FEATURED_BOOK = {
-  title: 'Die With Zero',
-  subtitle: 'A common-sense guide to living rich instead of dying rich',
-  category: 'Personal Finance, Personal Growth',
-  image: 'https://api.builder.io/api/v1/image/assets/TEMP/14f4068a97059184c0b9714a6c47491e5af2b550?width=236',
-};
+import { 
+  getPublishedBooks, 
+  getBookOfTheDay, 
+  getBookCoverUrl,
+  formatPrice,
+  Book 
+} from '../../services/bookService';
 
 interface BookCardProps {
-  book: typeof BOOK_DATA[0];
+  book: Book;
   showBookmark?: boolean;
 }
 
 const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
   <View style={styles.bookCard}>
-    <Image source={{ uri: book.image }} style={styles.bookImage} />
+    <Image source={{ uri: getBookCoverUrl(book.cover_image_url) }} style={styles.bookImage} />
     <View style={styles.bookInfo}>
-      <Text style={styles.bookTitle}>{book.title}</Text>
-      <Text style={styles.bookAuthor}>{book.author}</Text>
+      <Text style={styles.bookTitle} numberOfLines={2}>{book.title}</Text>
+      <Text style={styles.bookAuthor}>{book.author_name}</Text>
+      <Text style={styles.bookPrice}>{formatPrice(book.selling_price)}</Text>
       {showBookmark && (
         <TouchableOpacity style={styles.bookmarkButton}>
           <Bookmark size={13} color="#FDFCF7" />
@@ -71,9 +52,55 @@ const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
 );
 
 function HomeScreen({ navigation }: { navigation: any }) {
-  const renderBookItem = ({ item }: { item: typeof BOOK_DATA[0] }) => (
+  const [books, setBooks] = useState<Book[]>([]);
+  const [bookOfDay, setBookOfDay] = useState<Book | null>(null);
+  const [loading, setLoading] = useState(true);
+  const recommendationsRef = React.useRef<FlatList>(null);
+  const popularRef = React.useRef<FlatList>(null);
+
+  useEffect(() => {
+    loadBooks();
+  }, []);
+
+  const loadBooks = async () => {
+    try {
+      console.log('🔍 Starting to load books...');
+      const [allBooks, featuredBook] = await Promise.all([
+        getPublishedBooks(),
+        getBookOfTheDay()
+      ]);
+      console.log('📚 Books loaded:', allBooks.length, 'books');
+      console.log('⭐ Book of day:', featuredBook?.title);
+      setBooks(allBooks);
+      setBookOfDay(featuredBook);
+    } catch (error: any) {
+      console.error('❌ Error loading books:', error);
+      if (error.response) {
+        console.error('Response error:', error.response.data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderBookItem = ({ item }: { item: Book }) => (
     <BookCard book={item} />
   );
+
+  const scrollToNext = (ref: React.RefObject<FlatList<any> | null>) => {
+    ref.current?.scrollToOffset({ offset: 300, animated: true });
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={[styles.container, styles.centerContent]}>
+          <ActivityIndicator size="large" color="#F3BD55" />
+          <Text style={styles.loadingText}>Loading books...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -101,18 +128,20 @@ function HomeScreen({ navigation }: { navigation: any }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Recommendations</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToNext(recommendationsRef)}>
               <ChevronRight size={29} color="#FDFCF7" />
             </TouchableOpacity>
           </View>
 
           <FlatList
-            data={BOOK_DATA}
+            ref={recommendationsRef}
+            data={books.slice(0, Math.ceil(books.length / 2))}
             renderItem={renderBookItem}
-            keyExtractor={(item) => `rec-${item.id}`}
+            keyExtractor={(item) => `rec-${item.book_id}`}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.bookList}
+            ListEmptyComponent={<Text style={styles.emptyText}>No books yet</Text>}
           />
         </View>
 
@@ -120,41 +149,45 @@ function HomeScreen({ navigation }: { navigation: any }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Popular this Week</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToNext(popularRef)}>
               <ChevronRight size={29} color="#FDFCF7" />
             </TouchableOpacity>
           </View>
 
           <FlatList
-            data={BOOK_DATA}
+            ref={popularRef}
+            data={books.slice(Math.ceil(books.length / 2))}
             renderItem={renderBookItem}
-            keyExtractor={(item) => `pop-${item.id}`}
+            keyExtractor={(item) => `pop-${item.book_id}`}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.bookList}
+            ListEmptyComponent={<Text style={styles.emptyText}>No books yet</Text>}
           />
         </View>
 
         {/* Book of the Day */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Book of the day</Text>
+        {bookOfDay && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Book of the day</Text>
 
-          <View style={styles.featuredCard}>
-            <Image
-              source={{ uri: FEATURED_BOOK.image }}
-              style={styles.featuredImage}
-            />
-            <View style={styles.featuredContent}>
-              <Text style={styles.featuredCategory}>
-                {FEATURED_BOOK.category}
-              </Text>
-              <Text style={styles.featuredTitle}>{FEATURED_BOOK.title}</Text>
-              <Text style={styles.featuredSubtitle}>
-                {FEATURED_BOOK.subtitle}
-              </Text>
+            <View style={styles.featuredCard}>
+              <Image
+                source={{ uri: getBookCoverUrl(bookOfDay.cover_image_url) }}
+                style={styles.featuredImage}
+              />
+              <View style={styles.featuredContent}>
+                <Text style={styles.featuredCategory}>
+                  {formatPrice(bookOfDay.selling_price)}
+                </Text>
+                <Text style={styles.featuredTitle}>{bookOfDay.title}</Text>
+                <Text style={styles.featuredSubtitle} numberOfLines={3}>
+                  {bookOfDay.description || 'A must-read book!'}
+                </Text>
+              </View>
             </View>
           </View>
-        </View>
+        )}
 
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -196,6 +229,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#3A3A3A',
+  },
+  centerContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#FDFCF7',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#FDFCF7',
+    opacity: 0.7,
+    paddingVertical: 20,
   },
   header: {
     flexDirection: 'row',
@@ -268,6 +316,12 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     color: '#FDFCF7',
     letterSpacing: 0.238,
+  },
+  bookPrice: {
+    fontSize: 9,
+    fontWeight: '600',
+    color: '#F3BD55',
+    marginTop: 4,
   },
   bookmarkButton: {
     position: 'absolute',

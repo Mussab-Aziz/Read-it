@@ -32,6 +32,30 @@ class StripeService {
     }
   }
 
+  // Create a payment method from raw card details
+  async createPaymentMethodFromCard(
+    cardNumber: string,
+    expiryMonth: number,
+    expiryYear: number,
+    cvv: string
+  ): Promise<Stripe.PaymentMethod> {
+    try {
+      const paymentMethod = await this.stripe.paymentMethods.create({
+        type: 'card',
+        card: {
+          number: cardNumber,
+          exp_month: expiryMonth,
+          exp_year: expiryYear,
+          cvc: cvv,
+        },
+      });
+
+      return paymentMethod;
+    } catch (error: any) {
+      throw new AppError(400, error.message || 'Invalid card details');
+    }
+  }
+
   // Attach payment method to customer
   async attachPaymentMethodToCustomer(
     paymentMethodId: string,
@@ -46,6 +70,16 @@ class StripeService {
       return paymentMethod;
     } catch (error: any) {
       throw new AppError(400, error.message || 'Failed to attach payment method');
+    }
+  }
+
+  // Get payment method details
+  async getPaymentMethodDetails(paymentMethodId: string): Promise<Stripe.PaymentMethod> {
+    try {
+      const paymentMethod = await this.stripe.paymentMethods.retrieve(paymentMethodId);
+      return paymentMethod;
+    } catch (error: any) {
+      throw new AppError(400, error.message || 'Failed to retrieve payment method details');
     }
   }
 

@@ -16,7 +16,7 @@ export interface OrderItem {
 }
 
 export interface PaymentMethod {
-  payment_method_id: number;
+  payment_method_id: string;
   user_id: string;
   stripe_customer_id?: string;
   stripe_payment_method_id?: string;
@@ -30,7 +30,7 @@ export interface PaymentMethod {
 
 export interface CreateOrderDTO {
   user_id: string;
-  payment_method_id?: number;
+  payment_method_id?: string;
   payment_method: string; // 'card' | 'paypal' | 'stripe'
 }
 

@@ -187,4 +187,38 @@ export class BookController {
       next(error);
     }
   };
+
+  getPublishedBooks = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
+      const books = await this.bookRepository.findAllPublished(limit);
+
+      res.status(200).json({
+        status: 'success',
+        data: { books },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getBookOfTheDay = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const book = await this.bookRepository.findBookOfTheDay();
+
+      if (!book) {
+        return res.status(404).json({
+          status: 'error',
+          message: 'No book found',
+        });
+      }
+
+      res.status(200).json({
+        status: 'success',
+        data: { book },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

@@ -45,6 +45,8 @@ router.post('/reactivate-account', authController.reactivateAccount);
 // Protected routes
 router.post('/change-password', authenticateToken, authController.changePassword);
 router.post('/genre-preferences', authenticateToken, authController.saveGenrePreferences);
+router.get('/genre-preferences', authenticateToken, authController.getGenrePreferences);
+router.post('/switch-role', authenticateToken, authController.switchRole);
 router.get('/profile', authenticateToken, authController.getProfile);
 router.put('/profile', authenticateToken, authController.updateProfile);
 router.post('/profile-image', authenticateToken, uploadProfileImage.single('profile_image'), authController.uploadProfileImage);

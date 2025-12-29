@@ -38,6 +38,7 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
   const [isAuthorMode, setIsAuthorMode] = useState(true);
   const [user, setUser] = useState<UserType | null>(null);
   const [loading, setLoading] = useState(true);
+  const [switchingRole, setSwitchingRole] = useState(false);
 
   useEffect(() => {
     loadUserData();
@@ -49,6 +50,13 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
 
     return unsubscribe;
   }, [navigation]);
+
+  useEffect(() => {
+    // Sync author mode with user role
+    if (user) {
+      setIsAuthorMode(user.role === 'author');
+    }
+  }, [user]);
 
   const loadUserData = async () => {
     try {
@@ -78,6 +86,48 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
       });
     } catch (error) {
       console.error('Error logging out:', error);
+    }
+  };
+
+  const handleRoleSwitch = async (value: boolean) => {
+    const newRole = value ? 'author' : 'reader';
+    
+    setSwitchingRole(true);
+    try {
+      const result = await authService.switchRole(newRole);
+      
+      if (result.status === 'success') {
+        // Update local user state
+        setUser(result.data.user);
+        setIsAuthorMode(newRole === 'author');
+        
+        Alert.alert('Success', result.message, [
+          {
+            text: 'OK',
+            onPress: () => {
+              // Navigate to appropriate home screen based on role
+              if (newRole === 'reader') {
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'HomepageReader' }],
+                });
+              } else {
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'HomepageAuthor' }],
+                });
+              }
+            },
+          },
+        ]);
+      }
+    } catch (error: any) {
+      console.error('Role switch error:', error);
+      Alert.alert('Error', error.message || 'Failed to switch role');
+      // Revert switch state on error
+      setIsAuthorMode(!isAuthorMode);
+    } finally {
+      setSwitchingRole(false);
     }
   };
 
@@ -155,8 +205,9 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
             trackColor={{ false: "#767577", true: "#D4AF37" }} // Gold track when true
             thumbColor={isAuthorMode ? "#FFFFFF" : "#f4f3f4"}
             ios_backgroundColor="#3e3e3e"
-            onValueChange={setIsAuthorMode}
+            onValueChange={handleRoleSwitch}
             value={isAuthorMode}
+            disabled={switchingRole}
           />
         </View>
 

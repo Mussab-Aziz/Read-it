@@ -12,6 +12,8 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
@@ -39,6 +41,9 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
   const [isAuthorMode, setIsAuthorMode] = useState(false);
   const [user, setUser] = useState<UserType | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showPenNameModal, setShowPenNameModal] = useState(false);
+  const [penName, setPenName] = useState('');
+  const [switchingRole, setSwitchingRole] = useState(false);
 
   useEffect(() => {
     loadUserData();
@@ -50,6 +55,16 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
 
     return unsubscribe;
   }, [navigation]);
+
+  useEffect(() => {
+    // Sync author mode with user role
+    if (user) {
+      setIsAuthorMode(user.role === 'author');
+      if (user.pen_name) {
+        setPenName(user.pen_name);
+      }
+    }
+  }, [user]);
 
   const loadUserData = async () => {
     try {
@@ -80,6 +95,69 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
     } catch (error) {
       console.error('Error logging out:', error);
     }
+  };
+
+  const handleRoleSwitch = async (value: boolean) => {
+    const newRole = value ? 'author' : 'reader';
+    
+    // If switching to author and no pen name, show modal
+    if (value && (!user?.pen_name || user.pen_name.trim() === '')) {
+      setShowPenNameModal(true);
+      return;
+    }
+
+    // Proceed with role switch
+    await performRoleSwitch(newRole);
+  };
+
+  const performRoleSwitch = async (newRole: 'reader' | 'author', providedPenName?: string) => {
+    setSwitchingRole(true);
+    try {
+      const result = await authService.switchRole(newRole, providedPenName);
+      
+      if (result.status === 'success') {
+        // Update local user state
+        setUser(result.data.user);
+        setIsAuthorMode(newRole === 'author');
+        
+        Alert.alert('Success', result.message, [
+          {
+            text: 'OK',
+            onPress: () => {
+              // Navigate to appropriate home screen based on role
+              if (newRole === 'author') {
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'HomepageAuthor' }],
+                });
+              } else {
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'HomepageReader' }],
+                });
+              }
+            },
+          },
+        ]);
+      }
+    } catch (error: any) {
+      console.error('Role switch error:', error);
+      Alert.alert('Error', error.message || 'Failed to switch role');
+      // Revert switch state on error
+      setIsAuthorMode(!isAuthorMode);
+    } finally {
+      setSwitchingRole(false);
+      setShowPenNameModal(false);
+    }
+  };
+
+  const handlePenNameSubmit = () => {
+    if (!penName || penName.trim() === '') {
+      Alert.alert('Error', 'Please enter a pen name');
+      return;
+    }
+
+    performRoleSwitch('author', penName.trim());
   };
 
   // Reusable Menu Item Component
@@ -153,8 +231,9 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
             trackColor={{ false: "#767577", true: "#D4AF37" }}
             thumbColor={isAuthorMode ? "#FFFFFF" : "#f4f3f4"}
             ios_backgroundColor="#3e3e3e"
-            onValueChange={setIsAuthorMode}
+            onValueChange={handleRoleSwitch}
             value={isAuthorMode}
+            disabled={switchingRole}
           />
         </View>
 
@@ -184,6 +263,59 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
         <NavButton icon={ShoppingCart} label="Cart" onPress={() => navigation.navigate('CartPage')} />
         <NavButton icon={User} label="Profile" active onPress={() => {}} />
       </View>
+
+      {/* Pen Name Modal */}
+      <Modal
+        visible={showPenNameModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => {
+          setShowPenNameModal(false);
+          setIsAuthorMode(false);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Enter Your Pen Name</Text>
+            <Text style={styles.modalSubtitle}>
+              A pen name is required to switch to author mode
+            </Text>
+            
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Pen Name"
+              placeholderTextColor="#999"
+              value={penName}
+              onChangeText={setPenName}
+              autoCapitalize="words"
+            />
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonCancel]}
+                onPress={() => {
+                  setShowPenNameModal(false);
+                  setIsAuthorMode(false);
+                }}
+              >
+                <Text style={styles.modalButtonTextCancel}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonSubmit]}
+                onPress={handlePenNameSubmit}
+                disabled={switchingRole}
+              >
+                {switchingRole ? (
+                  <ActivityIndicator color="#000" />
+                ) : (
+                  <Text style={styles.modalButtonTextSubmit}>Submit</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -345,5 +477,70 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#F3BD55',
     fontFamily: 'Montserrat',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    width: '85%',
+    backgroundColor: '#2A2A2A',
+    borderRadius: 12,
+    padding: 24,
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#EAF4F4',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    color: '#C4CCCC',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  modalInput: {
+    width: '100%',
+    backgroundColor: '#3A3A3A',
+    borderRadius: 8,
+    padding: 12,
+    color: '#EAF4F4',
+    fontSize: 16,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#555',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+  },
+  modalButton: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalButtonCancel: {
+    backgroundColor: '#555',
+  },
+  modalButtonSubmit: {
+    backgroundColor: '#F3BD55',
+  },
+  modalButtonTextCancel: {
+    color: '#EAF4F4',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  modalButtonTextSubmit: {
+    color: '#000',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

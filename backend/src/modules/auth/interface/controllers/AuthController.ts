@@ -6,6 +6,8 @@ import { ForgotPasswordUseCase } from '../../application/usecases/ForgotPassword
 import { ResetPasswordUseCase } from '../../application/usecases/ResetPasswordUseCase';
 import { SaveGenrePreferencesUseCase } from '../../application/usecases/SaveGenrePreferencesUseCase';
 import { GetGenresUseCase } from '../../application/usecases/GetGenresUseCase';
+import { GetGenrePreferencesUseCase } from '../../application/usecases/GetGenrePreferencesUseCase';
+import { SwitchRoleUseCase } from '../../application/usecases/SwitchRoleUseCase';
 import { DeactivateAccountUseCase } from '../../application/usecases/DeactivateAccountUseCase';
 import { DeleteAccountUseCase } from '../../application/usecases/DeleteAccountUseCase';
 import { ReactivateAccountUseCase } from '../../application/usecases/ReactivateAccountUseCase';
@@ -21,6 +23,8 @@ export class AuthController {
   private resetPasswordUseCase: ResetPasswordUseCase;
   private saveGenrePreferencesUseCase: SaveGenrePreferencesUseCase;
   private getGenresUseCase: GetGenresUseCase;
+  private getGenrePreferencesUseCase: GetGenrePreferencesUseCase;
+  private switchRoleUseCase: SwitchRoleUseCase;
   private deactivateAccountUseCase: DeactivateAccountUseCase;
   private deleteAccountUseCase: DeleteAccountUseCase;
   private reactivateAccountUseCase: ReactivateAccountUseCase;
@@ -41,6 +45,11 @@ export class AuthController {
       genreRepository
     );
     this.getGenresUseCase = new GetGenresUseCase(genreRepository);
+    this.getGenrePreferencesUseCase = new GetGenrePreferencesUseCase(
+      userRepository,
+      genreRepository
+    );
+    this.switchRoleUseCase = new SwitchRoleUseCase(userRepository);
     this.deactivateAccountUseCase = new DeactivateAccountUseCase(userRepository);
     this.deleteAccountUseCase = new DeleteAccountUseCase(userRepository);
     this.reactivateAccountUseCase = new ReactivateAccountUseCase(userRepository);
@@ -131,6 +140,29 @@ export class AuthController {
       res.status(200).json({
         status: 'success',
         data: { genres },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getGenrePreferences = async (
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'Unauthorized',
+        });
+      }
+
+      const genres = await this.getGenrePreferencesUseCase.execute(req.user.userId);
+      res.status(200).json({
+        status: 'success',
+        data: genres,
       });
     } catch (error) {
       next(error);
@@ -335,6 +367,42 @@ export class AuthController {
         data: {
           profile_image_url: imageUrl,
         },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  switchRole = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'Unauthorized',
+        });
+      }
+
+      const { newRole, penName } = req.body;
+
+      if (!newRole) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'newRole is required',
+        });
+      }
+
+      const result = await this.switchRoleUseCase.execute({
+        userId,
+        newRole,
+        penName,
+      });
+
+      res.status(200).json({
+        status: 'success',
+        message: result.message,
+        data: { user: result.user },
       });
     } catch (error) {
       next(error);

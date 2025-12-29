@@ -196,4 +196,28 @@ export class UserRepository implements IUserRepository {
     `;
     await this.db.query(query, [imageUrl, userId]);
   }
+
+  async findByPenName(penName: string): Promise<User | null> {
+    const query = 'SELECT * FROM users WHERE pen_name = $1';
+    const result = await this.db.query<User>(query, [penName]);
+    return result.rows[0] || null;
+  }
+
+  async updateRole(userId: string, role: 'reader' | 'author'): Promise<void> {
+    const query = `
+      UPDATE users 
+      SET role = $1, updated_at = NOW() 
+      WHERE user_id = $2
+    `;
+    await this.db.query(query, [role, userId]);
+  }
+
+  async updateRoleAndPenName(userId: string, role: 'reader' | 'author', penName: string): Promise<void> {
+    const query = `
+      UPDATE users 
+      SET role = $1, pen_name = $2, updated_at = NOW() 
+      WHERE user_id = $3
+    `;
+    await this.db.query(query, [role, penName, userId]);
+  }
 }

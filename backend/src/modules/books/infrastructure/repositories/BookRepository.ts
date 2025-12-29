@@ -167,4 +167,26 @@ export class BookRepository implements IBookRepository {
       await this.db.query(query, [bookId, tag]);
     }
   }
+
+  async findAllPublished(limit?: number): Promise<Book[]> {
+    let query = 'SELECT * FROM books WHERE is_published = true ORDER BY created_at DESC';
+    
+    if (limit) {
+      query += ` LIMIT ${limit}`;
+    }
+    
+    const result = await this.db.query(query);
+    return result.rows;
+  }
+
+  async findBookOfTheDay(): Promise<Book | null> {
+    const query = `
+      SELECT * FROM books 
+      WHERE is_published = true 
+      ORDER BY RANDOM() 
+      LIMIT 1
+    `;
+    const result = await this.db.query(query);
+    return result.rows[0] || null;
+  }
 }

@@ -227,6 +227,29 @@ class AuthService {
     }
   }
 
+  // Switch role
+  async switchRole(newRole: 'reader' | 'author', penName?: string): Promise<any> {
+    try {
+      const token = await this.getToken();
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+      const response = await fetch(API_ENDPOINTS.AUTH.SWITCH_ROLE, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ newRole, penName }),
+      });
+      const data = await this.parseJson(response);
+      return data;
+    } catch (error) {
+      console.error('Change password error:', error);
+      throw error;
+    }
+  }
+
   // Forgot password - sends reset link to email
   async forgotPassword(email: string): Promise<any> {
     try {

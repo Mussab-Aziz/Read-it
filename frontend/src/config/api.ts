@@ -9,6 +9,7 @@ export const API_ENDPOINTS = {
     SIGNUP: `${API_BASE_URL}/auth/signup`,
     LOGIN: `${API_BASE_URL}/auth/login`,
     CHANGE_PASSWORD: `${API_BASE_URL}/auth/change-password`,
+    SWITCH_ROLE: `${API_BASE_URL}/auth/switch-role`,
     FORGOT_PASSWORD: `${API_BASE_URL}/auth/forgot-password`,
     RESET_PASSWORD: `${API_BASE_URL}/auth/reset-password`,
     PROFILE: `${API_BASE_URL}/auth/profile`,
@@ -65,4 +66,5 @@ export const API_ENDPOINTS = {
   },
 };
 
+export const API_URL = API_BASE_URL.replace('/api', '');
 export default API_BASE_URL;

@@ -6,6 +6,10 @@ import { uploadCover, uploadManuscript } from '../../../../shared/middleware/upl
 const router = Router();
 const bookController = new BookController();
 
+// Public routes - no authentication required
+router.get('/published', bookController.getPublishedBooks);
+router.get('/book-of-the-day', bookController.getBookOfTheDay);
+
 // Protected routes - require authentication
 router.post('/create', authenticateToken, bookController.createBook);
 router.get('/my-books', authenticateToken, bookController.getAuthorBooks);

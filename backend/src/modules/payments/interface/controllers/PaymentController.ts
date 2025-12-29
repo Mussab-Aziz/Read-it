@@ -2,15 +2,18 @@ import { Request, Response, NextFunction } from 'express';
 import { PaymentRepository } from '../../infrastructure/repositories/PaymentRepository';
 import { AuthRequest } from '../../../../shared/middleware/auth';
 import { NotificationService } from '../../../notifications/application/services/NotificationService';
+import { NotificationRepository } from '../../../notifications/infrastructure/repositories/NotificationRepository';
 import { stripeService } from '../../../../shared/services/StripeService';
 
 export class PaymentController {
   private paymentRepository: PaymentRepository;
   private notificationService: NotificationService;
+  private notificationRepository: NotificationRepository;
 
   constructor() {
     this.paymentRepository = new PaymentRepository();
     this.notificationService = new NotificationService();
+    this.notificationRepository = new NotificationRepository();
   }
 
   createOrder = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -46,12 +49,11 @@ export class PaymentController {
       const orderDetails = await this.paymentRepository.getOrderById(order.order_id, userId);
 
       // Send notifications to buyer and authors
-      await this.notificationService.createNotification({
+      await this.notificationRepository.create({
         user_id: userId,
         type: 'order_completed',
         title: 'Order Completed',
         message: `Your order #${order.order_id.slice(0, 8)} has been completed successfully!`,
-        data: { order_id: order.order_id },
       });
 
       // Notify authors for each book purchased
@@ -64,12 +66,11 @@ export class PaymentController {
           );
           
           if (authorResult?.rows?.[0]?.author_id) {
-            await this.notificationService.createNotification({
+            await this.notificationRepository.create({
               user_id: authorResult.rows[0].author_id,
               type: 'book_purchased',
               title: 'Book Purchased',
               message: `Your book "${item.title}" was purchased!`,
-              data: { book_id: item.book_id, order_id: order.order_id },
             });
           }
         }
@@ -146,9 +147,9 @@ export class PaymentController {
   savePaymentMethod = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
       const userId = req.user?.userId;
-      const userEmail = req.user?.email;
       const { 
-        stripe_token, 
+        stripe_token,
+        stripe_payment_method_id,
         card_number, 
         card_holder_name, 
         card_type, 
@@ -158,10 +159,73 @@ export class PaymentController {
         is_default 
       } = req.body;
 
-      if (!userId || !userEmail) {
+      if (!userId) {
         return res.status(401).json({
           status: 'error',
           message: 'Unauthorized',
+        });
+      }
+      
+      // For Stripe operations, we need user email - fetch it from the database
+      const UserRepository = require('../../../auth/infrastructure/repositories/UserRepository').UserRepository;
+      const userRepo = new UserRepository();
+      const user = await userRepo.findById(userId);
+      
+      if (!user) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'User not found',
+        });
+      }
+      
+      const userEmail = user.email;
+
+      // Handle Stripe payment method ID (created on frontend with Stripe SDK)
+      if (stripe_payment_method_id) {
+        const customer = await stripeService.createOrGetCustomer(userEmail, userId);
+        
+        // Attach the payment method to customer
+        await stripeService.attachPaymentMethodToCustomer(stripe_payment_method_id, customer.id);
+        
+        // Get payment method details from Stripe
+        const paymentMethod = await stripeService.getPaymentMethodDetails(stripe_payment_method_id);
+
+        if (is_default) {
+          await stripeService.setDefaultPaymentMethod(customer.id, stripe_payment_method_id);
+        }
+
+        const savedMethod = await this.paymentRepository.savePaymentMethod({
+          user_id: userId,
+          stripe_customer_id: customer.id,
+          stripe_payment_method_id: stripe_payment_method_id,
+          card_type: paymentMethod.card?.brand || 'card',
+          card_number: paymentMethod.card?.last4 || '',
+          card_holder_name: card_holder_name || paymentMethod.billing_details?.name || 'Card Holder',
+          expiry_month: paymentMethod.card?.exp_month || 12,
+          expiry_year: paymentMethod.card?.exp_year || 2025,
+          cvv: '',
+          is_default: is_default || false,
+        });
+
+        // Send notification
+        await this.notificationRepository.create({
+          user_id: userId,
+          title: 'Payment Method Added',
+          message: `Your ${paymentMethod.card?.brand || 'card'} ending in ${paymentMethod.card?.last4 || '****'} has been added successfully.`,
+          type: 'payment_method_added',
+        });
+
+        return res.status(201).json({
+          status: 'success',
+          message: 'Card verified and saved successfully',
+          data: {
+            payment_method_id: savedMethod.payment_method_id,
+            card_brand: paymentMethod.card?.brand,
+            last4: paymentMethod.card?.last4,
+            exp_month: paymentMethod.card?.exp_month,
+            exp_year: paymentMethod.card?.exp_year,
+            is_default: is_default || false,
+          },
         });
       }
 
@@ -189,6 +253,14 @@ export class PaymentController {
           is_default: is_default || false,
         });
 
+        // Send notification
+        await this.notificationRepository.create({
+          user_id: userId,
+          title: 'Payment Method Added',
+          message: `Your ${paymentMethod.card?.brand || 'card'} ending in ${paymentMethod.card?.last4 || '****'} has been added successfully.`,
+          type: 'payment_method_added',
+        });
+
         res.status(201).json({
           status: 'success',
           message: 'Payment method saved successfully',
@@ -202,25 +274,66 @@ export class PaymentController {
           },
         });
       } else if (card_number && card_holder_name && expiry_month && expiry_year) {
-        // Direct card details flow (manual input)
-        // For now, save without Stripe verification
-        // TODO: Integrate Stripe API for card verification
-        const savedMethod = await this.paymentRepository.savePaymentMethod({
-          user_id: userId,
-          card_type: card_type || 'Card',
-          card_number: card_number,
-          card_holder_name: card_holder_name,
-          expiry_month: parseInt(expiry_month),
-          expiry_year: parseInt(expiry_year),
-          cvv: cvv || '',
-          is_default: is_default || false,
-        });
+        // Direct card details flow (manual input) - Verify with Stripe
+        try {
+          // Create or get Stripe customer
+          const customer = await stripeService.createOrGetCustomer(userEmail, userId);
+          
+          // Create payment method from card details - this validates with Stripe
+          const paymentMethod = await stripeService.createPaymentMethodFromCard(
+            card_number,
+            parseInt(expiry_month),
+            parseInt(expiry_year),
+            cvv || ''
+          );
+          
+          // Attach payment method to customer
+          await stripeService.attachPaymentMethodToCustomer(paymentMethod.id, customer.id);
 
-        res.status(201).json({
-          status: 'success',
-          message: 'Payment method saved successfully',
-          data: savedMethod,
-        });
+          if (is_default) {
+            await stripeService.setDefaultPaymentMethod(customer.id, paymentMethod.id);
+          }
+
+          // Save to database with Stripe information
+          const savedMethod = await this.paymentRepository.savePaymentMethod({
+            user_id: userId,
+            stripe_customer_id: customer.id,
+            stripe_payment_method_id: paymentMethod.id,
+            card_type: paymentMethod.card?.brand || card_type || 'Card',
+            card_number: paymentMethod.card?.last4 || card_number.slice(-4),
+            card_holder_name: card_holder_name,
+            expiry_month: paymentMethod.card?.exp_month || parseInt(expiry_month),
+            expiry_year: paymentMethod.card?.exp_year || parseInt(expiry_year),
+            cvv: '',
+            is_default: is_default || false,
+          });
+
+          // Send notification
+          await this.notificationRepository.create({
+            user_id: userId,
+            title: 'Payment Method Added',
+            message: `Your ${paymentMethod.card?.brand || 'card'} ending in ${paymentMethod.card?.last4 || card_number.slice(-4)} has been added successfully.`,
+            type: 'payment_method_added',
+          });
+
+          res.status(201).json({
+            status: 'success',
+            message: 'Card verified and saved successfully',
+            data: {
+              payment_method_id: savedMethod.payment_method_id,
+              card_brand: paymentMethod.card?.brand,
+              last4: paymentMethod.card?.last4,
+              exp_month: paymentMethod.card?.exp_month,
+              exp_year: paymentMethod.card?.exp_year,
+              is_default: is_default || false,
+            },
+          });
+        } catch (stripeError: any) {
+          return res.status(400).json({
+            status: 'error',
+            message: stripeError.message || 'Card verification failed. Please check your card details.',
+          });
+        }
       } else {
         return res.status(400).json({
           status: 'error',
@@ -267,7 +380,7 @@ export class PaymentController {
         });
       }
 
-      await this.paymentRepository.setDefaultPaymentMethod(parseInt(paymentMethodId), userId);
+      await this.paymentRepository.setDefaultPaymentMethod(paymentMethodId, userId);
 
       res.status(200).json({
         status: 'success',
@@ -290,7 +403,7 @@ export class PaymentController {
         });
       }
 
-      await this.paymentRepository.deletePaymentMethod(parseInt(paymentMethodId), userId);
+      await this.paymentRepository.deletePaymentMethod(paymentMethodId, userId);
 
       res.status(200).json({
         status: 'success',
