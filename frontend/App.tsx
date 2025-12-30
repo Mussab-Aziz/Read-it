@@ -29,6 +29,7 @@ import PaymentMethodPage from './src/Screens/PurchaseBook/PaymentMethodPage';
 import ReaderLibrary from './src/Screens/ReaderBookShelf/ReaderLibrary';
 import GenrePreferencesEdit from './src/Screens/Account/Reader/GenrePreferencesEdit';
 import AddNewCard from './src/Screens/PurchaseBook/AddNewCard';
+import BookReaderScreen from './src/Screens/BookReader/BookReaderScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -69,6 +70,7 @@ export default function App() {
             <Stack.Screen name="GenrePreferencesEdit" component={GenrePreferencesEdit} />
             <Stack.Screen name="ReaderLibrary" component={ReaderLibrary} />
             <Stack.Screen name="AddNewCard" component={AddNewCard} />
+            <Stack.Screen name="BookReaderScreen" component={BookReaderScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </StripeProvider>

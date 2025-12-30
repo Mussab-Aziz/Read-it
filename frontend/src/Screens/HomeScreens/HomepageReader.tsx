@@ -33,10 +33,11 @@ import {
 interface BookCardProps {
   book: Book;
   showBookmark?: boolean;
+  onPress?: () => void;
 }
 
-const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
-  <View style={styles.bookCard}>
+const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true, onPress }) => (
+  <TouchableOpacity style={styles.bookCard} onPress={onPress} activeOpacity={0.7}>
     <Image source={{ uri: getBookCoverUrl(book.cover_image_url) }} style={styles.bookImage} />
     <View style={styles.bookInfo}>
       <Text style={styles.bookTitle} numberOfLines={2}>{book.title}</Text>
@@ -48,7 +49,7 @@ const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
         </TouchableOpacity>
       )}
     </View>
-  </View>
+  </TouchableOpacity>
 );
 
 function HomeScreen({ navigation }: { navigation: any }) {
@@ -84,7 +85,10 @@ function HomeScreen({ navigation }: { navigation: any }) {
   };
 
   const renderBookItem = ({ item }: { item: Book }) => (
-    <BookCard book={item} />
+    <BookCard 
+      book={item} 
+      onPress={() => navigation.navigate('BookReaderScreen', { book: item })}
+    />
   );
 
   const scrollToNext = (ref: React.RefObject<FlatList<any> | null>) => {
@@ -171,7 +175,11 @@ function HomeScreen({ navigation }: { navigation: any }) {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Book of the day</Text>
 
-            <View style={styles.featuredCard}>
+            <TouchableOpacity 
+              style={styles.featuredCard}
+              onPress={() => navigation.navigate('BookReaderScreen', { book: bookOfDay })}
+              activeOpacity={0.8}
+            >
               <Image
                 source={{ uri: getBookCoverUrl(bookOfDay.cover_image_url) }}
                 style={styles.featuredImage}
@@ -185,7 +193,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
                   {bookOfDay.description || 'A must-read book!'}
                 </Text>
               </View>
-            </View>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -194,7 +202,10 @@ function HomeScreen({ navigation }: { navigation: any }) {
 
       {/* Bottom Navigation */}
       <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem}>
+        <TouchableOpacity 
+          style={styles.navItem}
+          onPress={() => navigation.navigate('BookReaderScreen')}
+        >
           <BookOpen size={22} color="#F3BD55" />
           <Text style={styles.navText}>Reading</Text>
         </TouchableOpacity>

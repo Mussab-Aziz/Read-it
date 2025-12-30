@@ -28,7 +28,7 @@ interface NavItem {
 }
 
 const READER_TABS: NavItem[] = [
-  { id: 'Reading', label: 'Reading', icon: BookOpen, screen: 'ReaderLibrary' },
+  { id: 'Reading', label: 'Reading', icon: BookOpen, screen: 'BookReaderScreen' },
   { id: 'Shorts', label: 'Shorts', icon: Clock },
   { id: 'Home', label: 'Home', icon: Home, screen: 'HomepageReader' },
   { id: 'Cart', label: 'Cart', icon: ShoppingCart, screen: 'CartPage' },

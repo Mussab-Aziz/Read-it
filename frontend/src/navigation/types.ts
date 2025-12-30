@@ -37,6 +37,7 @@ export type RootStackParamList = {
   MyUploads: undefined;
   EditBook: { bookId?: string };
   ExplorePage: undefined;
+  BookReaderScreen: { bookId: string; title?: string };
   
   // Cart & Payment
   CartPage: undefined;
