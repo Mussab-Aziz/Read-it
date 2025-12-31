@@ -45,14 +45,89 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  // Error states
+  const [nameError, setNameError] = useState('');
+  const [penNameError, setPenNameError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const validateForm = (): boolean => {
+    let isValid = true;
+
+    // Reset errors
+    setNameError('');
+    setPenNameError('');
+    setEmailError('');
+    setPhoneError('');
+    setPasswordError('');
+
+    // Validate name
+    if (!name.trim()) {
+      setNameError('Name is required');
+      isValid = false;
+    } else if (name.trim().length < 2) {
+      setNameError('Name must be at least 2 characters');
+      isValid = false;
+    } else if (!/^[a-zA-Z\s]+$/.test(name.trim())) {
+      setNameError('Name must contain only letters');
+      isValid = false;
+    }
+
+    // Validate pen name
+    if (!penName.trim()) {
+      setPenNameError('Pen name is required');
+      isValid = false;
+    } else if (penName.trim().length < 2) {
+      setPenNameError('Pen name must be at least 2 characters');
+      isValid = false;
+    } else if (!/^[a-zA-Z\s]+$/.test(penName.trim())) {
+      setPenNameError('Pen name must contain only letters');
+      isValid = false;
+    }
+
+    // Validate email
+    if (!email.trim()) {
+      setEmailError('Email is required');
+      isValid = false;
+    } else if (!validateEmail(email)) {
+      setEmailError('Please enter a valid email address');
+      isValid = false;
+    }
+
+    // Validate phone
+    if (!phone.trim()) {
+      setPhoneError('Phone number is required');
+      isValid = false;
+    } else if (!/^\+?[\d\s\-\(\)]+$/.test(phone)) {
+      setPhoneError('Please enter a valid phone number');
+      isValid = false;
+    }
+
+    // Validate password
+    if (!password) {
+      setPasswordError('Password is required');
+      isValid = false;
+    } else if (password.length < 6) {
+      setPasswordError('Password must be at least 6 characters');
+      isValid = false;
+    }
+
+    return isValid;
+  };
+
   const handleSignUp = async () => {
     if (!agreeToTerms) {
       Alert.alert('Required', 'Please agree to Terms and Privacy Policy');
       return;
     }
 
-    if (!name || !email || !phone || !password || !penName) {
-      Alert.alert('Error', 'Please fill in all fields');
+    if (!validateForm()) {
       return;
     }
 
@@ -74,7 +149,15 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
     } catch (error: any) {
       console.error('Signup error:', error);
       const errorMessage = error.response?.data?.message || 'Signup failed. Please try again.';
-      Alert.alert('Signup Failed', errorMessage);
+      
+      // Check for field-specific errors from backend
+      if (error.response?.data?.field === 'email') {
+        setEmailError(errorMessage);
+      } else if (error.response?.data?.field === 'phone') {
+        setPhoneError(errorMessage);
+      } else {
+        Alert.alert('Signup Failed', errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -107,7 +190,7 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
           {/* Name Input */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Name</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, nameError && styles.inputError]}>
               <Ionicons
                 name="person-outline"
                 size={20}
@@ -119,15 +202,19 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
                 placeholder="Enter your full name"
                 placeholderTextColor={colors.inputText}
                 value={name}
-                onChangeText={setName}
+                onChangeText={(text) => {
+                  setName(text);
+                  setNameError('');
+                }}
               />
             </View>
+            {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
           </View>
 
           {/* Pen Name Input */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Pen Name</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, penNameError && styles.inputError]}>
               <Ionicons
                 name="person-outline"
                 size={20}
@@ -139,15 +226,19 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
                 placeholder="Enter your pen name"
                 placeholderTextColor={colors.inputText}
                 value={penName}
-                onChangeText={setPenName}
+                onChangeText={(text) => {
+                  setPenName(text);
+                  setPenNameError('');
+                }}
               />
             </View>
+            {penNameError ? <Text style={styles.errorText}>{penNameError}</Text> : null}
           </View>
 
           {/* Email Input */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Email</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, emailError && styles.inputError]}>
               <Ionicons
                 name="mail-outline"
                 size={20}
@@ -159,17 +250,21 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
                 placeholder="Email address"
                 placeholderTextColor={colors.inputText}
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  setEmailError('');
+                }}
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
             </View>
+            {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
           </View>
 
           {/* Phone Input */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Phone</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, phoneError && styles.inputError]}>
               <Ionicons
                 name="call-outline"
                 size={20}
@@ -181,16 +276,20 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
                 placeholder="Phone"
                 placeholderTextColor={colors.inputText}
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(text) => {
+                  setPhone(text);
+                  setPhoneError('');
+                }}
                 keyboardType="phone-pad"
               />
             </View>
+            {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
           </View>
 
           {/* Password Input */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Password</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, passwordError && styles.inputError]}>
               <Ionicons
                 name="lock-closed-outline"
                 size={20}
@@ -199,10 +298,13 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
               />
               <TextInput
                 style={styles.input}
-                placeholder="Choose a password"
+                placeholder="Password (6+ chars)"
                 placeholderTextColor={colors.inputText}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  setPasswordError('');
+                }}
                 secureTextEntry={!showPassword}
               />
               <TouchableOpacity
@@ -216,6 +318,7 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
                 />
               </TouchableOpacity>
             </View>
+            {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
           </View>
 
           {/* Terms Checkbox */}
@@ -339,6 +442,16 @@ const styles = StyleSheet.create({
   },
   eyeIcon: {
     padding: 4,
+  },
+  inputError: {
+    borderColor: '#FF6B6B',
+    borderWidth: 2,
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#FF6B6B',
+    marginTop: 4,
+    marginLeft: 4,
   },
   checkboxContainer: {
     flexDirection: 'row',

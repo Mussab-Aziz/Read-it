@@ -46,9 +46,42 @@ export default function LoginPage({ navigation }: LoginPageProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  // Error states
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const validateForm = (): boolean => {
+    let isValid = true;
+
+    // Reset errors
+    setEmailError('');
+    setPasswordError('');
+
+    // Validate email
+    if (!email.trim()) {
+      setEmailError('Email is required');
+      isValid = false;
+    } else if (!validateEmail(email)) {
+      setEmailError('Please enter a valid email address');
+      isValid = false;
+    }
+
+    // Validate password
+    if (!password) {
+      setPasswordError('Password is required');
+      isValid = false;
+    }
+
+    return isValid;
+  };
+
   const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please enter email and password');
+    if (!validateForm()) {
       return;
     }
 
@@ -84,8 +117,17 @@ export default function LoginPage({ navigation }: LoginPageProps) {
           ]
         );
       } else {
-        const message = error?.message || 'Login failed. Please try again.';
-        Alert.alert('Login Failed', message);
+        const message = error?.message || 'Invalid email or password';
+        
+        // Show error on password field (common for login errors)
+        if (message.toLowerCase().includes('password') || message.toLowerCase().includes('credentials') || message.toLowerCase().includes('invalid')) {
+          setPasswordError(message);
+        } else if (message.toLowerCase().includes('email') || message.toLowerCase().includes('not found')) {
+          setEmailError(message);
+        } else {
+          // Generic error
+          Alert.alert('Login Failed', message);
+        }
       }
     } finally {
       setLoading(false);
@@ -159,7 +201,7 @@ export default function LoginPage({ navigation }: LoginPageProps) {
           {/* Email Input */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Email</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, emailError && styles.inputError]}>
               <View style={styles.inputIcon}>
                 <Mail size={20} color={colors.inputText} strokeWidth={2} />
               </View>
@@ -168,27 +210,34 @@ export default function LoginPage({ navigation }: LoginPageProps) {
                 placeholder="Email address"
                 placeholderTextColor={colors.inputText}
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  setEmailError('');
+                }}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 editable={!loading}
               />
             </View>
+            {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
           </View>
 
           {/* Password Input */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Password</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, passwordError && styles.inputError]}>
               <View style={styles.inputIcon}>
                 <Lock size={20} color={colors.inputText} strokeWidth={2} />
               </View>
               <TextInput
                 style={styles.input}
-                placeholder="Enter password"
+                placeholder="Password"
                 placeholderTextColor={colors.inputText}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  setPasswordError('');
+                }}
                 secureTextEntry={!showPassword}
                 editable={!loading}
               />
@@ -203,6 +252,7 @@ export default function LoginPage({ navigation }: LoginPageProps) {
                 )}
               </TouchableOpacity>
             </View>
+            {passwordError ? <Text style={styles.errorText}>{passwordError}</Text> : null}
           </View>
 
           {/* Forgot Password */}
@@ -328,6 +378,16 @@ const styles = StyleSheet.create({
   },
   eyeIcon: {
     padding: 4,
+  },
+  inputError: {
+    borderColor: '#FF6B6B',
+    borderWidth: 2,
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#FF6B6B',
+    marginTop: 4,
+    marginLeft: 4,
   },
   forgotPasswordContainer: {
     alignSelf: 'flex-end',
