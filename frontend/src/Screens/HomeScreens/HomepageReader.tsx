@@ -29,14 +29,23 @@ import {
   formatPrice,
   Book 
 } from '../../services/bookService';
+import savedBooksService from '../../services/savedBooksService';
 
 interface BookCardProps {
   book: Book;
   showBookmark?: boolean;
+  isSaved?: boolean;
   onPress?: () => void;
+  onBookmarkPress?: () => void;
 }
 
-const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true, onPress }) => (
+const BookCard: React.FC<BookCardProps> = ({ 
+  book, 
+  showBookmark = true, 
+  isSaved = false,
+  onPress,
+  onBookmarkPress 
+}) => (
   <TouchableOpacity style={styles.bookCard} onPress={onPress} activeOpacity={0.7}>
     <Image source={{ uri: getBookCoverUrl(book.cover_image_url) }} style={styles.bookImage} />
     <View style={styles.bookInfo}>
@@ -44,8 +53,18 @@ const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true, onPress 
       <Text style={styles.bookAuthor}>{book.author_name}</Text>
       <Text style={styles.bookPrice}>{formatPrice(book.selling_price)}</Text>
       {showBookmark && (
-        <TouchableOpacity style={styles.bookmarkButton}>
-          <Bookmark size={13} color="#FDFCF7" />
+        <TouchableOpacity 
+          style={styles.bookmarkButton}
+          onPress={(e) => {
+            e.stopPropagation();
+            onBookmarkPress?.();
+          }}
+        >
+          <Bookmark 
+            size={13} 
+            color={isSaved ? "#FFFFFF" : "#FDFCF7"} 
+            fill={isSaved ? "#FFFFFF" : "none"}
+          />
         </TouchableOpacity>
       )}
     </View>
@@ -56,11 +75,13 @@ function HomeScreen({ navigation }: { navigation: any }) {
   const [books, setBooks] = useState<Book[]>([]);
   const [bookOfDay, setBookOfDay] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savedBookIds, setSavedBookIds] = useState<Set<string>>(new Set());
   const recommendationsRef = React.useRef<FlatList>(null);
   const popularRef = React.useRef<FlatList>(null);
 
   useEffect(() => {
     loadBooks();
+    loadSavedBooks();
   }, []);
 
   const loadBooks = async () => {
@@ -84,10 +105,41 @@ function HomeScreen({ navigation }: { navigation: any }) {
     }
   };
 
+  const loadSavedBooks = async () => {
+    try {
+      const savedBooks = await savedBooksService.getSavedBooks();
+      const ids = new Set(savedBooks.map(book => book.book_id));
+      setSavedBookIds(ids);
+    } catch (error) {
+      console.error('Error loading saved books:', error);
+    }
+  };
+
+  const handleToggleSave = async (book: Book) => {
+    try {
+      const isSaved = await savedBooksService.toggleSave(book);
+      
+      // Update the saved books set
+      setSavedBookIds(prev => {
+        const newSet = new Set(prev);
+        if (isSaved) {
+          newSet.add(book.book_id);
+        } else {
+          newSet.delete(book.book_id);
+        }
+        return newSet;
+      });
+    } catch (error) {
+      console.error('Error toggling save:', error);
+    }
+  };
+
   const renderBookItem = ({ item }: { item: Book }) => (
     <BookCard 
       book={item} 
+      isSaved={savedBookIds.has(item.book_id)}
       onPress={() => navigation.navigate('BookReaderScreen', { book: item })}
+      onBookmarkPress={() => handleToggleSave(item)}
     />
   );
 

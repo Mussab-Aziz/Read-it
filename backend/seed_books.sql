@@ -144,3 +144,58 @@ BEGIN
     
     RAISE NOTICE 'Successfully added 10 FREE books to Read-it Library!';
 END $$;
+
+-- ============================================================================
+-- ADD PAID BOOKS (Run this section separately in pgAdmin 4)
+-- This adds 2 PAID books - one for recommendations, one for popular section
+-- ============================================================================
+
+DO $$
+DECLARE
+    library_author_id UUID;
+BEGIN
+    -- Get or create the Read-it Library account
+    SELECT user_id INTO library_author_id 
+    FROM users 
+    WHERE email = 'library@readit.com' 
+    LIMIT 1;
+    
+    -- If library account doesn't exist, create it
+    IF library_author_id IS NULL THEN
+        INSERT INTO users (name, email, pen_name, password_hash, role, is_active)
+        VALUES ('Read-it Library', 'library@readit.com', 'Read-it Library',
+                '$2b$10$YourHashedPasswordHere', 'author', true)
+        RETURNING user_id INTO library_author_id;
+        
+        RAISE NOTICE 'Created Read-it Library account';
+    END IF;
+    
+    -- Paid Book 1: Deep Work by Cal Newport (For Recommendations Section)
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'Deep Work',
+        'Cal Newport',
+        'Rules for Focused Success in a Distracted World. Professional activities performed in a state of distraction-free concentration.',
+        304, 'Grand Central Publishing', 'English',
+        'deep-work.jpg', 'deep-work.epub',
+        'paid', 12.99, 1.95, true
+    );
+    
+    -- Paid Book 2: The 4-Hour Workweek by Tim Ferriss (For Popular This Week Section)
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'The 4-Hour Workweek',
+        'Timothy Ferriss',
+        'Escape 9-5, Live Anywhere, and Join the New Rich. Forget the old concept of retirement and create luxury lifestyles.',
+        416, 'Crown Publishing', 'English',
+        '4-hour-workweek.jpg', '4-hour-workweek.epub',
+        'paid', 15.99, 2.40, true
+    );
+    
+    RAISE NOTICE 'Successfully added 2 PAID books to Read-it Library!';
+    RAISE NOTICE 'Deep Work: $12.99';
+    RAISE NOTICE 'The 4-Hour Workweek: $15.99';
+END $$;
+

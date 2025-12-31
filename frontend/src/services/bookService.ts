@@ -69,6 +69,11 @@ export const getBookCoverUrl = (coverImageUrl?: string): string => {
     return coverImageUrl;
   }
   
+  // If it's just a filename, prepend the uploads/covers path
+  if (!coverImageUrl.startsWith('/')) {
+    return `${API_URL}/uploads/covers/${coverImageUrl}`;
+  }
+  
   return `${API_URL}${coverImageUrl}`;
 };
 

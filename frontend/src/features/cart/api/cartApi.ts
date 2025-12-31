@@ -2,8 +2,8 @@
  * Cart & Payments Feature - API Layer
  */
 
-import { API_CONFIG } from '@/constants';
-import { getToken } from '@/features/auth';
+import { API_CONFIG } from '../../../constants/config';
+import { getToken } from '../../auth/api/authApi';
 
 const API_BASE_URL = API_CONFIG.BASE_URL;
 
@@ -11,9 +11,10 @@ const API_BASE_URL = API_CONFIG.BASE_URL;
 export interface CartItem {
   book_id: string;
   title: string;
-  author: string;
-  price: number;
+  author_name: string;
+  selling_price: number | string; // DB returns numeric as string
   cover_image_url?: string;
+  pricing_type?: string;
 }
 
 export interface PaymentMethod {
@@ -85,19 +86,21 @@ export const getCartItems = async (): Promise<CartItem[]> => {
 
 export const addToCart = async (bookId: string): Promise<void> => {
   const headers = await getAuthHeaders();
-  await fetch(CART_ENDPOINTS.ADD, {
+  const response = await fetch(CART_ENDPOINTS.ADD, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ bookId }),
+    body: JSON.stringify({ book_id: bookId }),
   });
+  await parseJson(response);
 };
 
 export const removeFromCart = async (bookId: string): Promise<void> => {
   const headers = await getAuthHeaders();
-  await fetch(CART_ENDPOINTS.REMOVE(bookId), {
+  const response = await fetch(CART_ENDPOINTS.REMOVE(bookId), {
     method: 'DELETE',
     headers,
   });
+  await parseJson(response);
 };
 
 export const clearCart = async (): Promise<void> => {

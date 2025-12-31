@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,23 +7,28 @@ import {
   TouchableOpacity,
   Image,
   FlatList,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import Header from '../../components/Header';
 import BottomNav, { type TabId } from '../../components/BottomNav';
 import Icon from '../../components/Icon';
 import { colors } from '../../theme';
+import { getCartItems, removeFromCart, type CartItem as ApiCartItem } from '../../features/cart/api/cartApi';
+import { getBookCoverUrl } from '../../services/bookService';
 
 // ============================================
 // TYPES
 // ============================================
 
 interface CartItem {
-  id: string;
+  book_id: string;
   title: string;
-  author: string;
-  price: number;
-  image: string;
+  author_name: string;
+  selling_price: number | string; // Can be number or string from DB
+  cover_image_url?: string;
 }
 
 // ============================================
@@ -43,29 +48,45 @@ const CartPage: React.FC<CartPageProps> = ({
   onPlaceOrder,
   onNavigate: _onNavigate,
 }) => {
-  const [cartItems, setCartItems] = useState<CartItem[]>([
-    {
-      id: '1',
-      title: 'Book Name',
-      author: 'Author',
-      price: 10,
-      image: 'https://api.builder.io/api/v1/image/assets/TEMP/74d7ec156362e603b67b8fc4ff9f1a27e43e3863?width=171',
-    },
-    {
-      id: '2',
-      title: 'Book Name',
-      author: 'Author',
-      price: 20,
-      image: 'https://api.builder.io/api/v1/image/assets/TEMP/74d7ec156362e603b67b8fc4ff9f1a27e43e3863?width=171',
-    },
-  ]);
-
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('Cart');
 
-  const totalAmount = cartItems.reduce((sum, item) => sum + item.price, 0);
+  useFocusEffect(
+    React.useCallback(() => {
+      loadCartItems();
+    }, [])
+  );
 
-  const removeItem = (id: string) => {
-    setCartItems(cartItems.filter((item) => item.id !== id));
+  const loadCartItems = async () => {
+    try {
+      console.log('Loading cart items...');
+      setLoading(true);
+      const items = await getCartItems();
+      console.log('Cart items loaded:', items.length, items);
+      setCartItems(items);
+    } catch (error) {
+      console.error('Error loading cart:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      Alert.alert('Error', `Failed to load cart items: ${errorMessage}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalAmount = React.useMemo(() => {
+    const sum = cartItems.reduce((acc, item) => acc + (Number(item.selling_price) || 0), 0);
+    return sum;
+  }, [cartItems]);
+
+  const removeItem = async (bookId: string) => {
+    try {
+      await removeFromCart(bookId);
+      setCartItems(cartItems.filter((item) => item.book_id !== bookId));
+    } catch (error) {
+      console.error('Error removing item:', error);
+      Alert.alert('Error', 'Failed to remove item from cart');
+    }
   };
 
   const handlePlaceOrder = () => {
@@ -74,26 +95,43 @@ const CartPage: React.FC<CartPageProps> = ({
     }
   };
 
-  const renderCartItem = ({ item }: { item: CartItem }) => (
-    <View style={styles.cartItem}>
-      <Image
-        source={{ uri: item.image }}
-        style={styles.bookImage}
-        resizeMode="cover"
-      />
-      <View style={styles.itemContent}>
-        <Text style={styles.bookTitle}>{item.title}</Text>
-        <Text style={styles.author}>{item.author}</Text>
-        <Text style={styles.price}>${item.price}</Text>
+  const renderCartItem = ({ item }: { item: CartItem }) => {
+    const price = Number(item.selling_price) || 0;
+    
+    return (
+      <View style={styles.cartItem}>
+        <Image
+          source={{ uri: getBookCoverUrl(item.cover_image_url) }}
+          style={styles.bookImage}
+          resizeMode="cover"
+        />
+        <View style={styles.itemContent}>
+          <Text style={styles.bookTitle}>{item.title}</Text>
+          <Text style={styles.author}>{item.author_name}</Text>
+          <Text style={styles.price}>${price.toFixed(2)}</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.removeButton}
+          onPress={() => removeItem(item.book_id)}
+        >
+          <Icon name="X" size={20} color={colors.text.secondary} />
+        </TouchableOpacity>
       </View>
-      <TouchableOpacity
-        style={styles.removeButton}
-        onPress={() => removeItem(item.id)}
-      >
-        <Icon name="X" size={20} color={colors.text.secondary} />
-      </TouchableOpacity>
-    </View>
-  );
+    );
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Header title="My Cart" onClose={onClose} />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#F3BD55" />
+          <Text style={styles.loadingText}>Loading cart...</Text>
+        </View>
+        <BottomNav activeTab={activeTab} onTabPress={setActiveTab} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -116,7 +154,7 @@ const CartPage: React.FC<CartPageProps> = ({
       <View style={styles.footer}>
         <View style={styles.totalSection}>
           <Text style={styles.totalLabel}>Total Amount</Text>
-          <Text style={styles.totalAmount}>${totalAmount.toFixed(2)}</Text>
+          <Text style={styles.totalAmount}>${Number(totalAmount).toFixed(2)}</Text>
         </View>
 
         <TouchableOpacity
@@ -146,6 +184,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background.primary,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    color: '#E5E5E5',
+    fontSize: 16,
+    marginTop: 16,
   },
   dividerGold: {
     height: 3,

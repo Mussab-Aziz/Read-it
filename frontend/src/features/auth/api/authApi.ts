@@ -4,7 +4,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_CONFIG, STORAGE_KEYS } from '@/constants';
+import { API_CONFIG, STORAGE_KEYS } from '../../../constants/config';
 
 const API_BASE_URL = API_CONFIG.BASE_URL;
 

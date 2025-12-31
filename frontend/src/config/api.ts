@@ -64,6 +64,11 @@ export const API_ENDPOINTS = {
     CHECK_ACCESS: (bookId: string) => `${API_BASE_URL}/library/access/${bookId}`,
     ADD_FREE_BOOK: `${API_BASE_URL}/library/add-free`,
   },
+  BOOKSHELF: {
+    SAVED_BOOKS: `${API_BASE_URL}/bookshelf/saved`,
+    SAVE_BOOK: (bookId: string) => `${API_BASE_URL}/bookshelf/saved/${bookId}`,
+    UNSAVE_BOOK: (bookId: string) => `${API_BASE_URL}/bookshelf/saved/${bookId}`,
+  },
 };
 
 export const API_URL = API_BASE_URL.replace('/api', '');

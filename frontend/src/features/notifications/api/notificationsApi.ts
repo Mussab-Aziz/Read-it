@@ -2,8 +2,8 @@
  * Notifications Feature - API Layer
  */
 
-import { API_CONFIG } from '@/constants';
-import { getToken } from '@/features/auth';
+import { API_CONFIG } from '../../../constants/config';
+import { getToken } from '../../auth/api/authApi';
 
 const API_BASE_URL = API_CONFIG.BASE_URL;
 

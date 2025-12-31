@@ -18,7 +18,9 @@ const books = [
   { filename: 'win-friends.epub', title: 'How to Win Friends and Influence People', author: 'Dale Carnegie' },
   { filename: 'die-with-zero.epub', title: 'Die with Zero', author: 'Bill Perkins' },
   { filename: 'lean-startup.epub', title: 'The Lean Startup', author: 'Eric Ries' },
-  { filename: 'zero-to-one.epub', title: 'Zero to One', author: 'Peter Thiel' }
+  { filename: 'zero-to-one.epub', title: 'Zero to One', author: 'Peter Thiel' },
+  { filename: 'deep-work.epub', title: 'Deep Work', author: 'Cal Newport' },
+  { filename: '4-hour-workweek.epub', title: 'The 4-Hour Workweek', author: 'Timothy Ferriss' }
 ];
 
 const manuscriptsDir = path.join(__dirname, 'uploads', 'manuscripts');

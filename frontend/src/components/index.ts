@@ -16,6 +16,7 @@ export { MenuItem, type MenuItemProps } from './MenuItem';
 // Feedback Components
 export { Loading, type LoadingProps } from './Loading';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { default as Toast } from './Toast';
 
 // Keep the existing FilePicker
 export { default as FilePicker } from './FilePicker';

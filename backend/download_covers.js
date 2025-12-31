@@ -18,7 +18,9 @@ const books = [
   { filename: 'win-friends.jpg', title: 'How to Win Friends and Influence People', author: 'Dale Carnegie' },
   { filename: 'die-with-zero.jpg', title: 'Die with Zero', author: 'Bill Perkins' },
   { filename: 'lean-startup.jpg', title: 'The Lean Startup', author: 'Eric Ries' },
-  { filename: 'zero-to-one.jpg', title: 'Zero to One', author: 'Peter Thiel' }
+  { filename: 'zero-to-one.jpg', title: 'Zero to One', author: 'Peter Thiel' },
+  { filename: 'deep-work.jpg', title: 'Deep Work', author: 'Cal Newport' },
+  { filename: '4-hour-workweek.jpg', title: 'The 4-Hour Workweek', author: 'Timothy Ferriss' }
 ];
 
 const coversDir = path.join(__dirname, 'uploads', 'covers');
