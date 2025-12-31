@@ -1,0 +1,13 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "src/assets/fonts/adlery-pro.regular.ttf",
+      "sha1": "998dddc06fe7ab4692bb7015cd018fb7eb21e413"
+    },
+    {
+      "path": "src/assets/fonts/README.md",
+      "sha1": "365cceadb7d3c9db9130e8ecc760011949d8e8a1"
+    }
+  ]
+}

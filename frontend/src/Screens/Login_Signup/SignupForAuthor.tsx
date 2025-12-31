@@ -171,7 +171,7 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
             <Text style={styles.label}>Phone</Text>
             <View style={styles.inputWrapper}>
               <Ionicons
-                name="mail-outline"
+                name="call-outline"
                 size={20}
                 color={colors.inputText}
                 style={styles.inputIcon}
@@ -183,12 +183,6 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
-              />
-              <Ionicons
-                name="chevron-down"
-                size={20}
-                color={colors.white}
-                style={styles.dropdownIcon}
               />
             </View>
           </View>
@@ -237,7 +231,7 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
               ]}
             >
               {agreeToTerms && (
-                <Ionicons name="checkmark" size={12} color={colors.primary} />
+                <Ionicons name="checkmark" size={12} color={colors.black} />
               )}
             </View>
             <Text style={styles.checkboxText}>
@@ -362,7 +356,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   checkboxChecked: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.primary,
+    borderColor: colors.black,
   },
   checkboxText: {
     fontSize: 16,

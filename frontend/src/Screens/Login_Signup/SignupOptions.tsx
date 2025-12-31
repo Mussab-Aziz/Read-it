@@ -98,22 +98,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: scaledSize(38),
     paddingVertical: scaledSize(20),
+    paddingTop: scaledSize(15),
   },
   logo: {
-    fontFamily: 'System',
-    fontSize: scaledSize(96),
+    fontFamily: 'adlery-pro.regular',
+    fontSize: scaledSize(56),
     fontWeight: '400',
     color: colors.white,
-    letterSpacing: scaledSize(2.88),
-    lineHeight: scaledSize(115),
+    letterSpacing: 0,
+    lineHeight: scaledSize(72),
+    marginTop: 0,
     marginBottom: height * 0.12, // 12% of screen height
     textAlign: 'center',
-    maxWidth: '90%',
+    width: '100%',
   },
   buttonsContainer: {
     width: '100%',
     gap: scaledSize(24),
-    marginBottom: height * 0.08, // 8% of screen height
+    marginBottom: height * 0.04, // 4% of screen height
     maxWidth: 500, // Maximum width for larger screens
     paddingHorizontal: scaledSize(10),
   },
@@ -149,7 +151,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 'auto', // Push to bottom if there's extra space
+    marginTop: scaledSize(30),
     paddingVertical: scaledSize(20),
   },
   loginText: {
