@@ -138,6 +138,15 @@ CREATE TABLE payment_methods (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
+-- Saved Books Table
+CREATE TABLE saved_books (
+    saved_book_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    saved_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(user_id, book_id)
+);
+
 -- Indexes
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_role ON users(role);
@@ -161,6 +170,9 @@ CREATE INDEX idx_user_library_user_id ON user_library(user_id);
 CREATE INDEX idx_user_library_book_id ON user_library(book_id);
 CREATE INDEX idx_payment_methods_user_id ON payment_methods(user_id);
 CREATE INDEX idx_payment_methods_stripe_customer ON payment_methods(stripe_customer_id);
+CREATE INDEX idx_saved_books_user_id ON saved_books(user_id);
+CREATE INDEX idx_saved_books_book_id ON saved_books(book_id);
+CREATE INDEX idx_saved_books_saved_at ON saved_books(saved_at DESC);
 
 -- Genre Data
 INSERT INTO genres (name) VALUES
@@ -187,3 +199,179 @@ INSERT INTO genres (name) VALUES
 ('Travel'),
 ('Religion'),
 ('Science');
+
+-- ============================================================================
+-- SEED BOOKS DATA
+-- This section adds sample books to the platform
+-- ============================================================================
+
+DO $$
+DECLARE
+    library_author_id UUID;
+BEGIN
+    -- Create or get the Read-it Library account (generic account for platform books)
+    SELECT user_id INTO library_author_id 
+    FROM users 
+    WHERE email = 'library@readit.com' 
+    LIMIT 1;
+    
+    -- If library account doesn't exist, create it
+    IF library_author_id IS NULL THEN
+        INSERT INTO users (name, email, pen_name, password_hash, role, is_active)
+        VALUES ('Read-it Library', 'library@readit.com', 'Read-it Library',
+                '$2b$10$YourHashedPasswordHere', 'author', true)
+        RETURNING user_id INTO library_author_id;
+        
+        RAISE NOTICE 'Created Read-it Library account';
+    END IF;
+    
+    -- Insert FREE books with full paths
+    
+    -- Book 1: Atomic Habits by James Clear
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'Atomic Habits',
+        'James Clear',
+        'An Easy & Proven Way to Build Good Habits & Break Bad Ones. Tiny Changes, Remarkable Results.',
+        320, 'Avery Publishing', 'English',
+        '/uploads/covers/atomic-habits.jpg', '/uploads/manuscripts/atomic-habits.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 2: Rich Dad Poor Dad by Robert Kiyosaki
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'Rich Dad Poor Dad',
+        'Robert T. Kiyosaki',
+        'What the Rich Teach Their Kids About Money That the Poor and Middle Class Do Not!',
+        336, 'Plata Publishing', 'English',
+        '/uploads/covers/rich-dad-poor-dad.jpg', '/uploads/manuscripts/rich-dad-poor-dad.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 3: The Psychology of Money by Morgan Housel
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'The Psychology of Money',
+        'Morgan Housel',
+        'Timeless lessons on wealth, greed, and happiness. Doing well with money is about behavior.',
+        256, 'Harriman House', 'English',
+        '/uploads/covers/psychology-of-money.jpg', '/uploads/manuscripts/psychology-of-money.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 4: Think and Grow Rich by Napoleon Hill
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'Think and Grow Rich',
+        'Napoleon Hill',
+        'The 13 proven steps to riches. The Granddaddy of All Motivational Literature.',
+        238, 'The Ralston Society', 'English',
+        '/uploads/covers/think-and-grow-rich.jpg', '/uploads/manuscripts/think-and-grow-rich.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 5: The Subtle Art by Mark Manson
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'The Subtle Art of Not Giving a F*ck',
+        'Mark Manson',
+        'A Counterintuitive Approach to Living a Good Life. Stop being positive all the time.',
+        224, 'HarperOne', 'English',
+        '/uploads/covers/subtle-art.jpg', '/uploads/manuscripts/subtle-art.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 6: 7 Habits by Stephen Covey
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'The 7 Habits of Highly Effective People',
+        'Stephen R. Covey',
+        'Powerful Lessons in Personal Change. One of the most inspiring and impactful books ever written.',
+        464, 'Free Press', 'English',
+        '/uploads/covers/7-habits.jpg', '/uploads/manuscripts/7-habits.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 7: Win Friends by Dale Carnegie
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'How to Win Friends and Influence People',
+        'Dale Carnegie',
+        'You can go after the job you want and get it! Make any situation work for you!',
+        291, 'Simon & Schuster', 'English',
+        '/uploads/covers/win-friends.jpg', '/uploads/manuscripts/win-friends.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 8: Die with Zero by Bill Perkins
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'Die with Zero',
+        'Bill Perkins',
+        'Getting All You Can from Your Money and Your Life. Live rich instead of dying rich.',
+        256, 'Houghton Mifflin', 'English',
+        '/uploads/covers/die-with-zero.jpg', '/uploads/manuscripts/die-with-zero.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 9: The Lean Startup by Eric Ries
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'The Lean Startup',
+        'Eric Ries',
+        'How Todays Entrepreneurs Use Continuous Innovation to Create Radically Successful Businesses.',
+        336, 'Crown Business', 'English',
+        '/uploads/covers/lean-startup.jpg', '/uploads/manuscripts/lean-startup.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Book 10: Zero to One by Peter Thiel
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'Zero to One',
+        'Peter Thiel',
+        'Notes on Startups, or How to Build the Future. Build a better future by believing in secrets.',
+        224, 'Crown Business', 'English',
+        '/uploads/covers/zero-to-one.jpg', '/uploads/manuscripts/zero-to-one.epub',
+        'free', 0.00, 0.00, true
+    );
+    
+    -- Insert PAID books with full paths
+    
+    -- Paid Book 1: Deep Work by Cal Newport
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'Deep Work',
+        'Cal Newport',
+        'Rules for Focused Success in a Distracted World. Professional activities performed in a state of distraction-free concentration.',
+        304, 'Grand Central Publishing', 'English',
+        '/uploads/covers/deep-work.jpg', '/uploads/manuscripts/deep-work.epub',
+        'paid', 12.99, 1.95, true
+    );
+    
+    -- Paid Book 2: The 4-Hour Workweek by Tim Ferriss
+    INSERT INTO books (author_id, title, author_name, description, pages, publisher, language, cover_image_url, manuscript_url, pricing_type, selling_price, platform_fee, is_published)
+    VALUES (
+        library_author_id,
+        'The 4-Hour Workweek',
+        'Timothy Ferriss',
+        'Escape 9-5, Live Anywhere, and Join the New Rich. Forget the old concept of retirement and create luxury lifestyles.',
+        416, 'Crown Publishing', 'English',
+        '/uploads/covers/4-hour-workweek.jpg', '/uploads/manuscripts/4-hour-workweek.epub',
+        'paid', 15.99, 2.40, true
+    );
+    
+    RAISE NOTICE 'Successfully seeded database with 12 books (10 free, 2 paid)!';
+END $$;
