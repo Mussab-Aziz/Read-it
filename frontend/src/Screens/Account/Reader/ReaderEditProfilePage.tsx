@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Platform,
   Image,
+  PermissionsAndroid,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, User, Camera } from 'lucide-react-native';
@@ -33,24 +34,45 @@ export default function ReaderEditProfile({ navigation }: { navigation: any }) {
   }, []);
 
   const selectImage = () => {
-    launchImageLibrary(
-      {
-        mediaType: 'photo',
-        quality: 0.8,
-        maxWidth: 500,
-        maxHeight: 500,
-      },
-      (response) => {
-        if (response.didCancel) {
+    // Small delay to ensure activity is ready
+    setTimeout(async () => {
+      try {
+        const result = await launchImageLibrary({
+          mediaType: 'photo',
+          quality: 0.8,
+          maxWidth: 500,
+          maxHeight: 500,
+          selectionLimit: 1,
+          includeBase64: false,
+          presentationStyle: 'fullScreen',
+        });
+
+        if (result.didCancel) {
           console.log('User cancelled image picker');
-        } else if (response.errorCode) {
-          Alert.alert('Error', response.errorMessage || 'Failed to pick image');
-        } else if (response.assets && response.assets[0]) {
-          setSelectedImage(response.assets[0]);
-          setProfileImage(response.assets[0].uri || null);
+          return;
         }
+        
+        if (result.errorCode) {
+          console.error('Image picker error:', result.errorCode, result.errorMessage);
+          // Don't show alert immediately - schedule it
+          setTimeout(() => {
+            Alert.alert('Error', result.errorMessage || 'Failed to pick image');
+          }, 100);
+          return;
+        }
+        
+        if (result.assets && result.assets[0]) {
+          setSelectedImage(result.assets[0]);
+          setProfileImage(result.assets[0].uri || null);
+          console.log('Image selected successfully');
+        }
+      } catch (error: any) {
+        console.error('Error launching image picker:', error);
+        setTimeout(() => {
+          Alert.alert('Error', 'Failed to open image picker. Please try again.');
+        }, 100);
       }
-    );
+    }, 100);
   };
 
   const loadUserData = async () => {

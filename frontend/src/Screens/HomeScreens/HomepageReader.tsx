@@ -256,15 +256,15 @@ function HomeScreen({ navigation }: { navigation: any }) {
       <View style={styles.bottomNav}>
         <TouchableOpacity 
           style={styles.navItem}
-          onPress={() => navigation.navigate('BookReaderScreen')}
+          onPress={() => navigation.navigate('ReaderLibrary')}
         >
-          <BookOpen size={22} color="#F3BD55" />
-          <Text style={styles.navText}>Reading</Text>
+          <BookOpen size={22} color="#888888" />
+          <Text style={[styles.navText, { color: '#888888' }]}>Reading</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem}>
-          <Clock size={26} color="#F3BD55" />
-          <Text style={styles.navText}>Shorts</Text>
+          <Clock size={26} color="#888888" />
+          <Text style={[styles.navText, { color: '#888888' }]}>Shorts</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem}>
@@ -275,13 +275,13 @@ function HomeScreen({ navigation }: { navigation: any }) {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CartPage')}>
-          <ShoppingCart size={22} color="#F3BD55" />
-          <Text style={styles.navText}>Cart</Text>
+          <ShoppingCart size={22} color="#888888" />
+          <Text style={[styles.navText, { color: '#888888' }]}>Cart</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('ProfilePageForReader')}>
-          <User size={22} color="#F3BD55" />
-          <Text style={styles.navText}>Profile</Text>
+          <User size={22} color="#888888" />
+          <Text style={[styles.navText, { color: '#888888' }]}>Profile</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

@@ -12,12 +12,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { ShoppingCart } from 'lucide-react-native';
 import Header from '../../components/Header';
 import BottomNav, { type TabId } from '../../components/BottomNav';
 import Icon from '../../components/Icon';
 import { colors } from '../../theme';
-import { getCartItems, removeFromCart, type CartItem as ApiCartItem } from '../../features/cart/api/cartApi';
-import { getBookCoverUrl } from '../../services/bookService';
+import { getCartItems, removeFromCart, clearCart, type CartItem as ApiCartItem } from '../../features/cart/api/cartApi';
+import { getBookCoverUrl, addFreeBookToLibrary } from '../../services/bookService';
 
 // ============================================
 // TYPES
@@ -89,9 +90,29 @@ const CartPage: React.FC<CartPageProps> = ({
     }
   };
 
-  const handlePlaceOrder = () => {
-    if (onPlaceOrder) {
-      onPlaceOrder(cartItems);
+  const handlePlaceOrder = async () => {
+    if (cartItems.length === 0) {
+      Alert.alert('Empty Cart', 'Your cart is empty');
+      return;
+    }
+
+    try {
+      // Add all cart items to library
+      for (const item of cartItems) {
+        await addFreeBookToLibrary(item.book_id);
+      }
+      
+      // Clear the cart
+      await clearCart();
+      setCartItems([]);
+      
+      // Navigate to order completion
+      if (navigation) {
+        navigation.navigate('OrderCompletionPage');
+      }
+    } catch (error) {
+      console.error('Error placing order:', error);
+      Alert.alert('Error', 'Failed to place order. Please try again.');
     }
   };
 
@@ -137,34 +158,48 @@ const CartPage: React.FC<CartPageProps> = ({
     <SafeAreaView style={styles.container}>
       <Header title="My Cart" onClose={onClose} />
 
-      <View style={styles.dividerGold} />
-
       <ScrollView style={styles.content} contentContainerStyle={styles.contentInner}>
-        <FlatList
-          data={cartItems}
-          renderItem={renderCartItem}
-          keyExtractor={(item) => item.id}
-          scrollEnabled={false}
-          ItemSeparatorComponent={() => <View style={styles.itemSeparator} />}
-        />
+        {cartItems.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <ShoppingCart size={80} color="#666" />
+            <Text style={styles.emptyTitle}>Your cart is empty</Text>
+            <Text style={styles.emptyMessage}>
+              Browse books and add them to your cart to purchase
+            </Text>
+            <TouchableOpacity
+              style={styles.browseButton}
+              onPress={() => navigation?.navigate('ExplorePage')}
+            >
+              <Text style={styles.browseButtonText}>Browse Books</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <FlatList
+            data={cartItems}
+            renderItem={renderCartItem}
+            keyExtractor={(item) => item.book_id}
+            scrollEnabled={false}
+            ItemSeparatorComponent={() => <View style={styles.itemSeparator} />}
+          />
+        )}
       </ScrollView>
 
-      <View style={styles.dividerGold} />
+      {cartItems.length > 0 && (
+        <View style={styles.footer}>
+          <View style={styles.totalSection}>
+            <Text style={styles.totalLabel}>Total Amount</Text>
+            <Text style={styles.totalAmount}>${Number(totalAmount).toFixed(2)}</Text>
+          </View>
 
-      <View style={styles.footer}>
-        <View style={styles.totalSection}>
-          <Text style={styles.totalLabel}>Total Amount</Text>
-          <Text style={styles.totalAmount}>${Number(totalAmount).toFixed(2)}</Text>
+          <TouchableOpacity
+            style={styles.placeOrderButton}
+            onPress={handlePlaceOrder}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.placeOrderText}>Place Order</Text>
+          </TouchableOpacity>
         </View>
-
-        <TouchableOpacity
-          style={styles.placeOrderButton}
-          onPress={handlePlaceOrder}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.placeOrderText}>Place Order</Text>
-        </TouchableOpacity>
-      </View>
+      )}
 
       <BottomNav
         activeTab={activeTab}
@@ -245,6 +280,38 @@ const styles = StyleSheet.create({
   itemSeparator: {
     height: 1,
     backgroundColor: 'transparent',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 80,
+    paddingHorizontal: 32,
+  },
+  emptyTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginTop: 24,
+    marginBottom: 12,
+  },
+  emptyMessage: {
+    fontSize: 16,
+    color: '#999',
+    textAlign: 'center',
+    marginBottom: 32,
+    lineHeight: 24,
+  },
+  browseButton: {
+    backgroundColor: '#F3BD55',
+    paddingHorizontal: 32,
+    paddingVertical: 14,
+    borderRadius: 8,
+  },
+  browseButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#000',
   },
   footer: {
     paddingHorizontal: 16,

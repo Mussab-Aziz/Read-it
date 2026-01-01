@@ -29,6 +29,7 @@ import {
   Smartphone,
   FileBarChart2
 } from 'lucide-react-native';
+import BottomNav from '../../../components/BottomNav';
 import authService, { User as UserType } from '../../../services/authService';
 
 const { width } = Dimensions.get('window');
@@ -232,31 +233,14 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Bottom Navigation Bar - Author (3 buttons) */}
-      <View style={styles.bottomNav}>
-        <NavButton icon={Home} label="Home" onPress={() => navigation.navigate('HomepageAuthor')} />
-        <NavButton icon={Plus} label="Upload" onPress={() => navigation.navigate('UploadBook')} />
-        <NavButton icon={User} label="Profile" active onPress={() => {}} />
-      </View>
+      <BottomNav
+        activeTab="Profile"
+        mode="author"
+        onNavigate={(screen) => navigation.navigate(screen)}
+      />
     </SafeAreaView>
   );
 }
-
-const NavButton = ({ icon: Icon, label, active = false, onPress }: { icon: any, label: string, active?: boolean, onPress?: () => void }) => (
-  <TouchableOpacity style={styles.navItem} activeOpacity={0.7} onPress={onPress}>
-    <Icon 
-      size={28} 
-      color={active ? "#D4AF37" : "#D4AF37"} 
-      strokeWidth={active ? 2.5 : 2}
-    />
-    <Text style={[
-      styles.navLabel, 
-      { color: active ? "#D4AF37" : "#D4AF37" }
-    ]}>
-      {label}
-    </Text>
-  </TouchableOpacity>
-);
 
 const styles = StyleSheet.create({
   container: {
@@ -377,25 +361,5 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(253, 252, 247, 0.2)',
     marginHorizontal: 12,
     marginVertical: 4,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    backgroundColor: '#3A3A3A',
-    borderTopWidth: 1,
-    borderTopColor: '#555',
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-  },
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  navLabel: {
-    fontSize: 12,
-    marginTop: 4,
-    fontWeight: '600',
-    color: '#D4AF37',
   },
 });

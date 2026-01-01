@@ -16,6 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../../config/api';
 import { getBookCoverUrl, formatPrice, addFreeBookToLibrary } from '../../services/bookService';
 import savedBooksService from '../../services/savedBooksService';
+import { addToCart } from '../../features/cart/api/cartApi';
 import Toast from '../../components/Toast';
 
 const { width } = Dimensions.get('window');
@@ -143,10 +144,6 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
         
         if (success) {
           showToast('Book added to your library!', 'success');
-          // Navigate to reader after a short delay to let user see the toast
-          setTimeout(() => {
-            navigation.navigate('BookReaderScreen', { book });
-          }, 1500);
         } else {
           showToast('This book is already in your library!', 'info');
         }
@@ -156,8 +153,22 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
         showToast('Failed to add book to library', 'error');
       }
     } else {
-      // For paid books, navigate to cart
-      navigation.navigate('CartPage');
+      // For paid books, add to cart
+      setIsAddingToLibrary(true);
+      try {
+        await addToCart(book.book_id);
+        setIsAddingToLibrary(false);
+        showToast('Book added to cart!', 'success');
+        
+        // Navigate to cart page
+        setTimeout(() => {
+          navigation.navigate('CartPage');
+        }, 1500);
+      } catch (error) {
+        setIsAddingToLibrary(false);
+        console.error('Error adding to cart:', error);
+        showToast('Failed to add to cart', 'error');
+      }
     }
   };
 
@@ -328,7 +339,7 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
             <ActivityIndicator color="#272828" />
           ) : (
             <Text style={styles.ctaButtonText}>
-              {book.pricing_type === 'free' ? 'Get this Book' : 'Buy Now'}
+              {book.pricing_type === 'free' ? 'Get this Book' : 'Add to Cart'}
             </Text>
           )}
         </TouchableOpacity>

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import { Platform, PermissionsAndroid } from 'react-native';
 
-const DOWNLOADS_KEY = '@downloaded_books';
+const DOWNLOADS_KEY_PREFIX = '@downloaded_books_user_';
 
 export interface DownloadedBook {
   book_id: string;
@@ -13,9 +13,35 @@ export interface DownloadedBook {
   downloaded_at: string;
   file_size: number;
   selling_price?: number;
+  user_id: string; // Add user_id to track ownership
 }
 
 class DownloadService {
+  // Get current user ID from storage
+  private async getCurrentUserId(): Promise<string | null> {
+    try {
+      const userJson = await AsyncStorage.getItem('user');
+      if (userJson) {
+        const user = JSON.parse(userJson);
+        return user.user_id || null;
+      }
+      return null;
+    } catch (error) {
+      console.error('Error getting current user ID:', error);
+      return null;
+    }
+  }
+
+  // Get storage key for current user
+  private async getDownloadsKey(): Promise<string | null> {
+    const userId = await this.getCurrentUserId();
+    if (!userId) {
+      console.warn('No user logged in');
+      return null;
+    }
+    return `${DOWNLOADS_KEY_PREFIX}${userId}`;
+  }
+
   private getDownloadDirectory(): string {
     // Use internal app storage - no permissions needed
     if (Platform.OS === 'android') {
@@ -55,7 +81,11 @@ class DownloadService {
 
   async getDownloadedBooks(): Promise<DownloadedBook[]> {
     try {
-      const data = await AsyncStorage.getItem(DOWNLOADS_KEY);
+      const key = await this.getDownloadsKey();
+      if (!key) {
+        return [];
+      }
+      const data = await AsyncStorage.getItem(key);
       return data ? JSON.parse(data) : [];
     } catch (error) {
       console.error('Error getting downloaded books:', error);
@@ -114,13 +144,18 @@ class DownloadService {
           downloaded_at: new Date().toISOString(),
           file_size: Number(fileStats.size),
           selling_price: sellingPrice,
+          user_id: (await this.getCurrentUserId()) || '',
         };
 
         // Save to storage
         const downloads = await this.getDownloadedBooks();
         const filteredDownloads = downloads.filter(book => book.book_id !== bookId);
         filteredDownloads.push(downloadedBook);
-        await AsyncStorage.setItem(DOWNLOADS_KEY, JSON.stringify(filteredDownloads));
+        
+        const key = await this.getDownloadsKey();
+        if (key) {
+          await AsyncStorage.setItem(key, JSON.stringify(filteredDownloads));
+        }
 
         if (onProgress) onProgress(100);
         return downloadedBook;
@@ -163,6 +198,7 @@ class DownloadService {
         downloaded_at: new Date().toISOString(),
         file_size: Number(fileStats.size),
         selling_price: sellingPrice,
+        user_id: (await this.getCurrentUserId()) || '',
       };
 
       // Save to storage
@@ -170,7 +206,11 @@ class DownloadService {
       // Remove if already exists
       const filteredDownloads = downloads.filter(book => book.book_id !== bookId);
       filteredDownloads.push(downloadedBook);
-      await AsyncStorage.setItem(DOWNLOADS_KEY, JSON.stringify(filteredDownloads));
+      
+      const key = await this.getDownloadsKey();
+      if (key) {
+        await AsyncStorage.setItem(key, JSON.stringify(filteredDownloads));
+      }
 
       return downloadedBook;
     } catch (error) {
@@ -253,6 +293,17 @@ class DownloadService {
       console.error('Error listing files:', error);
     }
   }
-}
+  // Clear all downloads for current user (call on logout)
+  async clearUserDownloads(): Promise<void> {
+    try {
+      const key = await this.getDownloadsKey();
+      if (key) {
+        await AsyncStorage.removeItem(key);
+        console.log('✅ Cleared downloaded books for current user');
+      }
+    } catch (error) {
+      console.error('Error clearing user downloads:', error);
+    }
+  }}
 
 export default new DownloadService();

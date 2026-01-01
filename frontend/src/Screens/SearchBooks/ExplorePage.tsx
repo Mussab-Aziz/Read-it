@@ -16,17 +16,11 @@ import { ArrowLeft, Search, Headphones, BookOpen } from 'lucide-react-native';
 import { API_ENDPOINTS } from '../../config/api';
 
 const TOPICS = [
-  'Personal growth',
-  'Culture & Society',
-  'Fiction',
-  'Mind & Philosophy',
-  'Health & Fitness',
-  'Biographies',
-  'Education',
-  'History',
-  'Future',
-  'Technology',
-  'Life style',
+  'Habits',
+  'Money',
+  'Business',
+  'Work',
+  'Rich',
 ];
 
 const FICTION_BOOKS = [
@@ -124,18 +118,14 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
 
   const loadInitialData = async () => {
     try {
-      // Fetch categories
-      const catResponse = await fetch(API_ENDPOINTS.SEARCH.CATEGORIES);
-      const catData = await catResponse.json();
-      if (catData.status === 'success') {
-        setCategories(catData.data);
-      }
-
+      // Use hardcoded categories
+      setCategories(TOPICS);
+      
       // Fetch popular books initially
       await searchBooks();
     } catch (error) {
       console.error('Error loading data:', error);
-      Alert.alert('Error', 'Failed to load books');
+      setCategories(TOPICS);
     } finally {
       setLoading(false);
     }
@@ -147,8 +137,12 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
       let url = API_ENDPOINTS.SEARCH.BOOKS;
       const params = new URLSearchParams();
       
-      if (query) params.append('query', query);
-      if (category) params.append('categories', category);
+      // If category is selected, use it as search query to find books by title/description
+      if (category) {
+        params.append('query', category);
+      } else if (query) {
+        params.append('query', query);
+      }
       
       if (params.toString()) {
         url += '?' + params.toString();
@@ -178,7 +172,11 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
   };
 
   const renderBookItem = ({ item }: { item: any }) => (
-    <View style={styles.bookCard}>
+    <TouchableOpacity 
+      style={styles.bookCard}
+      onPress={() => navigation.navigate('BookDetailForFreeBooks', { book: item })}
+      activeOpacity={0.7}
+    >
       <Image 
         source={{ 
           uri: item.cover_image_url 
@@ -198,7 +196,7 @@ export default function ExploreScreen({ navigation }: { navigation: any }) {
           {item.pricing_type === 'free' ? 'Free' : `$${item.selling_price}`}
         </Text>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   const renderTopicItem = ({ item }: { item: string }) => (

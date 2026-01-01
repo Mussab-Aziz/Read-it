@@ -60,6 +60,11 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
   const [manuscriptFile, setManuscriptFile] = useState<{name: string; uri: string; type?: string; data?: string} | null>(null);
   const [showFilePicker, setShowFilePicker] = useState(false);
 
+  // Error states
+  const [bookTitleError, setBookTitleError] = useState('');
+  const [authorNameError, setAuthorNameError] = useState('');
+  const [sellingPriceError, setSellingPriceError] = useState('');
+
   // Calculate platform fee as 20% of selling price
   const calculatePlatformFee = (price: string) => {
     const priceNum = parseFloat(price) || 0;
@@ -181,17 +186,32 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
   };
 
   const handleSubmit = async () => {
+    // Reset errors
+    setBookTitleError('');
+    setAuthorNameError('');
+    setSellingPriceError('');
+
     // Validation
+    let isValid = true;
+
     if (!bookTitle.trim()) {
-      Alert.alert('Error', 'Please enter book title');
-      return;
+      setBookTitleError('Book title is required');
+      isValid = false;
     }
+    
     if (!authorName.trim()) {
-      Alert.alert('Error', 'Please enter author name');
-      return;
+      setAuthorNameError('Author name is required');
+      isValid = false;
     }
-    if (pricingType === 'paid' && (!sellingPrice || parseFloat(sellingPrice) <= 0)) {
-      Alert.alert('Error', 'Please enter a valid selling price');
+    
+    if (pricingType === 'paid') {
+      if (!sellingPrice || parseFloat(sellingPrice) <= 0) {
+        setSellingPriceError('Please enter a valid selling price');
+        isValid = false;
+      }
+    }
+
+    if (!isValid) {
       return;
     }
 
@@ -297,7 +317,13 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
 
   return (
     <SafeAreaView style={styles.container}>
-      <Header onBack={onBack} />
+      <Header onBack={() => {
+        if (onBack) {
+          onBack();
+        } else if (navigation) {
+          navigation.navigate('HomepageAuthor');
+        }
+      }} />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Book Cover Picker */}
@@ -317,12 +343,22 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
           <FormField
             label="Book Title"
             value={bookTitle}
-            onChangeText={setBookTitle}
+            onChangeText={(text) => {
+              setBookTitle(text);
+              setBookTitleError('');
+            }}
+            required
+            error={bookTitleError}
           />
           <FormField
             label="Author Name"
             value={authorName}
-            onChangeText={setAuthorName}
+            onChangeText={(text) => {
+              setAuthorName(text);
+              setAuthorNameError('');
+            }}
+            required
+            error={authorNameError}
           />
           <FormField
             label="Pages"
@@ -451,9 +487,12 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
               value={sellingPrice}
               onChangeText={(text) => {
                 setSellingPrice(text);
+                setSellingPriceError('');
               }}
               keyboardType="decimal-pad"
               containerStyle={styles.priceField}
+              required
+              error={sellingPriceError}
             />
             <FormField
               label="Platform fee (20%)"
@@ -513,7 +552,7 @@ interface HeaderProps {
 const Header: React.FC<HeaderProps> = ({ onBack }) => {
   return (
     <View style={styles.header}>
-      <TouchableOpacity onPress={onBack} style={styles.backButton}>
+      <TouchableOpacity onPress={onBack} style={styles.backButton} activeOpacity={0.7}>
         <Icon name="ArrowLeft" size={28} color={colors.text.primary} />
       </TouchableOpacity>
       <Text style={styles.headerTitle}>Add Book</Text>
@@ -532,6 +571,8 @@ interface FormFieldProps {
   keyboardType?: 'default' | 'numeric' | 'decimal-pad' | 'email-address';
   containerStyle?: any;
   editable?: boolean;
+  required?: boolean;
+  error?: string;
 }
 
 const FormField: React.FC<FormFieldProps> = ({
@@ -541,18 +582,24 @@ const FormField: React.FC<FormFieldProps> = ({
   keyboardType = 'default',
   containerStyle,
   editable = true,
+  required = false,
+  error,
 }) => {
   return (
     <View style={containerStyle || styles.formField}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>
+        {label}
+        {required && <Text style={styles.requiredAsterisk}> *</Text>}
+      </Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, error && styles.inputError]}
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         placeholderTextColor="#919191"
         editable={editable}
       />
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
 };
@@ -684,6 +731,21 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
     color: '#FFFFFF',
+  },
+  inputError: {
+    borderColor: '#FF6B6B',
+    borderWidth: 2,
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#FF6B6B',
+    marginTop: 4,
+    marginLeft: 4,
+  },
+  requiredAsterisk: {
+    color: '#FF6B6B',
+    fontSize: 14,
+    fontWeight: '700',
   },
   descriptionInput: {
     borderWidth: 1,

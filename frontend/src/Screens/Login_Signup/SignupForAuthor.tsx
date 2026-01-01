@@ -143,19 +143,22 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
       });
 
       if (response.status === 'success') {
-        console.log('✅ Author signup successful!', response.data.user);
         navigation.navigate('GenrePreferences');
       }
     } catch (error: any) {
-      console.error('Signup error:', error);
-      const errorMessage = error.response?.data?.message || 'Signup failed. Please try again.';
+      const errorMessage = error?.message || 'Signup failed. Please try again.';
       
-      // Check for field-specific errors from backend
-      if (error.response?.data?.field === 'email') {
+      // Check for specific error messages and show inline errors
+      if (errorMessage.toLowerCase().includes('email already')) {
+        setEmailError('This email is already registered');
+      } else if (errorMessage.toLowerCase().includes('phone') && errorMessage.toLowerCase().includes('already')) {
+        setPhoneError('This phone number is already registered');
+      } else if (errorMessage.toLowerCase().includes('email')) {
         setEmailError(errorMessage);
-      } else if (error.response?.data?.field === 'phone') {
+      } else if (errorMessage.toLowerCase().includes('phone')) {
         setPhoneError(errorMessage);
       } else {
+        // Generic error - show as alert
         Alert.alert('Signup Failed', errorMessage);
       }
     } finally {

@@ -480,12 +480,14 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
       <View style={styles.bookInfo}>
         <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
         <Text style={styles.bookAuthor} numberOfLines={1}>{item.author_name}</Text>
-        {item.selling_price !== undefined && item.selling_price > 0 && (
-          <Text style={styles.bookPrice}>${item.selling_price.toFixed(2)}</Text>
+        {item.selling_price !== undefined && Number(item.selling_price) > 0 && (
+          <Text style={styles.bookPrice}>${Number(item.selling_price).toFixed(2)}</Text>
         )}
         <View style={styles.badgeContainer}>
-          <View style={[styles.badge, item.acquisition_type === 'free' ? styles.freeBadge : styles.paidBadge]}>
-            <Text style={styles.badgeText}>{item.acquisition_type}</Text>
+          <View style={[styles.badge, item.pricing_type === 'free' ? styles.freeBadge : styles.paidBadge]}>
+            <Text style={styles.badgeText}>
+              {item.pricing_type === 'free' ? 'free' : `$${(Number(item.selling_price) || 0).toFixed(2)}`}
+            </Text>
           </View>
           {isDownloaded && (
             <View style={[styles.badge, styles.downloadedBadge]}>

@@ -87,12 +87,9 @@ export default function LoginPage({ navigation }: LoginPageProps) {
 
     setLoading(true);
     try {
-      console.log('🔐 Attempting login...', { email });
       const response = await authService.login({ email, password });
       
       if (response.status === 'success') {
-        console.log('✅ Login successful!', response.data.user);
-        
         // Navigate based on user role
         if (response.data.user.role === 'author') {
           navigation.navigate('HomepageAuthor');
@@ -101,8 +98,6 @@ export default function LoginPage({ navigation }: LoginPageProps) {
         }
       }
     } catch (error: any) {
-      console.error('Login error:', error);
-      
       // Check if account is deactivated
       if (error.message && error.message.includes('deactivated')) {
         Alert.alert(

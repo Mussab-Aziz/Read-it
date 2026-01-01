@@ -12,10 +12,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const { width, height } = Dimensions.get('window');
 
 interface OrderCompletedProps {
- onContinueShopping: () => void;
+  navigation?: any;
+  route?: any;
+  onContinueShopping?: () => void;
 }
 
-const OrderCompleted: React.FC<OrderCompletedProps> = ({ onContinueShopping }) => {
+const OrderCompleted: React.FC<OrderCompletedProps> = ({ navigation, onContinueShopping }) => {
+  const handleContinue = () => {
+    if (onContinueShopping) {
+      onContinueShopping();
+    } else if (navigation) {
+      navigation.navigate('HomepageReader');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
@@ -35,7 +45,7 @@ const OrderCompleted: React.FC<OrderCompletedProps> = ({ onContinueShopping }) =
 
         <TouchableOpacity
           style={styles.continueButton}
-          onPress={onContinueShopping}
+          onPress={handleContinue}
         >
           <Text style={styles.continueButtonText}>Continue Shopping</Text>
         </TouchableOpacity>

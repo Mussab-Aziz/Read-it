@@ -12,7 +12,8 @@ export class LibraryRepository implements ILibraryRepository {
         b.cover_image_url,
         b.manuscript_url,
         b.description,
-        b.pricing_type
+        b.pricing_type,
+        b.selling_price
        FROM user_library ul
        JOIN books b ON ul.book_id = b.book_id
        WHERE ul.user_id = $1

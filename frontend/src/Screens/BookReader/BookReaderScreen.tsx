@@ -33,7 +33,34 @@ interface RouteParams {
 }
 
 export default function BookReaderScreen({ navigation, route }: { navigation: any; route: any }) {
-  const { book } = route.params as RouteParams;
+  const params = route.params as RouteParams | undefined;
+  
+  // Safety check for missing params
+  if (!params || !params.book) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <ArrowLeft color="#E5E5E5" size={24} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Book Reader</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={{ color: '#E5E5E5', fontSize: 16, textAlign: 'center', paddingHorizontal: 20 }}>
+            Book information not found. Please select a book from your library.
+          </Text>
+          <TouchableOpacity 
+            onPress={() => navigation.navigate('ReaderLibrary')}
+            style={{ marginTop: 20, backgroundColor: '#F3BD55', paddingHorizontal: 30, paddingVertical: 12, borderRadius: 8 }}
+          >
+            <Text style={{ color: '#000', fontSize: 16, fontWeight: '600' }}>Go to Library</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const { book } = params;
   const [loading, setLoading] = useState(true);
   const [bookContent, setBookContent] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);

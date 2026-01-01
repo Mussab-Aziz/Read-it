@@ -128,7 +128,6 @@ class AuthService {
       }
       return data;
     } catch (error) {
-      console.error('Signup error:', error);
       throw error;
     }
   }
@@ -153,7 +152,6 @@ class AuthService {
         throw new Error(data.message || 'Login failed');
       }
     } catch (error) {
-      console.error('Login error:', error);
       throw error;
     }
   }
