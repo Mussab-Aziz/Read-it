@@ -17,6 +17,7 @@ import {
   ChevronRight,
   ChevronLeft as ChevronLeftIcon,
 } from 'lucide-react-native';
+import { addFreeBookToLibrary } from '../../services/bookService';
 
 const { width, height } = Dimensions.get('window');
 
@@ -27,6 +28,7 @@ interface RouteParams {
     author_name: string;
     manuscript_url: string;
     cover_image_url?: string;
+    pricing_type?: string;
   };
 }
 
@@ -39,6 +41,10 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
   
   useEffect(() => {
     loadBook();
+    // Automatically add free books to user's library
+    if (book.pricing_type === 'free') {
+      addFreeBookToLibrary(book.book_id);
+    }
   }, []);
 
   const loadBook = async () => {

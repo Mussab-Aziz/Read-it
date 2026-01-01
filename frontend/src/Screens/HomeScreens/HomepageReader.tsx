@@ -138,7 +138,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
     <BookCard 
       book={item} 
       isSaved={savedBookIds.has(item.book_id)}
-      onPress={() => navigation.navigate('BookReaderScreen', { book: item })}
+      onPress={() => navigation.navigate('BookDetailForFreeBooks', { book: item })}
       onBookmarkPress={() => handleToggleSave(item)}
     />
   );
@@ -191,7 +191,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
 
           <FlatList
             ref={recommendationsRef}
-            data={books.slice(0, Math.ceil(books.length / 2))}
+            data={books.slice(0, Math.floor(books.length / 2))}
             renderItem={renderBookItem}
             keyExtractor={(item) => `rec-${item.book_id}`}
             horizontal
@@ -212,7 +212,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
 
           <FlatList
             ref={popularRef}
-            data={books.slice(Math.ceil(books.length / 2))}
+            data={books.slice(Math.floor(books.length / 2))}
             renderItem={renderBookItem}
             keyExtractor={(item) => `pop-${item.book_id}`}
             horizontal
@@ -229,7 +229,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
 
             <TouchableOpacity 
               style={styles.featuredCard}
-              onPress={() => navigation.navigate('BookReaderScreen', { book: bookOfDay })}
+              onPress={() => navigation.navigate('BookDetailForFreeBooks', { book: bookOfDay })}
               activeOpacity={0.8}
             >
               <Image

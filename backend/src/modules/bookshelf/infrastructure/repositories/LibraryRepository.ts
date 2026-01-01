@@ -85,4 +85,11 @@ export class LibraryRepository implements ILibraryRepository {
 
     return result.rows[0];
   }
+
+  async deleteFromLibrary(userId: string, bookId: string): Promise<void> {
+    await pool.query(
+      'DELETE FROM user_library WHERE user_id = $1 AND book_id = $2',
+      [userId, bookId]
+    );
+  }
 }

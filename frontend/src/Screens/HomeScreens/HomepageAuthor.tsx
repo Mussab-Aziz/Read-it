@@ -125,7 +125,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
 
           <FlatList
             ref={recommendationsRef}
-            data={books.slice(0, Math.ceil(books.length / 2))}
+            data={books.slice(0, Math.floor(books.length / 2))}
             renderItem={renderBookItem}
             keyExtractor={(item) => `rec-${item.book_id}`}
             horizontal
@@ -146,7 +146,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
 
           <FlatList
             ref={popularRef}
-            data={books.slice(Math.ceil(books.length / 2))}
+            data={books.slice(Math.floor(books.length / 2))}
             renderItem={renderBookItem}
             keyExtractor={(item) => `pop-${item.book_id}`}
             horizontal

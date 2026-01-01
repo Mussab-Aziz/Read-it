@@ -7,18 +7,21 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
   Dimensions,
   ScrollView,
+  InteractionManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { ArrowLeft, BookOpen, Download, Heart, X, ShoppingCart } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { addToCart } from '../../features/cart/api/cartApi';
 import { API_ENDPOINTS } from '../../config/api';
 import savedBooksService, { SavedBook } from '../../services/savedBooksService';
+import downloadService, { DownloadedBook } from '../../services/downloadService';
 import { getBookCoverUrl, formatPrice } from '../../services/bookService';
 import Toast from '../../components/Toast';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 const { width } = Dimensions.get('window');
 
@@ -38,26 +41,37 @@ interface LibraryBook {
 }
 
 export default function ReaderLibrary({ navigation }: { navigation: any }) {
+  const isFocused = useIsFocused();
   const [activeTab, setActiveTab] = useState<TabType>('Saved');
   const [books, setBooks] = useState<LibraryBook[]>([]);
   const [savedBooks, setSavedBooks] = useState<SavedBook[]>([]);
+  const [downloadedBooks, setDownloadedBooks] = useState<DownloadedBook[]>([]);
+  const [downloadingBooks, setDownloadingBooks] = useState<Set<string>>(new Set());
+  const [downloadProgress, setDownloadProgress] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error'>('success');
   const [showViewCartAction, setShowViewCartAction] = useState(false);
+  const [confirmDialogVisible, setConfirmDialogVisible] = useState(false);
+  const [bookToDelete, setBookToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [deleteDownloadDialogVisible, setDeleteDownloadDialogVisible] = useState(false);
+  const [bookToDeleteFromDownloads, setBookToDeleteFromDownloads] = useState<{ id: string; title: string } | null>(null);
 
   useEffect(() => {
     loadLibrary();
     loadSavedBooks();
+    loadDownloadedBooks();
   }, []);
 
   useEffect(() => {
-    // Reload saved books when tab becomes active
+    // Reload data when tab becomes active
     const unsubscribe = navigation.addListener('focus', () => {
       if (activeTab === 'Saved') {
         loadSavedBooks();
+      } else if (activeTab === 'Downloads') {
+        loadDownloadedBooks();
       }
     });
     return unsubscribe;
@@ -67,7 +81,10 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
     try {
       const token = await AsyncStorage.getItem('token');
       if (!token) {
-        Alert.alert('Error', 'Please login to view your library');
+        setToastMessage('Please login to view your library');
+        setToastType('error');
+        setShowViewCartAction(false);
+        setToastVisible(true);
         navigation.navigate('LoginPage');
         return;
       }
@@ -85,11 +102,17 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
       if (data.status === 'success') {
         setBooks(data.data.books);
       } else {
-        Alert.alert('Error', data.message || 'Failed to load library');
+        setToastMessage(data.message || 'Failed to load library');
+        setToastType('error');
+        setShowViewCartAction(false);
+        setToastVisible(true);
       }
     } catch (error) {
       console.error('Error loading library:', error);
-      Alert.alert('Error', 'Failed to load your library. Please try again.');
+      setToastMessage('Failed to load your library. Please try again.');
+      setToastType('error');
+      setShowViewCartAction(false);
+      setToastVisible(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -98,10 +121,23 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
 
   const loadSavedBooks = async () => {
     try {
+      console.log('📚 loadSavedBooks called');
       const saved = await savedBooksService.getSavedBooks();
+      console.log('📚 Loaded saved books:', saved.length);
       setSavedBooks(saved);
     } catch (error) {
       console.error('Error loading saved books:', error);
+    }
+  };
+
+  const loadDownloadedBooks = async () => {
+    try {
+      console.log('📚 loadDownloadedBooks called');
+      const downloaded = await downloadService.getDownloadedBooks();
+      console.log('📚 Loaded downloaded books:', downloaded.length);
+      setDownloadedBooks(downloaded);
+    } catch (error) {
+      console.error('Error loading downloaded books:', error);
     }
   };
 
@@ -130,26 +166,243 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
   };
 
   const handleRemoveSaved = async (bookId: string) => {
-    Alert.alert(
-      'Remove Book',
-      'Are you sure you want to remove this book from saved?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await savedBooksService.unsaveBook(bookId);
-              await loadSavedBooks();
-            } catch (error) {
-              console.error('Error removing saved book:', error);
-              Alert.alert('Error', 'Failed to remove book');
-            }
-          },
+    console.log('🔔 handleRemoveSaved triggered for:', bookId);
+    
+    try {
+      console.log('🗑️ Removing saved book:', bookId);
+      await savedBooksService.unsaveBook(bookId);
+      console.log('✅ Book removed from saved');
+      
+      // Immediately update the local state
+      setSavedBooks(prevBooks => {
+        const filtered = prevBooks.filter(book => book.book_id !== bookId);
+        console.log('📚 Updated saved books count:', filtered.length);
+        return filtered;
+      });
+      
+      setToastMessage('Book removed from saved');
+      setToastType('success');
+      setShowViewCartAction(false);
+      setToastVisible(true);
+      
+      // Also reload from service to ensure sync
+      await loadSavedBooks();
+    } catch (error) {
+      console.error('❌ Error removing saved book:', error);
+      setToastMessage('Failed to remove book');
+      setToastType('error');
+      setShowViewCartAction(false);
+      setToastVisible(true);
+    }
+  };
+
+  const performDeleteFromLibrary = async (bookId: string, bookTitle: string) => {
+    console.log('✅ User confirmed deletion');
+    try {
+      const token = await AsyncStorage.getItem('token');
+      if (!token) {
+        setToastMessage('Please login to delete books');
+        setToastType('error');
+        setShowViewCartAction(false);
+        setToastVisible(true);
+        return;
+      }
+
+      console.log('📡 Making DELETE request to:', `${API_ENDPOINTS.LIBRARY.GET_BOOKS}/${bookId}`);
+      const response = await fetch(`${API_ENDPOINTS.LIBRARY.GET_BOOKS}/${bookId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
         },
-      ]
-    );
+      });
+
+      const data = await response.json();
+      console.log('📡 API Response:', data);
+
+      if (data.status === 'success') {
+        console.log('✅ Delete API call successful');
+        // Immediately update the local state
+        setBooks(prevBooks => {
+          console.log('🔄 Updating books state. Before:', prevBooks.length);
+          const updatedBooks = prevBooks.filter(book => {
+            const shouldKeep = book.book_id !== bookId;
+            if (!shouldKeep) {
+              console.log('🗑️ Filtering out book:', book.book_id, book.title);
+            }
+            return shouldKeep;
+          });
+          console.log('📚 Books after deletion:', updatedBooks.length);
+          console.log('📚 Remaining book IDs:', updatedBooks.map(b => b.book_id));
+          return updatedBooks;
+        });
+        
+        setToastMessage(`"${bookTitle}" deleted from library`);
+        setToastType('success');
+        setShowViewCartAction(false);
+        setToastVisible(true);
+      } else {
+        console.log('❌ Delete API call failed:', data.message);
+        setToastMessage(data.message || 'Failed to delete book');
+        setToastType('error');
+        setShowViewCartAction(false);
+        setToastVisible(true);
+      }
+    } catch (error) {
+      console.error('❌ Error deleting book from library:', error);
+      setToastMessage('Failed to delete book. Please try again.');
+      setToastType('error');
+      setShowViewCartAction(false);
+      setToastVisible(true);
+    }
+  };
+
+  const handleDeleteFromLibrary = (bookId: string, bookTitle: string) => {
+    console.log('🔔 handleDeleteFromLibrary triggered for:', bookId);
+    console.log('📚 Current books count:', books.length);
+    console.log('📚 Current books:', books.map(b => b.book_id));
+    console.log('👁️ Screen is focused:', isFocused);
+    
+    // Check if screen is focused before showing dialog
+    if (!isFocused) {
+      console.log('⚠️ Screen not focused, skipping dialog');
+      return;
+    }
+    
+    // Show custom confirm dialog
+    setBookToDelete({ id: bookId, title: bookTitle });
+    setConfirmDialogVisible(true);
+  };
+
+  const handleConfirmDelete = () => {
+    setConfirmDialogVisible(false);
+    if (bookToDelete) {
+      performDeleteFromLibrary(bookToDelete.id, bookToDelete.title);
+      setBookToDelete(null);
+    }
+  };
+
+  const handleCancelDelete = () => {
+    console.log('❌ Deletion cancelled');
+    setConfirmDialogVisible(false);
+    setBookToDelete(null);
+  };
+
+  const handleDownloadBook = async (book: LibraryBook) => {
+    try {
+      console.log('📥 Starting download for:', book.book_id);
+      
+      // Check if already downloaded
+      const isDownloaded = await downloadService.isBookDownloaded(book.book_id);
+      if (isDownloaded) {
+        setToastMessage('Book already downloaded');
+        setToastType('success');
+        setToastVisible(true);
+        return;
+      }
+
+      // Add to downloading set
+      setDownloadingBooks(prev => new Set(prev).add(book.book_id));
+
+      // Get manuscript URL
+      const token = await AsyncStorage.getItem('token');
+      if (!token) return;
+
+      const response = await fetch(API_ENDPOINTS.LIBRARY.CHECK_ACCESS(book.book_id), {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const data = await response.json();
+
+      if (data.status === 'success' && data.data.manuscript_url) {
+        // Download the book
+        await downloadService.downloadBook(
+          book.book_id,
+          book.title,
+          book.author_name,
+          data.data.manuscript_url,
+          book.cover_image_url,
+          book.selling_price,
+          (progress: number) => {
+            setDownloadProgress(prev => new Map(prev).set(book.book_id, progress));
+          }
+        );
+
+        // Remove from downloading set
+        setDownloadingBooks(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(book.book_id);
+          return newSet;
+        });
+
+        // Clear progress
+        setDownloadProgress(prev => {
+          const newMap = new Map(prev);
+          newMap.delete(book.book_id);
+          return newMap;
+        });
+
+        // Reload downloaded books
+        await loadDownloadedBooks();
+
+        setToastMessage(`"${book.title}" downloaded successfully`);
+        setToastType('success');
+        setToastVisible(true);
+      } else {
+        throw new Error('Failed to get manuscript URL');
+      }
+    } catch (error) {
+      console.error('Error downloading book:', error);
+      
+      // Remove from downloading set
+      setDownloadingBooks(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(book.book_id);
+        return newSet;
+      });
+
+      setToastMessage('Failed to download book');
+      setToastType('error');
+      setToastVisible(true);
+    }
+  };
+
+  const handleDeleteDownload = (bookId: string, bookTitle: string) => {
+    if (!isFocused) return;
+    
+    setBookToDeleteFromDownloads({ id: bookId, title: bookTitle });
+    setDeleteDownloadDialogVisible(true);
+  };
+
+  const handleConfirmDeleteDownload = async () => {
+    setDeleteDownloadDialogVisible(false);
+    if (bookToDeleteFromDownloads) {
+      try {
+        await downloadService.deleteDownload(bookToDeleteFromDownloads.id);
+        
+        // Reload downloaded books
+        await loadDownloadedBooks();
+
+        setToastMessage(`"${bookToDeleteFromDownloads.title}" deleted from downloads`);
+        setToastType('success');
+        setToastVisible(true);
+      } catch (error) {
+        console.error('Error deleting download:', error);
+        setToastMessage('Failed to delete download');
+        setToastType('error');
+        setToastVisible(true);
+      }
+      setBookToDeleteFromDownloads(null);
+    }
+  };
+
+  const handleCancelDeleteDownload = () => {
+    setDeleteDownloadDialogVisible(false);
+    setBookToDeleteFromDownloads(null);
   };
 
   const handleRefresh = () => {
@@ -157,6 +410,8 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
     loadLibrary();
     if (activeTab === 'Saved') {
       loadSavedBooks();
+    } else if (activeTab === 'Downloads') {
+      loadDownloadedBooks();
     }
   };
 
@@ -177,19 +432,34 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
 
       if (data.status === 'success' && data.data.has_access) {
         // Navigate to reading view with manuscript URL
-        Alert.alert('Success', `Opening: ${data.data.manuscript_url}`);
+        setToastMessage('Opening book...');
+        setToastType('success');
+        setShowViewCartAction(false);
+        setToastVisible(true);
         // TODO: Navigate to reader view
         // navigation.navigate('BookReader', { manuscriptUrl: data.data.manuscript_url, bookId });
       } else {
-        Alert.alert('Access Denied', 'You do not have access to this book');
+        setToastMessage('You do not have access to this book');
+        setToastType('error');
+        setShowViewCartAction(false);
+        setToastVisible(true);
       }
     } catch (error) {
       console.error('Error checking access:', error);
-      Alert.alert('Error', 'Failed to open book. Please try again.');
+      setToastMessage('Failed to open book. Please try again.');
+      setToastType('error');
+      setShowViewCartAction(false);
+      setToastVisible(true);
     }
   };
 
-  const renderBookItem = ({ item }: { item: LibraryBook }) => (
+  const renderBookItem = ({ item }: { item: LibraryBook }) => {
+    console.log('📖 Rendering book item (PURCHASED TAB):', item.book_id, item.title);
+    const isDownloading = downloadingBooks.has(item.book_id);
+    const progress = downloadProgress.get(item.book_id) || 0;
+    const isDownloaded = downloadedBooks.some(book => book.book_id === item.book_id);
+    
+    return (
     <View style={styles.bookCard}>
       <Image
         source={{ 
@@ -209,22 +479,120 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
           <View style={[styles.badge, item.acquisition_type === 'free' ? styles.freeBadge : styles.paidBadge]}>
             <Text style={styles.badgeText}>{item.acquisition_type}</Text>
           </View>
+          {isDownloaded && (
+            <View style={[styles.badge, styles.downloadedBadge]}>
+              <Download size={10} color="#FFFFFF" />
+              <Text style={styles.badgeText}>Downloaded</Text>
+            </View>
+          )}
         </View>
-        <TouchableOpacity 
-          style={styles.readButton}
-          onPress={() => handleReadBook(item.book_id)}
-        >
-          <BookOpen size={16} color="#FFFFFF" />
-          <Text style={styles.readButtonText}>Read Now</Text>
-        </TouchableOpacity>
+        <View style={styles.purchasedBookActions}>
+          <TouchableOpacity 
+            style={styles.readButton}
+            onPress={() => {
+              console.log('📖 Read button pressed for:', item.book_id);
+              handleReadBook(item.book_id);
+            }}
+            activeOpacity={0.7}
+          >
+            <BookOpen size={16} color="#FFFFFF" />
+            <Text style={styles.readButtonText}>Read Now</Text>
+          </TouchableOpacity>
+          
+          {!isDownloaded && !isDownloading && (
+            <TouchableOpacity 
+              style={styles.downloadButton}
+              onPress={() => handleDownloadBook(item)}
+              activeOpacity={0.7}
+            >
+              <Download size={16} color="#F3BD55" />
+              <Text style={styles.downloadButtonText}>Download</Text>
+            </TouchableOpacity>
+          )}
+          
+          {isDownloading && (
+            <View style={styles.downloadingButton}>
+              <ActivityIndicator size="small" color="#F3BD55" />
+              <Text style={styles.downloadingButtonText}>{Math.round(progress)}%</Text>
+            </View>
+          )}
+          
+          <TouchableOpacity 
+            style={styles.deleteButton}
+            onPress={() => {
+              console.log('🗑️ Delete button pressed for:', item.book_id, item.title);
+              console.log('🗑️ About to call handleDeleteFromLibrary');
+              handleDeleteFromLibrary(item.book_id, item.title);
+              console.log('🗑️ handleDeleteFromLibrary called');
+            }}
+            activeOpacity={0.7}
+          >
+            <X size={16} color="#FF4444" />
+            <Text style={styles.deleteButtonText}>Delete</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
-  );
+    );
+  };
+
+  const handleGetFreeBook = async (book: SavedBook) => {
+    try {
+      console.log('📥 Getting free book:', book.book_id, book.title);
+      const token = await AsyncStorage.getItem('token');
+      if (!token) {
+        setToastMessage('Please login to get this book');
+        setToastType('error');
+        setShowViewCartAction(false);
+        setToastVisible(true);
+        return;
+      }
+
+      // Add free book to library
+      const response = await fetch(API_ENDPOINTS.LIBRARY.ADD_FREE_BOOK, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ book_id: book.book_id }),
+      });
+
+      const data = await response.json();
+
+      if (data.status === 'success') {
+        // Remove from saved books
+        await savedBooksService.unsaveBook(book.book_id);
+        
+        // Reload both saved books and library
+        await Promise.all([
+          loadSavedBooks(),
+          loadLibrary()
+        ]);
+        
+        setToastMessage(`"${book.title}" added to your library`);
+        setToastType('success');
+        setShowViewCartAction(false);
+        setToastVisible(true);
+      } else {
+        setToastMessage(data.message || 'Failed to add book to library');
+        setToastType('error');
+        setShowViewCartAction(false);
+        setToastVisible(true);
+      }
+    } catch (error) {
+      console.error('Error getting free book:', error);
+      setToastMessage('Failed to add book. Please try again.');
+      setToastType('error');
+      setShowViewCartAction(false);
+      setToastVisible(true);
+    }
+  };
 
   const renderSavedBookItem = ({ item }: { item: SavedBook }) => {
     const isPaid = item.pricing_type === 'paid' && item.selling_price > 0;
     const isPurchased = isBookPurchased(item.book_id);
-    const canRead = !isPaid || isPurchased;
+    const isFreeBook = !isPaid;
 
     return (
       <View style={styles.bookCard}>
@@ -241,35 +609,82 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
             <Text style={styles.bookPrice}>{formatPrice(item.selling_price)}</Text>
           )}
           <View style={styles.savedBookActions}>
-            {canRead ? (
+            {isFreeBook ? (
               <TouchableOpacity 
                 style={styles.readButton}
-                onPress={() => navigation.navigate('BookReaderScreen', { book: item })}
+                onPress={() => handleGetFreeBook(item)}
+                activeOpacity={0.7}
               >
-                <BookOpen size={16} color="#000000" />
-                <Text style={styles.readButtonTextBlack}>Read</Text>
+                <BookOpen size={16} color="#FFFFFF" />
+                <Text style={styles.readButtonText}>Get this book</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity 
                 style={styles.addToCartButton}
                 onPress={() => handleAddToCart(item)}
+                activeOpacity={0.7}
               >
                 <ShoppingCart size={16} color="#000000" />
                 <Text style={styles.addToCartButtonText}>Add to Cart</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity 
-              style={styles.removeButton}
-              onPress={() => handleRemoveSaved(item.book_id)}
+              style={styles.deleteButton}
+              onPress={() => {
+                console.log('🗑️ Remove button pressed for saved book:', item.book_id);
+                InteractionManager.runAfterInteractions(() => {
+                  handleRemoveSaved(item.book_id);
+                });
+              }}
+              activeOpacity={0.7}
             >
-              <X size={16} color="#FFFFFF" />
-              <Text style={styles.removeButtonText}>Remove</Text>
+              <X size={16} color="#FF4444" />
+              <Text style={styles.deleteButtonText}>Remove</Text>
             </TouchableOpacity>
           </View>
         </View>
       </View>
     );
   };
+
+  const renderDownloadedBookItem = ({ item }: { item: DownloadedBook }) => (
+    <View style={styles.bookCard}>
+      <Image
+        source={{ 
+          uri: getBookCoverUrl(item.cover_image_url)
+        }}
+        style={styles.bookCover}
+      />
+      <View style={styles.bookInfo}>
+        <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+        <Text style={styles.bookAuthor} numberOfLines={1}>{item.author_name}</Text>
+        <Text style={styles.downloadInfo}>{downloadService.formatFileSize(item.file_size)}</Text>
+        <View style={styles.purchasedBookActions}>
+          <TouchableOpacity 
+            style={styles.readButton}
+            onPress={() => {
+              // TODO: Open book from local file
+              setToastMessage('Opening downloaded book...');
+              setToastType('success');
+              setToastVisible(true);
+            }}
+            activeOpacity={0.7}
+          >
+            <BookOpen size={16} color="#FFFFFF" />
+            <Text style={styles.readButtonText}>Read Offline</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.deleteButton}
+            onPress={() => handleDeleteDownload(item.book_id, item.title)}
+            activeOpacity={0.7}
+          >
+            <X size={16} color="#FF4444" />
+            <Text style={styles.deleteButtonText}>Delete</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
@@ -292,7 +707,10 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
   const TabButton = ({ title }: { title: TabType }) => (
     <TouchableOpacity 
       style={[styles.tabButton, activeTab === title && styles.tabButtonActive]} 
-      onPress={() => setActiveTab(title)}
+      onPress={() => {
+        console.log('📑 Tab changed to:', title);
+        setActiveTab(title);
+      }}
       activeOpacity={0.7}
     >
       <Text style={[styles.tabText, activeTab === title && styles.tabTextActive]}>
@@ -305,10 +723,11 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
     if (activeTab === 'Saved') {
       return savedBooks;
     } else if (activeTab === 'Purchased') {
-      return books.filter(book => book.acquisition_type === 'purchase');
+      // Show all books in library (both free and paid acquisitions)
+      return books;
     } else {
-      // Downloads - placeholder
-      return books; // TODO: Implement download tracking
+      // Downloads - show downloaded books
+      return downloadedBooks;
     }
   };
 
@@ -344,16 +763,19 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
       ) : (
         <FlatList
           data={displayData as any}
-          renderItem={activeTab === 'Saved' ? renderSavedBookItem as any : renderBookItem as any}
+          renderItem={activeTab === 'Saved' ? renderSavedBookItem as any : activeTab === 'Downloads' ? renderDownloadedBookItem as any : renderBookItem as any}
           keyExtractor={(item: any, index) => 
             activeTab === 'Saved' 
               ? `saved-${item.book_id}-${index}` 
+              : activeTab === 'Downloads'
+              ? `downloaded-${item.book_id}-${index}`
               : `lib-${item.library_id}`
           }
           contentContainerStyle={styles.listContainer}
           ListEmptyComponent={renderEmptyState}
           onRefresh={handleRefresh}
           refreshing={refreshing}
+          extraData={books.length + downloadedBooks.length}
         />
       )}
 
@@ -369,6 +791,30 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
           navigation.navigate('CartPage');
         } : undefined}
         duration={showViewCartAction ? 0 : 3000}
+      />
+
+      {/* Confirm Delete Dialog */}
+      <ConfirmDialog
+        visible={confirmDialogVisible}
+        title="Delete Purchased Book"
+        message={`Are you sure you want to delete "${bookToDelete?.title}" from your library?\n\nThis will permanently remove your access to this book.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+        confirmColor="#FF4444"
+      />
+
+      {/* Confirm Delete Download Dialog */}
+      <ConfirmDialog
+        visible={deleteDownloadDialogVisible}
+        title="Delete Downloaded Book"
+        message={`Are you sure you want to delete "${bookToDeleteFromDownloads?.title}" from your device?\n\nThis will remove the offline copy but you can download it again anytime.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        onConfirm={handleConfirmDeleteDownload}
+        onCancel={handleCancelDeleteDownload}
+        confirmColor="#FF4444"
       />
     </SafeAreaView>
   );
@@ -475,17 +921,24 @@ const styles = StyleSheet.create({
   badgeContainer: {
     flexDirection: 'row',
     marginBottom: 8,
+    gap: 6,
   },
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   freeBadge: {
     backgroundColor: '#4CAF50',
   },
   paidBadge: {
     backgroundColor: '#F3BD55',
+  },
+  downloadedBadge: {
+    backgroundColor: '#2196F3',
   },
   badgeText: {
     fontSize: 11,
@@ -496,6 +949,11 @@ const styles = StyleSheet.create({
   savedBookActions: {
     flexDirection: 'row',
     gap: 8,
+  },
+  purchasedBookActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 8,
   },
   readButton: {
     flex: 1,
@@ -510,6 +968,63 @@ const styles = StyleSheet.create({
   },
   readButtonText: {
     color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  downloadButton: {
+    flex: 1,
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: '#F3BD55',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    gap: 6,
+  },
+  downloadButtonText: {
+    color: '#F3BD55',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  downloadingButton: {
+    flex: 1,
+    backgroundColor: '#3A3A3A',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    gap: 6,
+  },
+  downloadingButtonText: {
+    color: '#F3BD55',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  downloadInfo: {
+    fontSize: 12,
+    color: '#B0B0B0',
+    marginBottom: 8,
+  },
+  deleteButton: {
+    flex: 1,
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: '#FF4444',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    gap: 6,
+  },
+  deleteButtonText: {
+    color: '#FF4444',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -533,17 +1048,6 @@ const styles = StyleSheet.create({
     color: '#000000',
     fontSize: 14,
     fontWeight: '600',
-  },
-  removeButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FF6B6B',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
   },
   removeButtonText: {
     color: '#FFFFFF',

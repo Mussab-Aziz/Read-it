@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,14 +7,183 @@ import {
   TouchableOpacity,
   StyleSheet,
   Dimensions,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_URL } from '../../config/api';
+import { getBookCoverUrl, formatPrice, addFreeBookToLibrary } from '../../services/bookService';
+import savedBooksService from '../../services/savedBooksService';
+import Toast from '../../components/Toast';
 
 const { width } = Dimensions.get('window');
 
-export default function BookDetailsScreen() {
-  const [activeTab, setActiveTab] = React.useState('about');
+interface Book {
+  book_id: string;
+  title: string;
+  author_name: string;
+  description?: string;
+  pages?: number;
+  publisher?: string;
+  language?: string;
+  cover_image_url?: string;
+  manuscript_url?: string;
+  pricing_type: 'free' | 'paid';
+  selling_price: number;
+  genres?: string[];
+  author_id: string;
+}
+
+interface RouteParams {
+  book?: Book;
+  bookId?: string;
+}
+
+export default function BookDetailsScreen({ navigation, route }: { navigation: any; route: any }) {
+  const params = route.params as RouteParams;
+  const [activeTab, setActiveTab] = useState('about');
+  const [book, setBook] = useState<Book | null>(params?.book || null);
+  const [loading, setLoading] = useState(!params?.book);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
+  const [toastVisible, setToastVisible] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+
+  useEffect(() => {
+    loadBook();
+    checkIfSaved();
+  }, []);
+
+  const loadBook = async () => {
+    try {
+      // If book is already passed, no need to fetch
+      if (params?.book) {
+        setBook(params.book);
+        setLoading(false);
+        return;
+      }
+
+      // If only bookId is passed, fetch the book details
+      if (params?.bookId) {
+        const token = await AsyncStorage.getItem('token');
+        const response = await fetch(`${API_URL}/api/books/${params.bookId}`, {
+          headers: token ? {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          } : {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        const data = await response.json();
+        if (data.status === 'success') {
+          setBook(data.data.book);
+        } else {
+          Alert.alert('Error', 'Failed to load book details');
+        }
+      }
+    } catch (error) {
+      console.error('Error loading book:', error);
+      Alert.alert('Error', 'Failed to load book details');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const checkIfSaved = async () => {
+    try {
+      const bookId = params?.book?.book_id || params?.bookId;
+      if (bookId) {
+        const saved = await savedBooksService.isBookSaved(bookId);
+        setIsSaved(saved);
+      }
+    } catch (error) {
+      console.error('Error checking if saved:', error);
+    }
+  };
+
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToastMessage(message);
+    setToastType(type);
+    setToastVisible(true);
+  };
+
+  const handleToggleSave = async () => {
+    if (!book) return;
+    
+    try {
+      if (isSaved) {
+        await savedBooksService.unsaveBook(book.book_id);
+        setIsSaved(false);
+        showToast('Book removed from saved', 'success');
+      } else {
+        // Cast to the full Book type needed by saveBook
+        await savedBooksService.saveBook(book as any);
+        setIsSaved(true);
+        showToast('Book saved!', 'success');
+      }
+    } catch (error) {
+      console.error('Error toggling save:', error);
+      showToast('Failed to save book', 'error');
+    }
+  };
+
+  const handleGetBook = async () => {
+    if (!book) return;
+
+    if (book.pricing_type === 'free') {
+      setIsAddingToLibrary(true);
+      try {
+        // Add to library
+        const success = await addFreeBookToLibrary(book.book_id);
+        setIsAddingToLibrary(false);
+        
+        if (success) {
+          showToast('Book added to your library!', 'success');
+          // Navigate to reader after a short delay to let user see the toast
+          setTimeout(() => {
+            navigation.navigate('BookReaderScreen', { book });
+          }, 1500);
+        } else {
+          showToast('This book is already in your library!', 'info');
+        }
+      } catch (error) {
+        setIsAddingToLibrary(false);
+        console.error('Error adding book to library:', error);
+        showToast('Failed to add book to library', 'error');
+      }
+    } else {
+      // For paid books, navigate to cart
+      navigation.navigate('CartPage');
+    }
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={[styles.container, styles.centerContent]}>
+          <ActivityIndicator size="large" color="#F3BD55" />
+          <Text style={styles.loadingText}>Loading book details...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!book) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={[styles.container, styles.centerContent]}>
+          <Text style={styles.errorText}>Book not found</Text>
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+            <Text style={styles.backButtonText}>Go Back</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -22,42 +191,44 @@ export default function BookDetailsScreen() {
         {/* Header with Image */}
         <View style={styles.imageContainer}>
           <Image
-            source={{ uri: 'https://api.builder.io/api/v1/image/assets/TEMP/9c01e4d6cd002f819491e2423ece2dc8f05544e4?width=750' }}
+            source={{ uri: getBookCoverUrl(book.cover_image_url) }}
             style={styles.bookImage}
+            resizeMode="cover"
           />
           
           {/* Navigation Buttons */}
           <View style={styles.headerButtons}>
-            <TouchableOpacity style={styles.iconButton}>
+            <TouchableOpacity 
+              style={styles.iconButton}
+              onPress={() => navigation.goBack()}
+            >
               <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
             </TouchableOpacity>
             
             <View style={styles.centerButtons}>
-              <TouchableOpacity style={styles.iconButton}>
-                <AlertCircle size={24} color="#FDFCF7" strokeWidth={2} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconButton}>
-                <Share2 size={24} color="#FDFCF7" strokeWidth={2} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconButton}>
-                <Heart size={24} color="#FDFCF7" strokeWidth={2} />
+              <TouchableOpacity 
+                style={styles.iconButton}
+                onPress={handleToggleSave}
+              >
+                <Heart 
+                  size={24} 
+                  color="#FDFCF7" 
+                  fill={isSaved ? "#FDFCF7" : "none"}
+                  strokeWidth={2} 
+                />
               </TouchableOpacity>
             </View>
-            
-            <TouchableOpacity style={styles.iconButton}>
-              <MoreVertical size={24} color="#FDFCF7" strokeWidth={2} />
-            </TouchableOpacity>
           </View>
         </View>
 
         {/* Book Info */}
         <View style={styles.bookInfo}>
           <View style={styles.titleSection}>
-            <View>
-              <Text style={styles.bookTitle}>Rich Dad Poor Dad</Text>
-              <Text style={styles.authorName}>Rehan Ahmed</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.bookTitle}>{book.title}</Text>
+              <Text style={styles.authorName}>{book.author_name}</Text>
             </View>
-            <Text style={styles.priceTag}>Free</Text>
+            <Text style={styles.priceTag}>{formatPrice(book.selling_price)}</Text>
           </View>
         </View>
 
@@ -92,62 +263,85 @@ export default function BookDetailsScreen() {
         {/* Tab Content */}
         {activeTab === 'about' && (
           <View style={styles.content}>
-            <View style={styles.infoRow}>
-              <Text style={styles.label}>Pages</Text>
-              <Text style={styles.value}>210</Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.label}>Publisher</Text>
-              <Text style={styles.value}>Rehan</Text>
-            </View>
+            {book.pages && (
+              <View style={styles.infoRow}>
+                <Text style={styles.label}>Pages</Text>
+                <Text style={styles.value}>{book.pages}</Text>
+              </View>
+            )}
+            {book.publisher && (
+              <View style={styles.infoRow}>
+                <Text style={styles.label}>Publisher</Text>
+                <Text style={styles.value}>{book.publisher}</Text>
+              </View>
+            )}
             <View style={styles.infoRow}>
               <Text style={styles.label}>Author</Text>
-              <Text style={styles.value}>Rehan Ahmed</Text>
+              <Text style={styles.value}>{book.author_name}</Text>
             </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.label}>Language</Text>
-              <Text style={styles.value}>English</Text>
-            </View>
+            {book.language && (
+              <View style={styles.infoRow}>
+                <Text style={styles.label}>Language</Text>
+                <Text style={styles.value}>{book.language}</Text>
+              </View>
+            )}
 
             {/* Genre Tags */}
-            <View style={styles.genreSection}>
-              <Text style={styles.label}>Genre</Text>
-              <View style={styles.genreTags}>
-                <View style={styles.genreTag}>
-                  <Text style={styles.genreText}>Business & Money</Text>
-                </View>
-                <View style={styles.genreTag}>
-                  <Text style={styles.genreText}>Finance</Text>
+            {book.genres && book.genres.length > 0 && (
+              <View style={styles.genreSection}>
+                <Text style={styles.label}>Genre</Text>
+                <View style={styles.genreTags}>
+                  {book.genres.map((genre, index) => (
+                    <View key={index} style={styles.genreTag}>
+                      <Text style={styles.genreText}>{genre}</Text>
+                    </View>
+                  ))}
                 </View>
               </View>
-            </View>
+            )}
 
             {/* Description */}
-            <View style={styles.descriptionSection}>
-              <Text style={styles.label}>Description</Text>
-              <Text style={styles.descriptionText}>
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Adipiscing
-                malesuada sed imperdiet pharetra, quis et a. Purus sed purus sed proin
-                ornare integer proin lectus. Ut in purus mi, cursus integer et massa.
-                Posuere turpis nulla odio eget auctor nulla lorem.
-              </Text>
-            </View>
+            {book.description && (
+              <View style={styles.descriptionSection}>
+                <Text style={styles.label}>Description</Text>
+                <Text style={styles.descriptionText}>
+                  {book.description}
+                </Text>
+              </View>
+            )}
           </View>
         )}
 
         {activeTab === 'owner' && (
           <View style={styles.content}>
-            <Text style={styles.placeholderText}>Owner Information</Text>
+            <Text style={styles.placeholderText}>Owner information coming soon...</Text>
           </View>
         )}
 
         {/* CTA Button */}
-        <TouchableOpacity style={styles.ctaButton}>
-          <Text style={styles.ctaButtonText}>Get this Book</Text>
+        <TouchableOpacity 
+          style={[styles.ctaButton, isAddingToLibrary && styles.ctaButtonDisabled]}
+          onPress={handleGetBook}
+          disabled={isAddingToLibrary}
+        >
+          {isAddingToLibrary ? (
+            <ActivityIndicator color="#272828" />
+          ) : (
+            <Text style={styles.ctaButtonText}>
+              {book.pricing_type === 'free' ? 'Get this Book' : 'Buy Now'}
+            </Text>
+          )}
         </TouchableOpacity>
 
         <View style={{ height: 20 }} />
       </ScrollView>
+      
+      <Toast
+        visible={toastVisible}
+        message={toastMessage}
+        type={toastType}
+        onDismiss={() => setToastVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -313,6 +507,34 @@ const styles = StyleSheet.create({
   ctaButtonText: {
     fontSize: 18,
     fontWeight: '700',
+    color: '#272828',
+  },
+  ctaButtonDisabled: {
+    opacity: 0.6,
+  },
+  centerContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#FDFCF7',
+  },
+  errorText: {
+    fontSize: 18,
+    color: '#FDFCF7',
+    marginBottom: 20,
+  },
+  backButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    backgroundColor: '#F3BD55',
+    borderRadius: 8,
+  },
+  backButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
     color: '#272828',
   },
 });

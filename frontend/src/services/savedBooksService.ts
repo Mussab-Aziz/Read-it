@@ -136,10 +136,13 @@ class SavedBooksService {
    */
   async unsaveBook(bookId: string): Promise<void> {
     try {
+      console.log('🗑️ unsaveBook called for:', bookId);
       const token = await this.getAuthToken();
+      console.log('🗑️ Token exists:', !!token);
       
       if (token) {
         // Remove from API
+        console.log('🗑️ Calling API DELETE:', `${API_BASE_URL}/saved-books/${bookId}`);
         const response = await fetch(`${API_BASE_URL}/saved-books/${bookId}`, {
           method: 'DELETE',
           headers: {
@@ -148,18 +151,30 @@ class SavedBooksService {
           },
         });
 
+        console.log('🗑️ API DELETE response status:', response.status);
         if (!response.ok) {
-          console.warn('Failed to remove book from server, removing locally only');
+          const errorText = await response.text();
+          console.warn('🗑️ Failed to remove book from server:', response.status, errorText);
+          console.warn('Removing locally only');
+        } else {
+          console.log('🗑️ Book removed from API successfully');
         }
       }
 
-      // Update local cache
-      const savedBooks = await this.getSavedBooks();
-      const filteredBooks = savedBooks.filter(book => book.book_id !== bookId);
-      await AsyncStorage.setItem(SAVED_BOOKS_KEY, JSON.stringify(filteredBooks));
-      console.log('✅ Book unsaved:', bookId);
+      // Update local cache - always do this regardless of API success
+      const currentCache = await AsyncStorage.getItem(SAVED_BOOKS_KEY);
+      console.log('🗑️ Current cache:', currentCache ? 'exists' : 'empty');
+      
+      if (currentCache) {
+        const savedBooks = JSON.parse(currentCache);
+        console.log('🗑️ Books in cache before filter:', savedBooks.length);
+        const filteredBooks = savedBooks.filter((book: SavedBook) => book.book_id !== bookId);
+        console.log('🗑️ Books in cache after filter:', filteredBooks.length);
+        await AsyncStorage.setItem(SAVED_BOOKS_KEY, JSON.stringify(filteredBooks));
+        console.log('✅ Book removed from cache:', bookId);
+      }
     } catch (error) {
-      console.error('Error unsaving book:', error);
+      console.error('❌ Error unsaving book:', error);
       throw error;
     }
   }

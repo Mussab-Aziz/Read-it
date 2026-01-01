@@ -1,5 +1,6 @@
 import axios from 'axios';
-import { API_URL } from '../config/api';
+import { API_URL, API_ENDPOINTS } from '../config/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface Book {
   book_id: string;
@@ -80,4 +81,36 @@ export const getBookCoverUrl = (coverImageUrl?: string): string => {
 export const formatPrice = (price: number | string): string => {
   const numPrice = typeof price === 'string' ? parseFloat(price) : price;
   return numPrice === 0 ? 'FREE' : `$${numPrice.toFixed(2)}`;
+};
+
+export const addFreeBookToLibrary = async (bookId: string): Promise<boolean> => {
+  try {
+    const token = await AsyncStorage.getItem('token');
+    if (!token) {
+      console.log('⚠️ No token found, user not logged in');
+      return false;
+    }
+
+    const response = await axios.post(
+      API_ENDPOINTS.LIBRARY.ADD_FREE_BOOK,
+      { book_id: bookId },
+      {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    console.log('✅ Free book added to library:', response.data);
+    return true;
+  } catch (error: any) {
+    // If the error is "Book already in library", that's fine
+    if (error.response?.data?.message?.includes('already')) {
+      console.log('📚 Book already in library');
+      return true;
+    }
+    console.error('❌ Error adding free book to library:', error.response?.data || error.message);
+    return false;
+  }
 };

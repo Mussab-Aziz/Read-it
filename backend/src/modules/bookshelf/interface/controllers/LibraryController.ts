@@ -80,12 +80,52 @@ export class LibraryController {
         });
       }
 
+      // Check if book already exists in library
+      const hasBook = await this.libraryRepository.hasBook(userId, book_id);
+      
+      if (hasBook) {
+        return res.status(200).json({
+          status: 'success',
+          message: 'Book already in library',
+        });
+      }
+
       const libraryBook = await this.libraryRepository.addToLibrary(userId, book_id, 'free');
 
       res.status(201).json({
         status: 'success',
         message: 'Book added to library',
         data: libraryBook,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteFromLibrary = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.userId;
+      const { bookId } = req.params;
+
+      if (!userId) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'Unauthorized',
+        });
+      }
+
+      if (!bookId) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Book ID is required',
+        });
+      }
+
+      await this.libraryRepository.deleteFromLibrary(userId, bookId);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Book deleted from library',
       });
     } catch (error) {
       next(error);
