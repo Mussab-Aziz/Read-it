@@ -135,6 +135,10 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
       console.log('📚 loadDownloadedBooks called');
       const downloaded = await downloadService.getDownloadedBooks();
       console.log('📚 Loaded downloaded books:', downloaded.length);
+      
+      // Debug: List actual files in download directory
+      await downloadService.listDownloadedFiles();
+      
       setDownloadedBooks(downloaded);
     } catch (error) {
       console.error('Error loading downloaded books:', error);
@@ -352,6 +356,10 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
         setToastMessage(`"${book.title}" downloaded successfully`);
         setToastType('success');
         setToastVisible(true);
+        
+        // Debug: List files after download
+        console.log('📂 Files after successful download:');
+        await downloadService.listDownloadedFiles();
       } else {
         throw new Error('Failed to get manuscript URL');
       }
@@ -663,10 +671,16 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
           <TouchableOpacity 
             style={styles.readButton}
             onPress={() => {
-              // TODO: Open book from local file
-              setToastMessage('Opening downloaded book...');
-              setToastType('success');
-              setToastVisible(true);
+              navigation.navigate('BookReaderScreen', { 
+                book: {
+                  book_id: item.book_id,
+                  title: item.title,
+                  author_name: item.author_name,
+                  manuscript_url: item.local_file_path,
+                  cover_image_url: item.cover_image_url,
+                  pricing_type: 'free'
+                }
+              });
             }}
             activeOpacity={0.7}
           >

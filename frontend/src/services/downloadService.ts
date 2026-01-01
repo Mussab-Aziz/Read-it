@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import ReactNativeBlobUtil from 'react-native-blob-util';
+import { Platform, PermissionsAndroid } from 'react-native';
 
 const DOWNLOADS_KEY = '@downloaded_books';
 
@@ -14,6 +16,43 @@ export interface DownloadedBook {
 }
 
 class DownloadService {
+  private getDownloadDirectory(): string {
+    // Use internal app storage - no permissions needed
+    if (Platform.OS === 'android') {
+      // Use internal app directory which doesn't require permission
+      return `${ReactNativeBlobUtil.fs.dirs.CacheDir}/ReaditBooks`;
+    } else {
+      return `${ReactNativeBlobUtil.fs.dirs.DocumentDir}/ReaditBooks`;
+    }
+  }
+
+  private sanitizeFilename(filename: string): string {
+    // Remove invalid characters from filename
+    return filename.replace(/[^a-z0-9_\-\.]/gi, '_');
+  }
+
+  async requestStoragePermission(): Promise<boolean> {
+    if (Platform.OS === 'android') {
+      try {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
+          {
+            title: 'Storage Permission',
+            message: 'Read-it needs access to your storage to download books',
+            buttonNeutral: 'Ask Me Later',
+            buttonNegative: 'Cancel',
+            buttonPositive: 'OK',
+          },
+        );
+        return granted === PermissionsAndroid.RESULTS.GRANTED;
+      } catch (err) {
+        console.warn('Permission error:', err);
+        return false;
+      }
+    }
+    return true; // iOS doesn't need explicit permission for app documents
+  }
+
   async getDownloadedBooks(): Promise<DownloadedBook[]> {
     try {
       const data = await AsyncStorage.getItem(DOWNLOADS_KEY);
@@ -44,23 +83,85 @@ class DownloadService {
     onProgress?: (progress: number) => void
   ): Promise<DownloadedBook> {
     try {
-      // Simulate download progress
-      for (let i = 0; i <= 100; i += 20) {
-        await new Promise<void>(resolve => setTimeout(resolve, 200));
-        if (onProgress) {
-          onProgress(i);
-        }
+      console.log('📥 Starting real download for:', title);
+      // No permission needed for app's internal cache directory
+      
+      // Ensure download directory exists
+      const downloadDir = this.getDownloadDirectory();
+      const dirExists = await ReactNativeBlobUtil.fs.exists(downloadDir);
+      if (!dirExists) {
+        await ReactNativeBlobUtil.fs.mkdir(downloadDir);
+        console.log('📁 Created download directory:', downloadDir);
       }
 
-      // Create download record (simplified - tracking as downloaded)
+      // Create filename
+      const sanitizedTitle = this.sanitizeFilename(title);
+      const filename = `${sanitizedTitle}_${bookId}.epub`;
+      const filePath = `${downloadDir}/${filename}`;
+
+      // Check if file already exists
+      const fileExists = await ReactNativeBlobUtil.fs.exists(filePath);
+      if (fileExists) {
+        console.log('📄 File already exists, using cached version');
+        const fileStats = await ReactNativeBlobUtil.fs.stat(filePath);
+        
+        const downloadedBook: DownloadedBook = {
+          book_id: bookId,
+          title,
+          author_name: authorName,
+          cover_image_url: coverImageUrl,
+          local_file_path: filePath,
+          downloaded_at: new Date().toISOString(),
+          file_size: Number(fileStats.size),
+          selling_price: sellingPrice,
+        };
+
+        // Save to storage
+        const downloads = await this.getDownloadedBooks();
+        const filteredDownloads = downloads.filter(book => book.book_id !== bookId);
+        filteredDownloads.push(downloadedBook);
+        await AsyncStorage.setItem(DOWNLOADS_KEY, JSON.stringify(filteredDownloads));
+
+        if (onProgress) onProgress(100);
+        return downloadedBook;
+      }
+
+      // Construct full URL
+      const fullUrl = manuscriptUrl.startsWith('http') 
+        ? manuscriptUrl 
+        : `http://10.0.2.2:3000${manuscriptUrl}`;
+
+      console.log('🌐 Downloading from:', fullUrl);
+
+      // Download the file with progress tracking
+      const response = await ReactNativeBlobUtil.config({
+        path: filePath,
+        fileCache: true,
+      })
+      .fetch('GET', fullUrl)
+      .progress((received, total) => {
+        const progress = Math.floor((Number(received) / Number(total)) * 100);
+        console.log('📊 Download progress:', progress, '%');
+        if (onProgress) {
+          onProgress(progress);
+        }
+      });
+
+      console.log('✅ Download completed');
+
+      // Get file stats
+      const fileStats = await ReactNativeBlobUtil.fs.stat(filePath);
+      console.log('📊 File size:', fileStats.size, 'bytes');
+
+      // Create download record
       const downloadedBook: DownloadedBook = {
         book_id: bookId,
         title,
         author_name: authorName,
         cover_image_url: coverImageUrl,
-        local_file_path: manuscriptUrl, // Store the URL for now
+        local_file_path: filePath,
         downloaded_at: new Date().toISOString(),
-        file_size: 1024 * 1024 * 2, // Simulate 2MB file
+        file_size: Number(fileStats.size),
         selling_price: sellingPrice,
       };
 
@@ -73,7 +174,7 @@ class DownloadService {
 
       return downloadedBook;
     } catch (error) {
-      console.error('Error downloading book:', error);
+      console.error('❌ Error downloading book:', error);
       throw error;
     }
   }
@@ -81,6 +182,18 @@ class DownloadService {
   async deleteDownload(bookId: string): Promise<void> {
     try {
       const downloads = await this.getDownloadedBooks();
+      const bookToDelete = downloads.find(book => book.book_id === bookId);
+      
+      if (bookToDelete) {
+        // Delete the actual file from filesystem
+        const fileExists = await ReactNativeBlobUtil.fs.exists(bookToDelete.local_file_path);
+        if (fileExists) {
+          await ReactNativeBlobUtil.fs.unlink(bookToDelete.local_file_path);
+          console.log('🗑️ Deleted file:', bookToDelete.local_file_path);
+        }
+      }
+
+      // Remove from storage
       const updatedDownloads = downloads.filter(book => book.book_id !== bookId);
       await AsyncStorage.setItem(DOWNLOADS_KEY, JSON.stringify(updatedDownloads));
     } catch (error) {
@@ -115,6 +228,30 @@ class DownloadService {
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  }
+
+  async listDownloadedFiles(): Promise<void> {
+    try {
+      const downloadDir = this.getDownloadDirectory();
+      const dirExists = await ReactNativeBlobUtil.fs.exists(downloadDir);
+      
+      if (!dirExists) {
+        console.log('📁 Download directory does not exist yet');
+        return;
+      }
+
+      const files = await ReactNativeBlobUtil.fs.ls(downloadDir);
+      console.log('📂 Downloaded files in', downloadDir, ':');
+      console.log('📂 Total files:', files.length);
+      
+      for (const file of files) {
+        const filePath = `${downloadDir}/${file}`;
+        const stats = await ReactNativeBlobUtil.fs.stat(filePath);
+        console.log(`  - ${file} (${this.formatFileSize(Number(stats.size))})`);
+      }
+    } catch (error) {
+      console.error('Error listing files:', error);
+    }
   }
 }
 
