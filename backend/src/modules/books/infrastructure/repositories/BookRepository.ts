@@ -18,16 +18,16 @@ export class BookRepository implements IBookRepository {
     const query = `
       INSERT INTO books (
         author_id, title, author_name, description, pages, 
-        publisher, language, pricing_type, selling_price, platform_fee
+        publisher, language, pricing_type, selling_price, platform_fee, is_reader_upload
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       RETURNING *
     `;
 
     const values = [
       bookData.author_id,
       bookData.title,
-      bookData.author_name,
+      bookData.author_name || 'Unknown Author',
       bookData.description || null,
       bookData.pages || null,
       bookData.publisher || null,
@@ -35,6 +35,7 @@ export class BookRepository implements IBookRepository {
       bookData.pricing_type,
       bookData.selling_price || 0,
       platformFee,
+      bookData.is_reader_upload || false,
     ];
 
     const result = await this.db.query(query, values);
@@ -62,6 +63,12 @@ export class BookRepository implements IBookRepository {
   async findByAuthorId(authorId: string): Promise<Book[]> {
     const query = 'SELECT * FROM books WHERE author_id = $1 ORDER BY created_at DESC';
     const result = await this.db.query(query, [authorId]);
+    return result.rows;
+  }
+
+  async findReaderUploads(userId: string): Promise<Book[]> {
+    const query = 'SELECT * FROM books WHERE author_id = $1 AND is_reader_upload = true ORDER BY created_at DESC';
+    const result = await this.db.query(query, [userId]);
     return result.rows;
   }
 
@@ -188,5 +195,13 @@ export class BookRepository implements IBookRepository {
     `;
     const result = await this.db.query(query);
     return result.rows[0] || null;
+  }
+
+  async deleteBook(bookId: string): Promise<void> {
+    const query = `
+      DELETE FROM books
+      WHERE book_id = $1
+    `;
+    await this.db.query(query, [bookId]);
   }
 }

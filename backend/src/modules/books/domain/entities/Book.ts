@@ -12,6 +12,7 @@ export interface Book {
   pricing_type: 'free' | 'paid';
   selling_price: number;
   platform_fee: number;
+  is_reader_upload: boolean;
   created_at: Date;
   updated_at: Date;
   is_published: boolean;
@@ -20,13 +21,14 @@ export interface Book {
 export interface CreateBookDTO {
   author_id: string;
   title: string;
-  author_name: string;
+  author_name?: string;
   description?: string;
   pages?: number;
   publisher?: string;
   language?: string;
   pricing_type: 'free' | 'paid';
   selling_price?: number;
-  categories: string[];
-  tags: string[];
+  is_reader_upload?: boolean;
+  categories?: string[];
+  tags?: string[];
 }

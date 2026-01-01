@@ -6,6 +6,19 @@ export class CreateBookUseCase {
   constructor(private bookRepository: IBookRepository) {}
 
   async execute(bookData: CreateBookDTO): Promise<Book> {
+    // Auto-populate author_name if not provided (for reader uploads)
+    if (!bookData.author_name || bookData.author_name.trim().length === 0) {
+      bookData.author_name = 'Unknown Author';
+    }
+
+    // Auto-populate empty arrays for categories and tags if not provided
+    if (!bookData.categories) {
+      bookData.categories = [];
+    }
+    if (!bookData.tags) {
+      bookData.tags = [];
+    }
+
     // Validate required fields
     this.validateInput(bookData);
 
@@ -18,10 +31,6 @@ export class CreateBookUseCase {
   private validateInput(bookData: CreateBookDTO): void {
     if (!bookData.title || bookData.title.trim().length === 0) {
       throw new ValidationError('Book title is required');
-    }
-
-    if (!bookData.author_name || bookData.author_name.trim().length === 0) {
-      throw new ValidationError('Author name is required');
     }
 
     if (!bookData.pricing_type || !['free', 'paid'].includes(bookData.pricing_type)) {

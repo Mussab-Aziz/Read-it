@@ -14,7 +14,7 @@ import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT: number = process.env.PORT ? parseInt(process.env.PORT) : 3000;
 
 // Middleware
 app.use(cors({

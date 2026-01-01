@@ -13,8 +13,10 @@ router.get('/book-of-the-day', bookController.getBookOfTheDay);
 // Protected routes - require authentication
 router.post('/create', authenticateToken, bookController.createBook);
 router.get('/my-books', authenticateToken, bookController.getAuthorBooks);
+router.get('/my-reader-uploads', authenticateToken, bookController.getReaderUploads);
 router.get('/:bookId', authenticateToken, bookController.getBookById);
 router.put('/:bookId', authenticateToken, bookController.updateBook);
+router.delete('/:bookId', authenticateToken, bookController.deleteBook);
 router.post('/:bookId/upload-cover', authenticateToken, uploadCover, bookController.uploadCover);
 router.post('/:bookId/upload-manuscript', authenticateToken, uploadManuscript, bookController.uploadManuscript);
 

@@ -29,6 +29,8 @@ export class BookController {
       const bookData = {
         author_id: userId,
         ...req.body,
+        // Set default pricing_type as 'free' for reader uploads if not provided
+        pricing_type: req.body.pricing_type || (req.body.is_reader_upload ? 'free' : 'paid'),
       };
 
       const book = await this.createBookUseCase.execute(bookData);
@@ -121,6 +123,28 @@ export class BookController {
     }
   };
 
+  getReaderUploads = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.userId;
+      
+      if (!userId) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'User not authenticated',
+        });
+      }
+
+      const books = await this.bookRepository.findReaderUploads(userId);
+
+      res.status(200).json({
+        status: 'success',
+        data: { books },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   getBookById = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
       const { bookId } = req.params;
@@ -182,6 +206,45 @@ export class BookController {
       res.status(200).json({
         status: 'success',
         data: { book },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteBook = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { bookId } = req.params;
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'User not authenticated',
+        });
+      }
+
+      // Check if book exists and belongs to the user
+      const book = await this.bookRepository.findById(bookId);
+      if (!book) {
+        return res.status(404).json({
+          status: 'error',
+          message: 'Book not found',
+        });
+      }
+
+      if (book.author_id !== userId) {
+        return res.status(403).json({
+          status: 'error',
+          message: 'You do not have permission to delete this book',
+        });
+      }
+
+      await this.bookRepository.deleteBook(bookId);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Book deleted successfully',
       });
     } catch (error) {
       next(error);

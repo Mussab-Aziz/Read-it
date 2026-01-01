@@ -24,6 +24,8 @@ export const API_ENDPOINTS = {
   BOOKS: {
     CREATE: `${API_BASE_URL}/books/create`,
     MY_BOOKS: `${API_BASE_URL}/books/my-books`,
+    MY_READER_UPLOADS: `${API_BASE_URL}/books/my-reader-uploads`,
+    CREATE_READER_UPLOAD: `${API_BASE_URL}/books/create`,
     GET_BY_ID: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
     UPDATE: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
     UPLOAD_COVER: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-cover`,

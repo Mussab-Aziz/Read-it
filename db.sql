@@ -49,6 +49,7 @@ CREATE TABLE books (
     pricing_type VARCHAR(10) NOT NULL CHECK (pricing_type IN ('free', 'paid')),
     selling_price DECIMAL(10, 2) DEFAULT 0.00,
     platform_fee DECIMAL(10, 2) DEFAULT 0.00,
+    is_reader_upload BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW(),
     is_published BOOLEAN DEFAULT FALSE

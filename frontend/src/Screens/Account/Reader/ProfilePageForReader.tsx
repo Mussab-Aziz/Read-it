@@ -240,7 +240,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
         {/* Menu Items */}
         <View style={styles.menuContainer}>
           <MenuItem icon={Heart} label="My Books" onPress={() => navigation.navigate('ReaderLibrary')} />
-          <MenuItem icon={Upload} label="My Uploads" hasDivider />
+          <MenuItem icon={Upload} label="My Uploads" onPress={() => navigation.navigate('MyUploadsReader')} hasDivider />
           
           <MenuItem icon={Bell} label="Notification" onPress={() => navigation.navigate('NotificationPage')} />
           <MenuItem icon={Book} label="Genre Preferences" onPress={() => navigation.navigate('GenrePreferencesEdit')} />
