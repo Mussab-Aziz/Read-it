@@ -18,9 +18,9 @@ export class BookRepository implements IBookRepository {
     const query = `
       INSERT INTO books (
         author_id, title, author_name, description, pages, 
-        publisher, language, pricing_type, selling_price, platform_fee, is_reader_upload
+        publisher, language, pricing_type, selling_price, platform_fee, is_reader_upload, is_published
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
       RETURNING *
     `;
 
@@ -36,6 +36,7 @@ export class BookRepository implements IBookRepository {
       bookData.selling_price || 0,
       platformFee,
       bookData.is_reader_upload || false,
+      true, // Set is_published to true by default
     ];
 
     const result = await this.db.query(query, values);

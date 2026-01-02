@@ -497,17 +497,33 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
           )}
         </View>
         <View style={styles.purchasedBookActions}>
-          <TouchableOpacity 
-            style={styles.readButton}
-            onPress={() => {
-              console.log('📖 Read button pressed for:', item.book_id);
-              handleReadBook(item.book_id);
-            }}
-            activeOpacity={0.7}
-          >
-            <BookOpen size={16} color="#FFFFFF" />
-            <Text style={styles.readButtonText}>Read Now</Text>
-          </TouchableOpacity>
+          <View style={styles.topButtonRow}>
+            <TouchableOpacity 
+              style={styles.readButton}
+              onPress={() => {
+                console.log('📖 Read button pressed for:', item.book_id);
+                handleReadBook(item.book_id);
+              }}
+              activeOpacity={0.7}
+            >
+              <BookOpen size={16} color="#FFFFFF" />
+              <Text style={styles.readButtonText}>Read Now</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.deleteButton}
+              onPress={() => {
+                console.log('🗑️ Delete button pressed for:', item.book_id, item.title);
+                console.log('🗑️ About to call handleDeleteFromLibrary');
+                handleDeleteFromLibrary(item.book_id, item.title);
+                console.log('🗑️ handleDeleteFromLibrary called');
+              }}
+              activeOpacity={0.7}
+            >
+              <X size={16} color="#FF4444" />
+              <Text style={styles.deleteButtonText}>Delete</Text>
+            </TouchableOpacity>
+          </View>
           
           {!isDownloaded && !isDownloading && (
             <TouchableOpacity 
@@ -526,20 +542,6 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
               <Text style={styles.downloadingButtonText}>{Math.round(progress)}%</Text>
             </View>
           )}
-          
-          <TouchableOpacity 
-            style={styles.deleteButton}
-            onPress={() => {
-              console.log('🗑️ Delete button pressed for:', item.book_id, item.title);
-              console.log('🗑️ About to call handleDeleteFromLibrary');
-              handleDeleteFromLibrary(item.book_id, item.title);
-              console.log('🗑️ handleDeleteFromLibrary called');
-            }}
-            activeOpacity={0.7}
-          >
-            <X size={16} color="#FF4444" />
-            <Text style={styles.deleteButtonText}>Delete</Text>
-          </TouchableOpacity>
         </View>
       </View>
     </View>
@@ -967,9 +969,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   purchasedBookActions: {
-    flexDirection: 'row',
-    gap: 8,
+    flexDirection: 'column',
+    gap: 6,
     marginTop: 8,
+  },
+  topButtonRow: {
+    flexDirection: 'row',
+    gap: 6,
   },
   readButton: {
     flex: 1,
@@ -978,17 +984,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#F3BD55',
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: 8,
-    gap: 6,
+    gap: 4,
   },
   readButtonText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
   },
   downloadButton: {
-    flex: 1,
+    width: '100%',
     backgroundColor: 'transparent',
     borderWidth: 1.5,
     borderColor: '#F3BD55',
@@ -996,29 +1002,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: 8,
-    gap: 6,
+    gap: 4,
   },
   downloadButtonText: {
     color: '#F3BD55',
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
   },
   downloadingButton: {
-    flex: 1,
+    width: '100%',
     backgroundColor: '#3A3A3A',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: 8,
-    gap: 6,
+    gap: 4,
   },
   downloadingButtonText: {
     color: '#F3BD55',
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
   },
   downloadInfo: {
@@ -1035,13 +1041,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: 8,
-    gap: 6,
+    gap: 4,
   },
   deleteButtonText: {
     color: '#FF4444',
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
   },
   readButtonTextBlack: {
