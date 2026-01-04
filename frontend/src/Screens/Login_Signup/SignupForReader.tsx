@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import authService from '../../services/authService';
+import TermsBottomSheet from '../../components/TermsBottomSheet';
 
 const colors = {
   bg: '#3A3A3A',
@@ -43,6 +44,7 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
 
   // Error states
   const [nameError, setNameError] = useState('');
@@ -108,7 +110,7 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
 
   const handleSignUp = async () => {
     if (!agreeToTerms) {
-      Alert.alert('Required', 'Please agree to Terms and Privacy Policy');
+      Alert.alert('Required', 'Please agree to Terms & Conditions');
       return;
     }
 
@@ -286,27 +288,33 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
           </View>
 
           {/* Terms Checkbox */}
-          <TouchableOpacity
-            style={styles.checkboxContainer}
-            onPress={() => setAgreeToTerms(!agreeToTerms)}
-            activeOpacity={0.7}
-          >
-            <View
-              style={[
-                styles.checkbox,
-                agreeToTerms && styles.checkboxChecked,
-              ]}
+          <View style={styles.checkboxContainer}>
+            <TouchableOpacity
+              onPress={() => setAgreeToTerms(!agreeToTerms)}
+              activeOpacity={0.7}
+              style={styles.checkboxWrapper}
             >
-              {agreeToTerms && (
-                <Ionicons name="checkmark" size={12} color={colors.black} />
-              )}
-            </View>
+              <View
+                style={[
+                  styles.checkbox,
+                  agreeToTerms && styles.checkboxChecked,
+                ]}
+              >
+                {agreeToTerms && (
+                  <Ionicons name="checkmark" size={12} color={colors.black} />
+                )}
+              </View>
+            </TouchableOpacity>
             <Text style={styles.checkboxText}>
               I agree to{' '}
-              <Text style={styles.linkText}>Terms</Text> and{' '}
-              <Text style={styles.linkText}>Privacy Policy.</Text>
+              <Text
+                style={styles.linkText}
+                onPress={() => setShowTermsModal(true)}
+              >
+                Terms & Conditions
+              </Text>
             </Text>
-          </TouchableOpacity>
+          </View>
 
           {/* Sign Up Button */}
           <TouchableOpacity
@@ -342,6 +350,13 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Terms Bottom Sheet */}
+      <TermsBottomSheet
+        visible={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        userRole="reader"
+      />
     </SafeAreaView>
   );
 }
@@ -419,9 +434,12 @@ const styles = StyleSheet.create({
   },
   checkboxContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 24,
-    gap: 12,
+  },
+  checkboxWrapper: {
+    marginRight: 12,
+    paddingTop: 2,
   },
   checkbox: {
     width: 18,
