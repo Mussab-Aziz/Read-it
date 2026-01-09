@@ -22,10 +22,16 @@ async function generateAndroidIcons() {
     return;
   }
 
-  // Check ImageMagick (simplified for brevity)
+  // Check ImageMagick (use 'magick convert' to avoid Windows conflict)
   let magickCommand = 'magick';
-  try { await execPromise('magick -version'); } 
-  catch { magickCommand = 'convert'; }
+  try { 
+    await execPromise('magick -version');
+    magickCommand = 'magick convert';
+  } catch { 
+    console.error('❌ ImageMagick not found! Install with: winget install ImageMagick.ImageMagick');
+    console.log('⚠️  Then restart your terminal and try again.');
+    return;
+  }
 
   console.log('🔄 Generating Android icons...');
 

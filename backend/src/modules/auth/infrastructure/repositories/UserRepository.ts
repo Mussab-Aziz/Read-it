@@ -220,4 +220,54 @@ export class UserRepository implements IUserRepository {
     `;
     await this.db.query(query, [role, penName, userId]);
   }
+
+  async createSocialUser(userData: {
+    name: string;
+    email: string;
+    phone?: string;
+    pen_name?: string;
+    role: 'reader' | 'author';
+    auth_provider: 'google' | 'facebook';
+    provider_user_id: string;
+    profile_image_url_provider?: string;
+  }): Promise<User> {
+    const query = `
+      INSERT INTO users (
+        name, 
+        email, 
+        phone, 
+        pen_name, 
+        role, 
+        auth_provider, 
+        provider_user_id, 
+        profile_image_url_provider,
+        password_hash
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL)
+      RETURNING *
+    `;
+
+    const values = [
+      userData.name,
+      userData.email,
+      userData.phone || null,
+      userData.pen_name || null,
+      userData.role,
+      userData.auth_provider,
+      userData.provider_user_id,
+      userData.profile_image_url_provider || null,
+    ];
+
+    const result = await this.db.query<User>(query, values);
+    return result.rows[0];
+  }
+
+  async findByProviderUserId(provider: string, providerUserId: string): Promise<User | null> {
+    const query = `
+      SELECT * FROM users 
+      WHERE auth_provider = $1 AND provider_user_id = $2
+    `;
+    const result = await this.db.query<User>(query, [provider, providerUserId]);
+    return result.rows[0] || null;
+  }
 }

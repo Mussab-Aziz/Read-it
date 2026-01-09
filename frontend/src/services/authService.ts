@@ -37,6 +37,33 @@ export interface AuthResponse {
   };
 }
 
+export interface SocialAuthData {
+  provider: 'google' | 'facebook';
+  idToken: string;
+  role: 'reader' | 'author';
+  penName?: string;
+}
+
+export interface IncompleteProfileResponse {
+  status: 'INCOMPLETE_PROFILE';
+  data: {
+    tempUserId: string;
+    missingFields: string[];
+    userData: {
+      name?: string;
+      email?: string;
+      profileImage?: string;
+    };
+  };
+}
+
+export interface CompleteProfileData {
+  tempUserId: string;
+  phone?: string;
+  name?: string;
+  penName?: string;
+}
+
 export interface Genre {
   genre_id: number;
   name: string;
@@ -329,6 +356,70 @@ class AuthService {
   async isAuthenticated(): Promise<boolean> {
     const token = await this.getToken();
     return token !== null;
+  }
+
+  // Social Authentication (Google/Facebook)
+  async socialAuth(authData: SocialAuthData): Promise<AuthResponse | IncompleteProfileResponse> {
+    try {
+      const response = await fetch(`${API_ENDPOINTS.AUTH.BASE}/social/auth`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(authData),
+      });
+
+      const data = await this.parseJson(response);
+
+      // Check if profile is incomplete
+      if (data.status === 'INCOMPLETE_PROFILE') {
+        return data as IncompleteProfileResponse;
+      }
+
+      // Complete profile - store token and user
+      if (data.status === 'SUCCESS' && data.data) {
+        await this.storeToken(data.data.token);
+        await this.storeUser(data.data.user);
+        return {
+          status: 'success',
+          data: data.data,
+        };
+      }
+
+      throw new Error('Unexpected response from server');
+    } catch (error) {
+      console.error('Social auth error:', error);
+      throw error;
+    }
+  }
+
+  // Complete Profile after social auth
+  async completeProfile(profileData: CompleteProfileData): Promise<AuthResponse> {
+    try {
+      const response = await fetch(`${API_ENDPOINTS.AUTH.BASE}/social/complete-profile`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(profileData),
+      });
+
+      const data = await this.parseJson(response);
+
+      if (data.status === 'SUCCESS' && data.data) {
+        await this.storeToken(data.data.token);
+        await this.storeUser(data.data.user);
+        return {
+          status: 'success',
+          data: data.data,
+        };
+      }
+
+      throw new Error('Failed to complete profile');
+    } catch (error) {
+      console.error('Complete profile error:', error);
+      throw error;
+    }
   }
 }
 

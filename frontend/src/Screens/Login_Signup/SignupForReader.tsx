@@ -14,8 +14,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import authService from '../../services/authService';
+import authService, { IncompleteProfileResponse } from '../../services/authService';
 import TermsBottomSheet from '../../components/TermsBottomSheet';
+import socialAuthHelper from '../../utils/socialAuthHelper';
 
 const colors = {
   bg: '#3A3A3A',
@@ -30,6 +31,16 @@ import { NavigationProp } from '@react-navigation/native';
 
 type RootStackParamList = {
   GenrePreferences: undefined;
+  CompleteProfile: {
+    tempUserId: string;
+    missingFields: string[];
+    userData: {
+      name?: string;
+      email?: string;
+      profileImage?: string;
+    };
+    role: 'reader' | 'author';
+  };
 };
 
 type SignupForReaderProps = {
@@ -153,12 +164,58 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
     }
   };
 
-  const handleSocialSignup = (provider: string) => {
-    Alert.alert(
-      'Social Signup',
-      `${provider} signup feature coming soon!`,
-      [{ text: 'OK' }]
-    );
+  const handleSocialSignup = async (provider: 'google' | 'facebook') => {
+    try {
+      setLoading(true);
+      
+      let authInfo = null;
+      
+      if (provider === 'google') {
+        authInfo = await socialAuthHelper.signInWithGoogle();
+        if (!authInfo) {
+          setLoading(false);
+          return; // User cancelled
+        }
+      } else {
+        authInfo = await socialAuthHelper.signInWithFacebook();
+        if (!authInfo) {
+          setLoading(false);
+          return; // User cancelled
+        }
+      }
+      
+      // Call backend social auth endpoint
+      const token = provider === 'google' 
+        ? (authInfo as any).idToken 
+        : (authInfo as any).accessToken;
+      
+      const result = await authService.socialAuth({
+        provider,
+        idToken: token,
+        role: 'reader',
+      });
+      
+      // Check if profile is incomplete
+      if ('status' in result && result.status === 'INCOMPLETE_PROFILE') {
+        const incompleteResult = result as IncompleteProfileResponse;
+        navigation.navigate('CompleteProfile', {
+          tempUserId: incompleteResult.data.tempUserId,
+          missingFields: incompleteResult.data.missingFields,
+          userData: incompleteResult.data.userData,
+          role: 'reader',
+        });
+      } else {
+        // Complete profile - navigate to genre preferences
+        navigation.navigate('GenrePreferences');
+      }
+    } catch (error: any) {
+      Alert.alert(
+        'Authentication Failed',
+        error?.message || `An error occurred during ${provider} sign-in`
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -335,14 +392,14 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
           <View style={styles.socialButtons}>
             <TouchableOpacity
               style={styles.socialButton}
-              onPress={() => handleSocialSignup('Facebook')}
+              onPress={() => handleSocialSignup('facebook')}
               activeOpacity={0.8}
             >
               <Ionicons name="logo-facebook" size={24} color={colors.black} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.socialButton}
-              onPress={() => handleSocialSignup('Google')}
+              onPress={() => handleSocialSignup('google')}
               activeOpacity={0.8}
             >
               <Ionicons name="logo-google" size={24} color={colors.black} />

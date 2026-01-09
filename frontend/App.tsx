@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import socialAuthHelper from './src/utils/socialAuthHelper';
+import { Settings } from 'react-native-fbsdk-next';
 import SignupOptions from './src/Screens/Login_Signup/SignupOptions';
 import LoginPage from './src/Screens/Login_Signup/LoginPage';
 import SignupForReader from './src/Screens/Login_Signup/SignupForReader';
 import SignupForAuthor from './src/Screens/Login_Signup/SignupForAuthor';
+import CompleteProfile from './src/Screens/Login_Signup/CompleteProfile';
 import GenrePreferences from './src/Screens/Login_Signup/GenrePreferences';
 import ForgotPassword from './src/Screens/Login_Signup/ForgotPassword';
 import ResetPasswordPage from './src/Screens/Login_Signup/ResetPasswordPage';
@@ -35,11 +38,79 @@ import UploadBookReader from './src/Screens/ReaderUploads/UploadBookReader';
 import BookDetailForFreeBooks from './src/Screens/SearchBooks/BookDetailForFreeBooks';
 import OrderCompletionPage from './src/Screens/PurchaseBook/OrderCompletionPage';
 
-const Stack = createNativeStackNavigator();
+export type RootStackParamList = {
+  SignupOptions: undefined;
+  LoginPage: undefined;
+  SignupForReader: undefined;
+  SignupForAuthor: undefined;
+  CompleteProfile: {
+    tempUserId: string;
+    missingFields: string[];
+    userData: {
+      name?: string;
+      email?: string;
+      profileImage?: string;
+    };
+    role: 'reader' | 'author';
+  };
+  GenrePreferences: { userId?: string };
+  ForgotPassword: undefined;
+  ResetPasswordPage: { email: string };
+  ChangePasswordPage: undefined;
+  HomepageReader: undefined;
+  HomepageAuthor: undefined;
+  ProfilePageForReader: undefined;
+  ProfilePageForAuthor: undefined;
+  ReaderEditProfile: undefined;
+  UploadBook: undefined;
+  MyUploads: undefined;
+  EditBook: { bookId: number };
+  NotificationPage: undefined;
+  EditProfile: undefined;
+  DeactivateAccount: undefined;
+  DeleteAccount: undefined;
+  ExplorePage: undefined;
+  CartPage: undefined;
+  PaymentMethodPage: undefined;
+  GenrePreferencesEdit: undefined;
+  ReaderLibrary: undefined;
+  AddNewCard: undefined;
+  BookDetailForFreeBooks: { bookId: number };
+  BookReaderScreen: { bookId: number; title: string };
+  OrderCompletionPage: undefined;
+  MyUploadsReader: undefined;
+  UploadBookReader: undefined;
+};
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const STRIPE_PUBLISHABLE_KEY = 'pk_test_51SgVZeL6VrL3eYjcapYnwHmTbGqaqEtSgsvMX2HpRZM0OtqlL3pUMiirdL7xacoEyf9cZdGUgqpIHMeK94HkufG300xR0A5SDF';
 
 export default function App() {
+  useEffect(() => {
+    try {
+      // Configure Google Sign-In with Web Client ID from Firebase (for ID token verification)
+      // This is the Web Client ID (client_type: 3) from google-services.json
+      const googleClientId = '530537130144-2m5qpg9pgkcp6ug4o69uj535dmt96irf.apps.googleusercontent.com';
+      
+      socialAuthHelper.configureGoogleSignIn(googleClientId);
+      console.log('✅ Google Sign-In configured with Web Client ID');
+
+      // Configure Facebook SDK - ONLY if you have credentials
+      // Comment out these lines if you don't have Facebook App ID yet
+      // const facebookAppId = 'YOUR_FACEBOOK_APP_ID_HERE';
+      // if (facebookAppId && facebookAppId !== 'YOUR_FACEBOOK_APP_ID_HERE') {
+      //   Settings.setAppID(facebookAppId);
+      //   Settings.initializeSDK();
+      //   console.log('Facebook SDK configured');
+      // } else {
+      //   console.warn('Facebook SDK not configured - add your App ID to App.tsx');
+      // }
+    } catch (error) {
+      console.error('Error configuring social auth:', error);
+    }
+  }, []);
+
   return (
     <SafeAreaProvider>
       <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY}>
@@ -52,6 +123,7 @@ export default function App() {
             <Stack.Screen name="LoginPage" component={LoginPage} />
             <Stack.Screen name="SignupForReader" component={SignupForReader} />
             <Stack.Screen name="SignupForAuthor" component={SignupForAuthor} />
+            <Stack.Screen name="CompleteProfile" component={CompleteProfile} />
             <Stack.Screen name="GenrePreferences" component={GenrePreferences} />
             <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
             <Stack.Screen name="ResetPasswordPage" component={ResetPasswordPage} />

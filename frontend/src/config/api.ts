@@ -6,6 +6,7 @@ const API_BASE_URL = 'http://10.0.2.2:3000/api';
 
 export const API_ENDPOINTS = {
   AUTH: {
+    BASE: `${API_BASE_URL}/auth`,
     SIGNUP: `${API_BASE_URL}/auth/signup`,
     LOGIN: `${API_BASE_URL}/auth/login`,
     CHANGE_PASSWORD: `${API_BASE_URL}/auth/change-password`,
@@ -20,6 +21,8 @@ export const API_ENDPOINTS = {
     DEACTIVATE_ACCOUNT: `${API_BASE_URL}/auth/deactivate-account`,
     DELETE_ACCOUNT: `${API_BASE_URL}/auth/delete-account`,
     REACTIVATE_ACCOUNT: `${API_BASE_URL}/auth/reactivate-account`,
+    SOCIAL_AUTH: `${API_BASE_URL}/auth/social/auth`,
+    COMPLETE_PROFILE: `${API_BASE_URL}/auth/social/complete-profile`,
   },
   BOOKS: {
     CREATE: `${API_BASE_URL}/books/create`,

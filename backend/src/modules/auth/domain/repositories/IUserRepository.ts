@@ -16,4 +16,17 @@ export interface IUserRepository {
   reactivateAccount(userId: string): Promise<void>;
   updateProfile(userId: string, updates: { name?: string; phone?: string; pen_name?: string }): Promise<User>;
   updateProfileImage(userId: string, imageUrl: string): Promise<void>;
+  
+  // Social auth methods
+  createSocialUser(userData: {
+    name: string;
+    email: string;
+    phone?: string;
+    pen_name?: string;
+    role: 'reader' | 'author';
+    auth_provider: 'google' | 'facebook';
+    provider_user_id: string;
+    profile_image_url_provider?: string;
+  }): Promise<User>;
+  findByProviderUserId(provider: string, providerUserId: string): Promise<User | null>;
 }

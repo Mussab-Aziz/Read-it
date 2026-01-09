@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "530537130144",
+    "project_id": "read-it-6611d",
+    "storage_bucket": "read-it-6611d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:530537130144:android:41ca9d10c4819be08601c5",
+        "android_client_info": {
+          "package_name": "com.readit"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "530537130144-8itb9c5f41kksr8khsjsmkk1g9st9qgd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.readit",
+            "certificate_hash": "b2d55f3fdf8c017b0d303d7d9a9f01d617709985"
+          }
+        },
+        {
+          "client_id": "530537130144-2m5qpg9pgkcp6ug4o69uj535dmt96irf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB727Ez64GW99HZFAfdzeeYoOhs1hkKWgk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "530537130144-2m5qpg9pgkcp6ug4o69uj535dmt96irf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
