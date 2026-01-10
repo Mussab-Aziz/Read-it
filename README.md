@@ -14,7 +14,7 @@ Read-it is a comprehensive digital platform connecting readers with authors, fea
 
 ### Key Highlights
 
-- 🔐 **Secure Authentication** - JWT-based auth with role-based access control
+- 🔐 **Secure Authentication** - JWT-based auth with role-based access control + Social login (Google, Facebook, Apple)
 - 📚 **Book Management** - Complete CRUD operations for books with cover images and manuscripts
 - 🔍 **Advanced Search** - Real-time book discovery with category filtering
 - 💳 **Stripe Integration** - PCI-compliant payment processing with real card verification
@@ -229,6 +229,7 @@ Read-it/
 ### For Readers
 - ✅ **Account Management**
   - Sign up with email verification
+  - Social authentication (Google, Facebook, Apple Sign-In)
   - Secure login with JWT tokens
   - Profile editing with image upload
   - Genre preference selection
@@ -287,6 +288,9 @@ Read-it/
 ```
 POST   /auth/signup              # Register new user
 POST   /auth/login               # User login
+POST   /auth/google              # Google OAuth login/signup
+POST   /auth/facebook            # Facebook OAuth login/signup
+POST   /auth/apple               # Apple Sign-In login/signup
 POST   /auth/forgot-password     # Request password reset
 POST   /auth/reset-password      # Reset password with token
 POST   /auth/change-password     # Change password (authenticated)
@@ -365,6 +369,7 @@ PUT    /notifications/mark-all-read # Mark all as read
 
 - ✅ **Authentication**
   - JWT token-based authentication
+  - OAuth 2.0 social authentication (Google, Facebook, Apple)
   - Token expiration and refresh
   - Role-based access control (Reader/Author)
 
