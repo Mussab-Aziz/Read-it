@@ -1,6 +1,6 @@
-# 📡 Read-it Backend API
+# Read-it Backend API
 
-> Enterprise-grade RESTful API built with Node.js, Express, and TypeScript following Clean Architecture principles. Powers the Read-it digital book platform with secure authentication, payment processing, and real-time features.
+RESTful API built with Node.js, Express, and TypeScript. Powers the Read-it platform with authentication, payment processing, and book management.
 
 [![Node.js](https://img.shields.io/badge/Node.js-16+-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
@@ -9,361 +9,132 @@
 
 ---
 
-## 🏗️ Clean Architecture
+## Architecture
 
-This backend implements **Clean Architecture** (Uncle Bob's principles) ensuring maintainability, testability, and scalability.
-
-### Architecture Layers
-
-```
-┌────────────────────────────────────────────────────────────┐
-│  Interface Layer (HTTP Controllers & Routes)               │
-│  • Handles HTTP requests/responses                         │
-│  • Input validation and sanitization                       │
-│  • Response formatting                                     │
-├────────────────────────────────────────────────────────────┤
-│  Application Layer (Use Cases & Business Logic)            │
-│  • Orchestrates business operations                        │
-│  • Defines application-specific logic                      │
-│  • Independent of frameworks                               │
-├────────────────────────────────────────────────────────────┤
-│  Domain Layer (Entities & Business Rules)                  │
-│  • Core business entities and rules                        │
-│  • Framework-independent                                   │
-│  • Repository interfaces (contracts)                       │
-├────────────────────────────────────────────────────────────┤
-│  Infrastructure Layer (Database & External Services)       │
-│  • PostgreSQL database implementations                     │
-│  • Stripe payment integration                              │
-│  • Email service (Nodemailer)                             │
-│  • File storage                                            │
-└────────────────────────────────────────────────────────────┘
-```
+Clean Architecture implementation with domain-driven design principles.
 
 ### Project Structure
 
 ```
 backend/
 ├── src/
-│   ├── modules/                      # Feature modules
-│   │   ├── auth/                     # Authentication & User Management
-│   │   │   ├── domain/
-│   │   │   │   ├── entities/         # User, Role entities
-│   │   │   │   └── repositories/     # IAuthRepository interface
-│   │   │   ├── application/
-│   │   │   │   └── usecases/         # SignUp, Login, ChangePassword
-│   │   │   ├── infrastructure/
-│   │   │   │   └── repositories/     # AuthRepository (PostgreSQL)
-│   │   │   └── interface/
-│   │   │       ├── controllers/      # AuthController
-│   │   │       └── routes/           # Auth routes
-│   │   │
-│   │   ├── books/                    # Book Management (Authors)
-│   │   │   ├── domain/
-│   │   │   ├── application/
-│   │   │   ├── infrastructure/
-│   │   │   └── interface/
-│   │   │
-│   │   ├── search/                   # Book Search & Discovery
-│   │   ├── cart/                     # Shopping Cart
-│   │   ├── payments/                 # Stripe Payment Integration
-│   │   ├── library/                  # User's Digital Library
-│   │   └── notifications/            # Push Notifications
-│   │
-│   ├── shared/                       # Shared resources
-│   │   ├── database/
-│   │   │   └── config.ts             # PostgreSQL connection pool
-│   │   ├── middleware/
-│   │   │   ├── auth.ts               # JWT authentication
-│   │   │   └── errorHandler.ts       # Global error handling
-│   │   ├── services/
-│   │   │   ├── StripeService.ts      # Stripe payment service
-│   │   │   └── EmailService.ts       # Email notifications
-│   │   └── utils/
-│   │       └── AppError.ts           # Custom error classes
-│   │
-│   └── index.ts                      # Server entry point
-│
-├── uploads/                          # File uploads storage
-│   ├── covers/                       # Book cover images
-│   ├── manuscripts/                  # Book manuscripts
-│   └── profiles/                     # User profile images
-│
-├── .env                              # Environment configuration
-├── .env.example                      # Environment template
-├── package.json                      # Dependencies
-├── tsconfig.json                     # TypeScript configuration
-├── API_DOCUMENTATION.md              # Complete API reference
-└── ARCHITECTURE.md                   # Detailed architecture docs
+│   ├── modules/              # Feature modules
+│   │   ├── auth/             # Authentication & user management
+│   │   ├── books/            # Book management (authors)
+│   │   ├── bookshelf/        # User's digital library
+│   │   ├── search/           # Book search & discovery
+│   │   ├── payments/         # Stripe integration
+│   │   └── notifications/    # Real-time notifications
+│   └── shared/               # Shared resources
+│       ├── database/         # PostgreSQL connection
+│       ├── middleware/       # Auth, error handling
+│       ├── services/         # Stripe, email services
+│       └── utils/            # Helper functions
+├── uploads/                  # File storage
+│   ├── covers/               # Book covers
+│   ├── manuscripts/          # EPUB files
+│   └── profile/              # Profile images
+└── migrations/               # Database migrations
 ```
 
-### Benefits of This Architecture
+---
+
+## Setup
+
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Configure environment (.env):**
+   ```env
+   # Database
+   DB_USER=postgres
+   DB_PASSWORD=your_password
+   DB_HOST=localhost
+   DB_NAME=readit_db
+   DB_PORT=5432
+
+   # JWT
+   JWT_SECRET=your_secret_key
+   JWT_EXPIRES_IN=7d
+
+   # Email (Gmail)
+   EMAIL_HOST=smtp.gmail.com
+   EMAIL_PORT=587
+   EMAIL_USER=your-email@gmail.com
+   EMAIL_PASS=your-app-password
+
+   # Stripe
+   STRIPE_SECRET_KEY=sk_test_your_key
+   STRIPE_PUBLISHABLE_KEY=pk_test_your_key
+   ```
+
+3. **Run database migrations:**
+   - Execute `db.sql` (root folder) in PostgreSQL
+   - Run migration files in `migrations/` folder
+
+4. **Start development server:**
+   ```bash
+   npm run dev
+   ```
+
+Server runs at `http://localhost:3000` (Android: `http://10.0.2.2:3000`)
+
+---
+
+## API Modules
+
+**Authentication:** User signup/login, social auth (Google, Facebook, Apple), profile management  
+**Books:** CRUD operations, cover/manuscript uploads, author book management  
+**Search:** Book discovery with filters, categories, trending books  
+**Bookshelf:** User library, purchase history, book access  
+**Payments:** Stripe integration, payment methods, order processing  
+**Notifications:** Real-time updates for purchases and activities
+
+📖 **Detailed API docs:** [API_DOCUMENTATION.md](API_DOCUMENTATION.md)
+
+---
 
 - ✅ **Testability** - Each layer can be tested independently
-- ✅ **Maintainability** - Clear separation of concerns
-- ✅ **Flexibility** - Easy to swap implementations (e.g., switch databases)
-- ✅ **Scalability** - Add features without breaking existing code
-- ✅ **Framework Independence** - Core business logic doesn't depend on Express
-- ✅ **Database Agnostic** - Domain layer doesn't know about PostgreSQL
+## Tech Stack
+
+**Core:** Node.js, Express, TypeScript  
+**Database:** PostgreSQL with connection pooling  
+**Auth:** JWT tokens, bcrypt password hashing, OAuth 2.0  
+**Payments:** Stripe API  
+**Email:** Nodemailer  
+**File Uploads:** Multer  
 
 ---
 
-## 🚀 Quick Start
-
-### Prerequisites
-
-Ensure you have these installed:
-
-- **Node.js** v16 or higher ([Download](https://nodejs.org/))
-- **PostgreSQL** v12 or higher ([Download](https://www.postgresql.org/))
-- **pgAdmin4** - PostgreSQL GUI tool
-- **npm** or **yarn** - Package manager
-
-### Installation Steps
-
-#### 1. Install Dependencies
+## Development
 
 ```bash
-cd backend
-npm install
+npm run dev  # Auto-reload on changes
 ```
 
-**Key dependencies installed:**
-- `express` - Web framework
-- `typescript` - Type safety
-- `pg` - PostgreSQL client
-- `jsonwebtoken` - JWT authentication
-- `bcrypt` - Password hashing
-- `stripe` - Payment processing
-- `nodemailer` - Email service
-- `multer` - File uploads
-- `dotenv` - Environment variables
-
-#### 2. Database Setup
-
-**Create Database:**
-```sql
--- Open pgAdmin4 and run:
-CREATE DATABASE readit_db;
-```
-
-**Run Database Schema:**
-1. Open `db.sql` (located in root folder)
-2. Execute the entire script in pgAdmin4
-3. This creates all tables, indexes, and initial data
-
-**Verify Tables Created:**
-```sql
--- Check all tables
-SELECT tablename FROM pg_tables 
-WHERE schemaname = 'public' 
-ORDER BY tablename;
-
--- Should see:
--- books, cart_items, genres, notifications, 
--- orders, order_items, payment_methods, 
--- user_genres, user_library, users
-```
-
-#### 3. Environment Configuration
-
-Create `.env` file in backend directory:
-
-```env
-# Server Configuration
-PORT=3000
-NODE_ENV=development
-
-# Database Configuration
-DB_USER=postgres
-DB_PASSWORD=your_postgres_password
-DB_HOST=localhost
-DB_NAME=readit_db
-DB_PORT=5432
-
-# JWT Authentication
-JWT_SECRET=your_super_secure_random_secret_key_min_32_chars
-JWT_EXPIRES_IN=7d
-
-# CORS Configuration
-CORS_ORIGIN=http://localhost:19006
-
-# Email Configuration (Gmail Example)
-# Generate App Password: https://myaccount.google.com/apppasswords
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_USER=your-email@gmail.com
-EMAIL_PASS=your-gmail-app-password
-
-# Frontend URL (for password reset links)
-FRONTEND_URL=http://localhost:3000
-
-# Stripe Payment Configuration
-# Get from: https://dashboard.stripe.com/test/apikeys
-STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key_here
-STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key_here
-STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret_here
-```
-
-**Security Best Practices:**
-- Never commit `.env` to version control
-- Use different secrets for development and production
-- Rotate secrets regularly
-- Use strong, random JWT secrets (min 32 characters)
-
-#### 4. Start Development Server
-
-```bash
-npm run dev
-```
-
-**Expected Output:**
-```
-[INFO] ts-node-dev ver. 2.0.0
-🚀 Server running on http://localhost:3000
-📱 Android emulator can access via http://10.0.2.2:3000
-✅ Database connected successfully
-✅ Email service is ready to send messages
-```
-
-✅ **Backend is now running!**
+**Scripts:**
+- `npm run dev` - Development server with nodemon
+- `npm start` - Production server
+- `npm run build` - Compile TypeScript
 
 ---
 
-## 🧪 Testing the API
+## Environment Variables
 
-### Health Check
-
-```bash
-curl http://localhost:3000/health
-```
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "timestamp": "2025-12-21T00:00:00.000Z",
-  "database": "connected",
-  "email": "configured"
-}
-```
-
-### Test User Signup
-
-```bash
-curl -X POST http://localhost:3000/api/auth/signup \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Test User",
-    "email": "test@example.com",
-    "password": "password123",
-    "role": "reader"
-  }'
-```
-
-**Success Response:**
-```json
-{
-  "status": "success",
-  "message": "User registered successfully",
-  "data": {
-    "user": {
-      "user_id": "uuid-here",
-      "name": "Test User",
-      "email": "test@example.com",
-      "role": "reader"
-    },
-    "token": "jwt-token-here"
-  }
-}
-```
-
-### Test User Login
-
-```bash
-curl -X POST http://localhost:3000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "test@example.com",
-    "password": "password123"
-  }'
-```
-
-### Test Protected Endpoint
-
-```bash
-curl -X GET http://localhost:3000/api/auth/profile \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
-```
-
-### Using Postman
-
-Import the API collection: `Read-it-API.postman_collection.json`
-
-**Collection includes:**
-- All authentication endpoints
-- Book management endpoints
-- Search and discovery
-- Cart and payment operations
-- Pre-configured environment variables
+See `.env.example` for all required variables. Key configurations:
+- Database credentials
+- JWT secret for authentication
+- Stripe keys for payments
+- Email service credentials (Gmail/SMTP)
 
 ---
 
-## 📚 API Overview
+## License
 
-### Authentication Module
-```
-POST   /api/auth/signup              # Register new user
-POST   /api/auth/login               # User login
-POST   /api/auth/forgot-password     # Request password reset
-POST   /api/auth/reset-password      # Reset password
-POST   /api/auth/change-password     # Change password (auth required)
-GET    /api/auth/profile             # Get user profile
-PUT    /api/auth/profile             # Update profile
-POST   /api/auth/profile-image       # Upload profile image
-GET    /api/auth/genres              # Get all genres
-POST   /api/auth/genre-preferences   # Save preferences
-GET    /api/auth/genre-preferences   # Get user preferences
-POST   /api/auth/deactivate-account  # Deactivate account
-POST   /api/auth/delete-account      # Delete account
-POST   /api/auth/reactivate-account  # Reactivate account
-```
+MIT License
 
-### Books Module (Authors)
-```
-POST   /api/books/create             # Create new book
-GET    /api/books/my-books           # Get author's books
-GET    /api/books/:bookId            # Get book details
-PUT    /api/books/:bookId            # Update book
-POST   /api/books/:bookId/upload-cover       # Upload cover
-POST   /api/books/:bookId/upload-manuscript  # Upload manuscript
-```
-
-### Search Module (Readers)
-```
-GET    /api/search/books             # Search with filters
-GET    /api/search/books/:bookId     # Get book details
-GET    /api/search/popular           # Popular books
-GET    /api/search/category/:cat     # Books by category
-GET    /api/search/categories        # All categories
-GET    /api/search/tags              # All tags
-```
-
-### Cart Module
-```
-POST   /api/cart                     # Add to cart
-GET    /api/cart                     # Get cart items
-DELETE /api/cart/:bookId             # Remove from cart
-DELETE /api/cart                     # Clear cart
-```
-
-### Payments Module (Stripe)
-```
-POST   /api/payments/methods         # Save payment method
-GET    /api/payments/methods         # Get saved methods
-PUT    /api/payments/methods/:id/default  # Set default
-DELETE /api/payments/methods/:id     # Delete method
-POST   /api/payments/orders          # Create order
 GET    /api/payments/orders          # Order history
 GET    /api/payments/orders/:id      # Order details
 ```
