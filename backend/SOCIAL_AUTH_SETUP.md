@@ -5,7 +5,7 @@
 Run the following command in the backend directory:
 
 ```bash
-npm install google-auth-library axios
+npm install google-auth-library
 npm install --save-dev @types/bcrypt @types/jsonwebtoken @types/multer
 ```
 
@@ -29,10 +29,6 @@ Add the following to your `.env` file:
 GOOGLE_CLIENT_ID=your_google_client_id_here
 GOOGLE_CLIENT_SECRET=your_google_client_secret_here
 
-# Facebook OAuth  
-FACEBOOK_APP_ID=your_facebook_app_id_here
-FACEBOOK_APP_SECRET=your_facebook_app_secret_here
-
 # JWT (if not already set)
 JWT_SECRET=your_super_secret_jwt_key_here
 JWT_EXPIRES_IN=7d
@@ -48,24 +44,17 @@ JWT_EXPIRES_IN=7d
 5. Add authorized redirect URIs (for your app)
 6. Copy Client ID and Client Secret
 
-### Facebook OAuth Setup:
-1. Go to https://developers.facebook.com/
-2. Create a new app or select existing
-3. Add Facebook Login product
-4. Configure OAuth redirect URIs
-5. Copy App ID and App Secret
-
 ## Step 5: API Endpoints
 
 The following endpoints are now available:
 
 ### POST /api/auth/social/auth
-Authenticate user with Google or Facebook
+Authenticate user with Google
 
 Request body:
 ```json
 {
-  "provider": "google" | "facebook",
+  "provider": "google",
   "idToken": "provider_id_token_here",
   "role": "reader" | "author",
   "penName": "optional_pen_name_for_authors"
@@ -125,7 +114,7 @@ Response:
 
 ## Step 6: Test the Implementation
 
-Use Postman or similar tool to test the endpoints with valid OAuth tokens from Google/Facebook.
+Use Postman or similar tool to test the endpoints with valid OAuth tokens from Google.
 
 ## Security Notes
 
@@ -139,7 +128,6 @@ Use Postman or similar tool to test the endpoints with valid OAuth tokens from G
 
 The frontend will need to:
 1. Integrate Google Sign-In SDK
-2. Integrate Facebook Login SDK  
-3. Handle the incomplete profile flow
-4. Store JWT tokens securely
-5. Redirect to complete profile screen when needed
+2. Handle the incomplete profile flow
+3. Store JWT tokens securely
+4. Redirect to complete profile screen when needed

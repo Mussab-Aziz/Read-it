@@ -179,7 +179,7 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
     }
   };
 
-  const handleSocialSignup = async (provider: 'google' | 'facebook') => {
+  const handleSocialSignup = async () => {
     // Validate pen name before proceeding for authors
     if (!penName.trim()) {
       Alert.alert('Required', 'Please enter your pen name before using social sign-in');
@@ -194,27 +194,16 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
     try {
       setLoading(true);
       
-      let token: string;
-      
-      if (provider === 'google') {
-        const authInfo = await socialAuthHelper.signInWithGoogle();
-        if (!authInfo) {
-          setLoading(false);
-          return; // User cancelled
-        }
-        token = authInfo.idToken;
-      } else {
-        const authInfo = await socialAuthHelper.signInWithFacebook();
-        if (!authInfo) {
-          setLoading(false);
-          return; // User cancelled
-        }
-        token = authInfo.accessToken;
+      const authInfo = await socialAuthHelper.signInWithGoogle();
+      if (!authInfo) {
+        setLoading(false);
+        return; // User cancelled
       }
+      const token = authInfo.idToken;
       
       // Call backend social auth endpoint with pen name
       const result = await authService.socialAuth({
-        provider,
+        provider: 'google',
         idToken: token,
         role: 'author',
         penName: penName,
@@ -230,13 +219,31 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
           role: 'author',
         });
       } else {
-        // Complete profile - navigate to genre preferences
-        navigation.navigate('GenrePreferences');
+        // Complete profile - check if user is new or existing
+        const successResult = result as AuthResponse;
+        
+        // Check if user has genre preferences (existing user vs new user)
+        try {
+          const userGenres = await authService.getUserGenrePreferences();
+          if (userGenres && userGenres.length > 0) {
+            // Existing user with genres - go to home
+            navigation.reset({
+              index: 0,
+              routes: [{ name: 'HomepageAuthor' as never }],
+            });
+          } else {
+            // New user without genres - go to genre preferences
+            navigation.navigate('GenrePreferences');
+          }
+        } catch (error) {
+          // If we can't get genres, assume new user
+          navigation.navigate('GenrePreferences');
+        }
       }
     } catch (error: any) {
       Alert.alert(
         'Authentication Failed',
-        error?.message || `An error occurred during ${provider} sign-in`
+        error?.message || 'An error occurred during Google sign-in'
       );
     } finally {
       setLoading(false);
@@ -441,14 +448,7 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
           <View style={styles.socialButtons}>
             <TouchableOpacity
               style={styles.socialButton}
-              onPress={() => handleSocialSignup('facebook')}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="logo-facebook" size={24} color={colors.black} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.socialButton}
-              onPress={() => handleSocialSignup('google')}
+              onPress={() => handleSocialSignup()}
               activeOpacity={0.8}
             >
               <Ionicons name="logo-google" size={24} color={colors.black} />

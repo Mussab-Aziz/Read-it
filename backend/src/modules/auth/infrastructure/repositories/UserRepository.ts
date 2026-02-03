@@ -227,7 +227,7 @@ export class UserRepository implements IUserRepository {
     phone?: string;
     pen_name?: string;
     role: 'reader' | 'author';
-    auth_provider: 'google' | 'facebook';
+    auth_provider: 'google';
     provider_user_id: string;
     profile_image_url_provider?: string;
   }): Promise<User> {

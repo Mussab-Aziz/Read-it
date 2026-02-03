@@ -7,7 +7,7 @@ export interface User {
   password_hash?: string;
   role: 'reader' | 'author';
   is_active: boolean;
-  auth_provider: 'local' | 'google' | 'facebook';
+  auth_provider: 'local' | 'google';
   provider_user_id?: string;
   profile_image_url?: string;
   profile_image_url_provider?: string;
@@ -47,14 +47,14 @@ export interface AuthResponse {
 }
 
 export interface SocialAuthDTO {
-  provider: 'google' | 'facebook';
+  provider: 'google';
   idToken: string;
   role: 'reader' | 'author';
   penName?: string;
 }
 
 export interface SocialUserData {
-  provider: 'google' | 'facebook';
+  provider: 'google';
   providerUserId: string;
   email?: string;
   name?: string;

@@ -46,6 +46,8 @@
             <data android:scheme="http" android:host="localhost" android:port="3000" />
             <data android:scheme="https" android:host="readit.app" />
         </intent-filter>
+
+        
       </activity>
     </application>
 </manifest>

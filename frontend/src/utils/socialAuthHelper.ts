@@ -1,5 +1,4 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { LoginManager, AccessToken, GraphRequest, GraphRequestManager } from 'react-native-fbsdk-next';
 import { Alert } from 'react-native';
 
 export interface GoogleUserInfo {
@@ -9,27 +8,6 @@ export interface GoogleUserInfo {
     name: string;
     email: string;
     photo?: string;
-  };
-}
-
-export interface FacebookUserInfo {
-  accessToken: string;
-  user: {
-    id: string;
-    name: string;
-    email?: string;
-    picture?: string;
-  };
-}
-
-interface FacebookGraphResult {
-  id: string;
-  name: string;
-  email?: string;
-  picture?: {
-    data?: {
-      url: string;
-    };
   };
 }
 
@@ -123,90 +101,6 @@ class SocialAuthHelper {
       await GoogleSignin.signOut();
     } catch (error) {
       console.error('Google Sign-Out Error:', error);
-    }
-  }
-
-  /**
-   * Sign in with Facebook
-   */
-  async signInWithFacebook(): Promise<FacebookUserInfo | null> {
-    try {
-      // Attempt login with permissions
-      const result = await LoginManager.logInWithPermissions(['public_profile', 'email']);
-
-      if (result.isCancelled) {
-        // User cancelled login
-        return null;
-      }
-
-      // Get access token
-      const accessTokenData = await AccessToken.getCurrentAccessToken();
-
-      if (!accessTokenData) {
-        throw new Error('Failed to get Facebook access token');
-      }
-
-      // Get user info from Facebook Graph API
-      const userInfo = await this.getFacebookUserInfo(accessTokenData.accessToken);
-
-      return {
-        accessToken: accessTokenData.accessToken,
-        user: userInfo,
-      };
-    } catch (error: any) {
-      console.error('Facebook Login Error:', error);
-      Alert.alert(
-        'Facebook Login Failed',
-        error.message || 'An error occurred during Facebook login'
-      );
-      return null;
-    }
-  }
-
-  /**
-   * Get user info from Facebook Graph API
-   */
-  private getFacebookUserInfo(accessToken: string): Promise<any> {
-    return new Promise((resolve, reject) => {
-      const infoRequest = new GraphRequest(
-        '/me',
-        {
-          accessToken,
-          parameters: {
-            fields: {
-              string: 'id,name,email,picture.type(large)',
-            },
-          },
-        },
-        (error, result) => {
-          if (error) {
-            reject(error);
-          } else if (result) {
-            const fbResult = result as unknown as FacebookGraphResult;
-            resolve({
-              id: fbResult.id,
-              name: fbResult.name,
-              email: fbResult.email,
-              picture: fbResult.picture?.data?.url,
-            });
-          } else {
-            reject(new Error('No result returned from Facebook Graph API'));
-          }
-        }
-      );
-
-      new GraphRequestManager().addRequest(infoRequest).start();
-    });
-  }
-
-  /**
-   * Sign out from Facebook
-   */
-  async signOutFacebook() {
-    try {
-      await LoginManager.logOut();
-    } catch (error) {
-      console.error('Facebook Sign-Out Error:', error);
     }
   }
 

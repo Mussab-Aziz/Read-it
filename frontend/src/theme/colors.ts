@@ -57,7 +57,6 @@ export const colors = {
 
   // Social media brand colors
   social: {
-    facebook: '#1877F2',
     google: '#DB4437',
   },
 

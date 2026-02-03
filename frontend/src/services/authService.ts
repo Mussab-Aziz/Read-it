@@ -38,7 +38,7 @@ export interface AuthResponse {
 }
 
 export interface SocialAuthData {
-  provider: 'google' | 'facebook';
+  provider: 'google';
   idToken: string;
   role: 'reader' | 'author';
   penName?: string;
@@ -229,6 +229,30 @@ class AuthService {
     }
   }
 
+  // Get user's genre preferences
+  async getUserGenrePreferences(): Promise<number[]> {
+    try {
+      const token = await this.getToken();
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+      const response = await fetch(API_ENDPOINTS.AUTH.GENRE_PREFERENCES, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      const data = await this.parseJson(response);
+      if (data.status === 'success' && data.data && data.data.genres) {
+        return data.data.genres.map((g: any) => g.genre_id || g);
+      }
+      return [];
+    } catch (error) {
+      console.error('Get user genre preferences error:', error);
+      return [];
+    }
+  }
+
   // Change password
   async changePassword(newPassword: string, confirmPassword: string): Promise<any> {
     try {
@@ -358,7 +382,7 @@ class AuthService {
     return token !== null;
   }
 
-  // Social Authentication (Google/Facebook)
+  // Social Authentication (Google)
   async socialAuth(authData: SocialAuthData): Promise<AuthResponse | IncompleteProfileResponse> {
     try {
       const response = await fetch(`${API_ENDPOINTS.AUTH.BASE}/social/auth`, {

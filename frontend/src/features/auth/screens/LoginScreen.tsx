@@ -171,14 +171,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             <Button
               title=""
               variant="secondary"
-              onPress={() => handleSocialLogin('Facebook')}
-              disabled={loading}
-              icon={<Text style={styles.socialIcon}>f</Text>}
-              style={styles.socialButton}
-            />
-            <Button
-              title=""
-              variant="secondary"
               onPress={() => handleSocialLogin('Google')}
               disabled={loading}
               icon={<Text style={styles.socialIcon}>G</Text>}

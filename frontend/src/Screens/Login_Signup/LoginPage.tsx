@@ -279,14 +279,6 @@ export default function LoginPage({ navigation }: LoginPageProps) {
           <View style={styles.socialButtons}>
             <TouchableOpacity
               style={styles.socialButton}
-              onPress={() => handleSocialLogin('Facebook')}
-              activeOpacity={0.8}
-              disabled={loading}
-            >
-              <Ionicons name="logo-facebook" size={24} color={colors.black} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.socialButton}
               onPress={() => handleSocialLogin('Google')}
               activeOpacity={0.8}
               disabled={loading}

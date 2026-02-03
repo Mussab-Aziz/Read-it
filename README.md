@@ -11,13 +11,17 @@ A full-stack mobile application for book reading, publishing, and discovery. Bui
 
 Digital platform connecting readers with authors. Features book discovery, secure payments, and personalized reading experiences. Two user roles: **Readers** (discover and purchase) and **Authors** (publish and manage content).
 
-**Key Features:**
-- 🔐 JWT authentication + Social login (Google, Facebook, Apple)
-- 📚 Book management with cover images and EPUB manuscripts
-- 💳 Stripe payment integration
-- 🔍 Search and discovery with category filtering
-- 📖 Personal digital library
-- 🔔 Real-time notifications
+### Key Highlights
+
+- 🔐 **Secure Authentication** - JWT-based auth with role-based access control + Social login (Google, Apple)
+- 📚 **Book Management** - Complete CRUD operations for books with cover images and manuscripts
+- 🔍 **Advanced Search** - Real-time book discovery with category filtering
+- 💳 **Stripe Integration** - PCI-compliant payment processing with real card verification
+- 🛒 **Shopping Cart** - Full e-commerce flow from cart to purchase
+- 📖 **Digital Library** - Personal library with purchase history
+- 🔔 **Notifications** - Real-time updates for purchases and activities
+- 🎨 **Genre Preferences** - Personalized content recommendations
+- 📊 **Analytics Ready** - Built for future analytics integration
 
 ---
 
@@ -218,7 +222,7 @@ Read-it/
 ### For Readers
 - ✅ **Account Management**
   - Sign up with email verification
-  - Social authentication (Google, Facebook, Apple Sign-In)
+  - Social authentication (Google, Apple Sign-In)
   - Secure login with JWT tokens
   - Profile editing with image upload
   - Genre preference selection
@@ -272,12 +276,22 @@ Read-it/
 
 Base URL: `http://localhost:3000/api` (Android: `http://10.0.2.2:3000/api`)
 
-**Authentication:** `POST /auth/signup`, `POST /auth/login`, `POST /auth/google`, `POST /auth/facebook`, `POST /auth/apple`  
-**Books:** `POST /books/create`, `GET /books/my-books`, `POST /books/:id/upload-cover`, `POST /books/:id/upload-manuscript`  
-**Search:** `GET /search/books`, `GET /search/categories`  
-**Cart:** `POST /cart`, `GET /cart`, `DELETE /cart/:bookId`  
-**Payments:** `POST /payments/methods`, `POST /payments/orders`, `GET /payments/orders`  
-**Library:** `GET /library`, `GET /library/access/:bookId`
+### Authentication
+```
+POST   /auth/signup              # Register new user
+POST   /auth/login               # User login
+POST   /auth/google              # Google OAuth login/signup
+POST   /auth/apple               # Apple Sign-In login/signup
+POST   /auth/forgot-password     # Request password reset
+POST   /auth/reset-password      # Reset password with token
+POST   /auth/change-password     # Change password (authenticated)
+GET    /auth/profile             # Get user profile
+PUT    /auth/profile             # Update user profile
+POST   /auth/profile-image       # Upload profile image
+GET    /auth/genres              # Get all genres
+POST   /auth/genre-preferences   # Save genre preferences
+GET    /auth/genre-preferences   # Get user's genre preferences
+```
 
 📖 **Full documentation:** [backend/API_DOCUMENTATION.md](backend/API_DOCUMENTATION.md)
 
@@ -295,6 +309,12 @@ cd backend && npm run dev
 cd frontend && npm start
 # New terminal: npm run android
 ```
+
+**Security:**
+- ✅ JWT token-based authentication
+- ✅ OAuth 2.0 social authentication (Google, Apple)
+- ✅ Token expiration and refresh
+- ✅ Role-based access control (Reader/Author)
 
 **Test accounts:**
 - Reader: reader@test.com / password123
@@ -330,4 +350,38 @@ MIT License - See LICENSE file for details
 
 ---
 
+## 📊 Project Status
+
+### Completed Modules ✅
+- **Authentication** - Full user management system
+- **Books** - Complete CRUD for authors
+- **Search** - Advanced book discovery
+- **Cart** - Shopping cart functionality
+- **Payments** - Stripe integration with real verification
+- **Library** - User's digital library
+- **Notifications** - Real-time updates
+- **Profile** - User profile management with images
+
+### In Development 🚧
+- **Analytics** - Sales and engagement metrics
+- **Gamification** - Reading achievements and badges
+- **Community** - Reader reviews and discussions
+- **Book Reader** - In-app reading experience
+
+---
+
+## 🙏 Acknowledgments
+
+- **React Native Team** - Amazing mobile framework
+- **Stripe** - Secure payment processing
+
 **Built with ❤️ using Clean Architecture**
+- **PostgreSQL** - Robust database system
+- **Clean Architecture Community** - Architectural guidance
+
+---
+
+**Built with ❤️ by team Read-it**
+
+*Happy Reading! Happy Coding! 🚀📚*
+>>>>>>> a69ba1a (Fix: Google Auth issues)

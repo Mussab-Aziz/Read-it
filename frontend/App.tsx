@@ -4,7 +4,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import socialAuthHelper from './src/utils/socialAuthHelper';
-import { Settings } from 'react-native-fbsdk-next';
 import SignupOptions from './src/Screens/Login_Signup/SignupOptions';
 import LoginPage from './src/Screens/Login_Signup/LoginPage';
 import SignupForReader from './src/Screens/Login_Signup/SignupForReader';
@@ -95,17 +94,6 @@ export default function App() {
       
       socialAuthHelper.configureGoogleSignIn(googleClientId);
       console.log('✅ Google Sign-In configured with Web Client ID');
-
-      // Configure Facebook SDK - ONLY if you have credentials
-      // Comment out these lines if you don't have Facebook App ID yet
-      // const facebookAppId = 'YOUR_FACEBOOK_APP_ID_HERE';
-      // if (facebookAppId && facebookAppId !== 'YOUR_FACEBOOK_APP_ID_HERE') {
-      //   Settings.setAppID(facebookAppId);
-      //   Settings.initializeSDK();
-      //   console.log('Facebook SDK configured');
-      // } else {
-      //   console.warn('Facebook SDK not configured - add your App ID to App.tsx');
-      // }
     } catch (error) {
       console.error('Error configuring social auth:', error);
     }

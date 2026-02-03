@@ -46,10 +46,6 @@ router.post('/reactivate-account', authController.reactivateAccount);
 router.post('/social/auth', authController.socialAuth);
 router.post('/social/complete-profile', authController.completeProfile);
 
-// Social authentication routes
-router.post('/social/auth', authController.socialAuth);
-router.post('/social/complete-profile', authController.completeProfile);
-
 // Protected routes
 router.post('/change-password', authenticateToken, authController.changePassword);
 router.post('/genre-preferences', authenticateToken, authController.saveGenrePreferences);

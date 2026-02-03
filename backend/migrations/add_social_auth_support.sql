@@ -3,7 +3,7 @@
 
 -- Add columns for social authentication to users table
 ALTER TABLE users
-ADD COLUMN auth_provider VARCHAR(20) DEFAULT 'local' CHECK (auth_provider IN ('local', 'google', 'facebook')),
+ADD COLUMN auth_provider VARCHAR(20) DEFAULT 'local' CHECK (auth_provider IN ('local', 'google')),
 ADD COLUMN provider_user_id VARCHAR(255),
 ADD COLUMN profile_image_url_provider TEXT;
 
@@ -28,6 +28,6 @@ CREATE INDEX idx_users_auth_provider ON users(auth_provider);
 UPDATE users SET auth_provider = 'local' WHERE auth_provider IS NULL;
 
 -- Comments for documentation
-COMMENT ON COLUMN users.auth_provider IS 'Authentication provider: local, google, or facebook';
+COMMENT ON COLUMN users.auth_provider IS 'Authentication provider: local or google';
 COMMENT ON COLUMN users.provider_user_id IS 'Unique user ID from the OAuth provider';
 COMMENT ON COLUMN users.profile_image_url_provider IS 'Profile image URL from the OAuth provider';

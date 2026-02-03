@@ -9,7 +9,6 @@ import {
 } from '../../domain/entities/User';
 import { ValidationError, UnauthorizedError } from '../../../../shared/utils/AppError';
 import { OAuth2Client } from 'google-auth-library';
-import axios from 'axios';
 
 export class SocialAuthUseCase {
   private googleClient: OAuth2Client;
@@ -72,7 +71,7 @@ export class SocialAuthUseCase {
   }
 
   private validateInput(authData: SocialAuthDTO): void {
-    if (!authData.provider || !['google', 'facebook'].includes(authData.provider)) {
+    if (!authData.provider || authData.provider !== 'google') {
       throw new ValidationError('Invalid provider');
     }
 
@@ -90,14 +89,10 @@ export class SocialAuthUseCase {
   }
 
   private async verifyProviderToken(
-    provider: 'google' | 'facebook',
+    provider: 'google',
     idToken: string
   ): Promise<SocialUserData> {
-    if (provider === 'google') {
-      return await this.verifyGoogleToken(idToken);
-    } else {
-      return await this.verifyFacebookToken(idToken);
-    }
+    return await this.verifyGoogleToken(idToken);
   }
 
   private async verifyGoogleToken(idToken: string): Promise<SocialUserData> {
@@ -122,30 +117,6 @@ export class SocialAuthUseCase {
     } catch (error) {
       console.error('Google token verification error:', error);
       throw new UnauthorizedError('Failed to verify Google token');
-    }
-  }
-
-  private async verifyFacebookToken(accessToken: string): Promise<SocialUserData> {
-    try {
-      // Verify token with Facebook
-      const response = await axios.get(
-        `https://graph.facebook.com/me?fields=id,name,email,picture&access_token=${accessToken}`
-      );
-
-      if (!response.data || !response.data.id) {
-        throw new UnauthorizedError('Invalid Facebook token');
-      }
-
-      return {
-        provider: 'facebook',
-        providerUserId: response.data.id,
-        email: response.data.email,
-        name: response.data.name,
-        profileImage: response.data.picture?.data?.url,
-      };
-    } catch (error) {
-      console.error('Facebook token verification error:', error);
-      throw new UnauthorizedError('Failed to verify Facebook token');
     }
   }
 
