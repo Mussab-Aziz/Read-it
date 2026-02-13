@@ -5,14 +5,16 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   useWindowDimensions,
-  Dimensions,
   FlatList,
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Share2 } from 'lucide-react-native';
+import { colors, spacing, borderRadius, fontSize, fontWeight, fontFamily } from '../../theme';
+import { moderateScale } from '../../utils/responsive';
+import { Header } from '../../components';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface SummaryPage {
   id: string;
@@ -120,26 +122,17 @@ const SummaryViewer: React.FC<SummaryViewerProps> = ({
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <Ionicons
-            name="chevron-back"
-            size={isSmallScreen ? 22 : 24}
-            color="#FFF"
-          />
-        </TouchableOpacity>
-
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Summary</Text>
-          <Text style={styles.bookTitle}>{bookTitle}</Text>
-        </View>
-
-        <TouchableOpacity onPress={onShare} style={styles.shareButton}>
-          <Ionicons
-            name="share-social"
-            size={isSmallScreen ? 22 : 24}
-            color="#FFF"
-          />
-        </TouchableOpacity>
+        <Header
+          title="Summary"
+          onBack={onBack}
+          rightAction={
+            <TouchableOpacity onPress={onShare} style={styles.shareButton}>
+              <Share2 size={moderateScale(24)} color={colors.text.primary} />
+            </TouchableOpacity>
+          }
+          style={styles.customHeader}
+        />
+        <Text style={styles.bookTitle}>{bookTitle}</Text>
       </View>
 
       {/* Content Pages */}
@@ -174,116 +167,95 @@ const SummaryViewer: React.FC<SummaryViewerProps> = ({
 
 const getResponsiveStyles = (width: number) => {
   const isSmall = width < 380;
-  const isMedium = width >= 380 && width < 480;
 
   return StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: '#3A3A3A',
+      backgroundColor: colors.background.primary,
     },
     header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: isSmall ? 12 : 16,
-      paddingVertical: isSmall ? 10 : 12,
-      paddingTop: isSmall ? 12 : 16,
+      paddingHorizontal: spacing.lg,
     },
-    backButton: {
-      padding: 4,
-      width: isSmall ? 32 : 36,
-    },
-    headerCenter: {
-      flex: 1,
-      alignItems: 'center',
-    },
-    headerTitle: {
-      color: '#FFF',
-      fontSize: isSmall ? 18 : 20,
-      fontWeight: '400',
-      fontFamily: 'Inter',
-      marginBottom: 2,
+    customHeader: {
+      paddingHorizontal: 0,
     },
     bookTitle: {
-      color: '#F3BD55',
-      fontSize: isSmall ? 13 : 15,
-      fontWeight: '700',
-      fontFamily: 'Montserrat',
+      color: colors.primary,
+      fontSize: moderateScale(fontSize.md),
+      fontWeight: fontWeight.bold,
+      fontFamily: fontFamily.montserrat,
+      textAlign: 'center',
+      marginTop: spacing.xs,
     },
     shareButton: {
-      padding: 4,
-      width: isSmall ? 32 : 36,
-      alignItems: 'flex-end',
+      padding: spacing.xs,
     },
     contentContainer: {
       flex: 1,
-      marginTop: isSmall ? 16 : 20,
+      marginTop: spacing.xl,
     },
     flatListContent: {
-      paddingHorizontal: isSmall ? 16 : 20,
+      paddingHorizontal: spacing.lg,
     },
     pageContainer: {
-      marginRight: isSmall ? 16 : 20,
+      marginRight: spacing.xl,
     },
     contentCard: {
       backgroundColor: '#4A4545',
-      borderRadius: 20,
-      padding: isSmall ? 20 : 24,
-      minHeight: isSmall ? 400 : 480,
-      maxHeight: isSmall ? 500 : 580,
+      borderRadius: borderRadius['2xl'],
+      padding: moderateScale(24),
+      minHeight: moderateScale(isSmall ? 400 : 480),
+      maxHeight: moderateScale(isSmall ? 500 : 580),
     },
     pageTitle: {
-      color: '#F3BD55',
-      fontSize: isSmall ? 22 : 26,
-      fontWeight: '700',
-      fontFamily: 'Montserrat',
-      marginBottom: isSmall ? 16 : 20,
+      color: colors.primary,
+      fontSize: moderateScale(fontSize['3xl']),
+      fontWeight: fontWeight.bold,
+      fontFamily: fontFamily.montserrat,
+      marginBottom: spacing.xl,
     },
     contentScroll: {
       flex: 1,
     },
     contentText: {
-      color: '#FFF',
-      fontSize: isSmall ? 14 : 16,
-      fontWeight: '400',
-      fontFamily: 'Inter',
-      lineHeight: isSmall ? 22 : 26,
+      color: colors.text.primary,
+      fontSize: moderateScale(fontSize.lg),
+      fontWeight: fontWeight.regular,
+      lineHeight: moderateScale(26),
     },
     bottomSection: {
       alignItems: 'center',
-      paddingVertical: isSmall ? 16 : 20,
-      paddingBottom: isSmall ? 20 : 24,
+      paddingVertical: spacing.xl,
+      paddingBottom: moderateScale(24),
     },
     pageIndicators: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: isSmall ? 8 : 10,
-      marginBottom: isSmall ? 10 : 12,
+      gap: spacing.sm,
+      marginBottom: spacing.md,
     },
     dot: {
-      width: isSmall ? 8 : 10,
-      height: isSmall ? 8 : 10,
-      borderRadius: isSmall ? 4 : 5,
+      width: moderateScale(10),
+      height: moderateScale(10),
+      borderRadius: borderRadius.full,
       backgroundColor: '#757575',
     },
     activeDot: {
-      backgroundColor: '#F3BD55',
-      width: isSmall ? 12 : 14,
-      height: isSmall ? 8 : 10,
-      borderRadius: isSmall ? 6 : 7,
+      backgroundColor: colors.primary,
+      width: moderateScale(14),
+      height: moderateScale(10),
+      borderRadius: borderRadius.md,
     },
     pageCounter: {
-      color: '#9E9E9E',
-      fontSize: isSmall ? 13 : 14,
-      fontWeight: '400',
-      fontFamily: 'Inter',
-      marginBottom: 6,
+      color: colors.text.tertiary,
+      fontSize: moderateScale(fontSize.md),
+      fontWeight: fontWeight.regular,
+      marginBottom: spacing.sm,
     },
     swipeText: {
       color: '#757575',
-      fontSize: isSmall ? 11 : 12,
-      fontWeight: '400',
-      fontFamily: 'Inter',
+      fontSize: moderateScale(fontSize.sm),
+      fontWeight: fontWeight.regular,
     },
   });
 };

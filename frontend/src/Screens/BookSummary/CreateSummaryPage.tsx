@@ -6,12 +6,15 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
-  SafeAreaView,
   useWindowDimensions,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Book } from 'lucide-react-native';
+import { colors, spacing, borderRadius, fontSize, fontWeight, fontFamily } from '../../theme';
+import { moderateScale } from '../../utils/responsive';
+import { Header, Button } from '../../components';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface CreateSummaryProps {
   onBack: () => void;
@@ -51,24 +54,18 @@ const CreateSummary: React.FC<CreateSummaryProps> = ({
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={onBack} style={styles.backButton}>
-            <Ionicons
-              name="chevron-back"
-              size={isSmallScreen ? 20 : 24}
-              color="#FFF"
-            />
-          </TouchableOpacity>
-
-          <Text style={styles.headerTitle}>Create Summary</Text>
-
-          <TouchableOpacity
-            style={styles.publishButton}
-            onPress={handlePublish}
-          >
-            <Text style={styles.publishButtonText}>Publish</Text>
-          </TouchableOpacity>
-        </View>
+        <Header
+          title="Create Summary"
+          onBack={onBack}
+          rightAction={
+            <TouchableOpacity
+              style={styles.publishButton}
+              onPress={handlePublish}
+            >
+              <Text style={styles.publishButtonText}>Publish</Text>
+            </TouchableOpacity>
+          }
+        />
 
         <ScrollView
           style={styles.content}
@@ -81,11 +78,7 @@ const CreateSummary: React.FC<CreateSummaryProps> = ({
               style={styles.bookTag}
               onPress={onSelectBook}
             >
-              <Ionicons
-                name="book-outline"
-                size={isSmallScreen ? 20 : 26}
-                color="#F3BD55"
-              />
+              <Book size={moderateScale(24)} color={colors.primary} />
               <Text style={styles.bookTagText}>{selectedBook.title}</Text>
             </TouchableOpacity>
 
@@ -130,54 +123,32 @@ const CreateSummary: React.FC<CreateSummaryProps> = ({
 
 const getResponsiveStyles = (width: number) => {
   const isSmall = width < 380;
-  const isMedium = width >= 380 && width < 480;
 
   return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: '#302C2C',
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: isSmall ? 12 : 16,
-      paddingVertical: isSmall ? 10 : 12,
-      height: isSmall ? 50 : 56,
-    },
-    backButton: {
-      padding: 4,
-      marginRight: 8,
-    },
-    headerTitle: {
-      color: '#FFF',
-      fontSize: isSmall ? 18 : 20,
-      fontWeight: '400',
-      flex: 1,
-      textAlign: 'center',
-      fontFamily: 'Inter',
-    },
     publishButton: {
-      backgroundColor: '#F3BD55',
-      paddingHorizontal: isSmall ? 14 : 18,
-      paddingVertical: isSmall ? 6 : 8,
-      borderRadius: 15,
-      minWidth: isSmall ? 68 : 74,
+      backgroundColor: colors.primary,
+      paddingHorizontal: moderateScale(18),
+      paddingVertical: moderateScale(8),
+      borderRadius: borderRadius.lg,
+      minWidth: moderateScale(74),
       alignItems: 'center',
     },
     publishButtonText: {
-      color: '#000',
-      fontSize: isSmall ? 14 : 15,
-      fontWeight: '700',
-      fontFamily: 'Inter',
+      color: colors.black,
+      fontSize: moderateScale(fontSize.md),
+      fontWeight: fontWeight.bold,
     },
     content: {
       flex: 1,
-      paddingHorizontal: isSmall ? 16 : 20,
+      paddingHorizontal: spacing.lg,
     },
     bookTagSection: {
-      marginTop: isSmall ? 20 : 24,
-      marginBottom: isSmall ? 16 : 20,
+      marginTop: spacing['2xl'],
+      marginBottom: spacing.xl,
     },
     bookTag: {
       flexDirection: 'row',
@@ -185,60 +156,56 @@ const getResponsiveStyles = (width: number) => {
       backgroundColor: '#474033',
       borderWidth: 1,
       borderColor: '#FFA800',
-      borderRadius: 15,
-      paddingHorizontal: isSmall ? 14 : 17,
-      paddingVertical: isSmall ? 10 : 12,
+      borderRadius: borderRadius.lg,
+      paddingHorizontal: moderateScale(17),
+      paddingVertical: moderateScale(12),
       alignSelf: 'flex-start',
-      gap: isSmall ? 8 : 10,
+      gap: spacing.sm,
     },
     bookTagText: {
-      color: '#F3BD55',
-      fontSize: isSmall ? 13 : 15,
-      fontWeight: '800',
-      fontFamily: 'Montserrat',
+      color: colors.primary,
+      fontSize: moderateScale(fontSize.md),
+      fontWeight: fontWeight.extraBold,
+      fontFamily: fontFamily.montserrat,
     },
     bookTagLabel: {
-      color: '#FFF',
-      fontSize: isSmall ? 11 : 12,
-      fontWeight: '400',
-      fontFamily: 'Inter',
-      marginTop: 10,
+      color: colors.text.primary,
+      fontSize: moderateScale(fontSize.sm),
+      fontWeight: fontWeight.regular,
+      marginTop: spacing.sm,
     },
     summaryCard: {
       backgroundColor: '#343131',
       borderWidth: 1,
       borderColor: '#625454',
-      borderRadius: 15,
-      padding: isSmall ? 16 : 20,
-      minHeight: isSmall ? 250 : 270,
+      borderRadius: borderRadius.lg,
+      padding: spacing.xl,
+      minHeight: moderateScale(isSmall ? 250 : 270),
     },
     pageLabel: {
       color: '#655E5E',
-      fontSize: isSmall ? 11 : 12,
-      fontWeight: '700',
-      fontFamily: 'Inter',
-      marginBottom: 8,
+      fontSize: moderateScale(fontSize.sm),
+      fontWeight: fontWeight.bold,
+      marginBottom: spacing.sm,
     },
     pageTitleInput: {
-      color: '#FFF',
-      fontSize: isSmall ? 14 : 15,
-      fontWeight: '700',
-      fontFamily: 'Inter',
+      color: colors.text.primary,
+      fontSize: moderateScale(fontSize.md),
+      fontWeight: fontWeight.bold,
       padding: 0,
-      marginBottom: 12,
+      marginBottom: spacing.md,
     },
     divider: {
       height: 1,
       backgroundColor: '#655E5E',
-      marginBottom: 14,
+      marginBottom: spacing.md,
     },
     summaryInput: {
-      color: '#FFF',
-      fontSize: isSmall ? 12 : 13,
-      fontWeight: '400',
-      fontFamily: 'Inter',
+      color: colors.text.primary,
+      fontSize: moderateScale(fontSize.sm),
+      fontWeight: fontWeight.regular,
       padding: 0,
-      minHeight: isSmall ? 140 : 160,
+      minHeight: moderateScale(isSmall ? 140 : 160),
     },
   });
 };

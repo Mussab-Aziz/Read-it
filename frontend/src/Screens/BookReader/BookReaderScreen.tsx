@@ -41,7 +41,7 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <ArrowLeft color="#E5E5E5" size={24} />
+            <ChevronLeft color="#E5E5E5" size={24} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Book Reader</Text>
         </View>
@@ -181,6 +181,11 @@ const styles = StyleSheet.create({
   backButton: {
     padding: 4,
     marginRight: 8,
+  },
+  headerTitle: {
+    color: '#FFF',
+    fontSize: 18,
+    fontWeight: '600',
   },
   bookInfo: {
     flex: 1,
