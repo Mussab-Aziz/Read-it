@@ -11,8 +11,11 @@ CREATE TABLE users (
     phone VARCHAR(20) UNIQUE,
     pen_name VARCHAR(100),
     profile_image_url TEXT,
-    password_hash TEXT NOT NULL,
+    password_hash TEXT,
     role VARCHAR(20) NOT NULL CHECK (role IN ('reader', 'author')),
+    auth_provider VARCHAR(20) DEFAULT 'local' CHECK (auth_provider IN ('local', 'google')),
+    provider_user_id VARCHAR(255),
+    profile_image_url_provider TEXT,
     reset_token VARCHAR(255),
     reset_token_expiry TIMESTAMP,
     is_active BOOLEAN DEFAULT TRUE,
@@ -151,6 +154,8 @@ CREATE TABLE saved_books (
 -- Indexes
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_role ON users(role);
+CREATE UNIQUE INDEX idx_provider_user_id ON users(auth_provider, provider_user_id) WHERE provider_user_id IS NOT NULL;
+CREATE INDEX idx_users_auth_provider ON users(auth_provider);
 CREATE INDEX idx_user_genres_user_id ON user_genres(user_id);
 CREATE INDEX idx_books_author_id ON books(author_id);
 CREATE INDEX idx_books_pricing_type ON books(pricing_type);
