@@ -77,6 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
             <X size={28} color={colors.text.primary} />
           </TouchableOpacity>
         )}
+        {!hasLeftAction && <View style={styles.iconPlaceholder} />}
       </View>
 
       {/* Title */}
@@ -92,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Right Action */}
       <View style={styles.rightContainer}>
-        {rightAction}
+        {rightAction || <View style={styles.iconPlaceholder} />}
       </View>
     </View>
   );
@@ -115,12 +116,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   leftContainer: {
-    width: moderateScale(40),
+    minWidth: moderateScale(40),
     alignItems: 'flex-start',
   },
   rightContainer: {
-    width: moderateScale(40),
+    minWidth: moderateScale(40),
     alignItems: 'flex-end',
+  },
+  iconPlaceholder: {
+    width: moderateScale(28),
+    height: moderateScale(28),
   },
   iconButton: {
     padding: spacing.xs,
@@ -132,6 +137,7 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
     textAlign: 'center',
     letterSpacing: 0.5,
+    marginHorizontal: spacing.sm,
   },
 });
 

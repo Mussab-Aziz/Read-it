@@ -58,6 +58,20 @@ export type RootStackParamList = {
   EarningAuthor: undefined;
   PayoutHistoryScreen: undefined;
   PayoutDetailScreen: { payoutId?: string };
+
+  // Content Creation
+  CreateSummary: undefined;
+  CreateShort: undefined;
+  AddAudioBook: undefined;
+
+  // Community
+  CommunityPage: undefined;
+  CommunitySetUpPage: undefined;
+  CommunityFeed: { communityName?: string; bookTitle?: string; chapterTitle?: string };
+
+  // Messages
+  MessagesHome: undefined;
+  ChatScreen: { contactName?: string; contactAvatar?: string; lastSeen?: string };
 };
 
 /**
@@ -112,6 +126,12 @@ export type MainStackParamList = {
   EarningAuthor: undefined;
   PayoutHistoryScreen: undefined;
   PayoutDetailScreen: { payoutId?: string };
+  CreateSummary: undefined;
+  CreateShort: undefined;
+  AddAudioBook: undefined;
+  CommunityPage: undefined;
+  CommunitySetUpPage: undefined;
+  CommunityFeed: { communityName?: string; bookTitle?: string; chapterTitle?: string };
 };
 
 /**
@@ -169,6 +189,16 @@ export const SCREENS = {
   EARNINGS: 'EarningAuthor',
   PAYOUT_HISTORY: 'PayoutHistoryScreen',
   PAYOUT_DETAIL: 'PayoutDetailScreen',
+
+  // Content Creation
+  CREATE_SUMMARY: 'CreateSummary',
+  CREATE_SHORT: 'CreateShort',
+  ADD_AUDIOBOOK: 'AddAudioBook',
+
+  // Community
+  COMMUNITY: 'CommunityPage',
+  COMMUNITY_SETUP: 'CommunitySetUpPage',
+  COMMUNITY_FEED: 'CommunityFeed',
 } as const;
 
 export type ScreenName = typeof SCREENS[keyof typeof SCREENS];

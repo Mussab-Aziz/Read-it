@@ -162,7 +162,10 @@ function HomeScreen({ navigation }: { navigation: any }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.iconButton}>
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={() => navigation.navigate('CommunityPage')}
+        >
           <Menu size={24} color="#FDFCF7" />
         </TouchableOpacity>
 
@@ -172,7 +175,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
           <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('ExplorePage')}>
             <Search size={28} color="#FDFCF7" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
+          <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('MessagesHome')}>
             <MessageCircle size={28} color="#FDFCF7" />
           </TouchableOpacity>
         </View>

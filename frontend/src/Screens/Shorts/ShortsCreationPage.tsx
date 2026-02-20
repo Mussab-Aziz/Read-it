@@ -6,199 +6,217 @@ import {
   TextInput,
   TouchableOpacity,
   StatusBar,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  BookOpen,
+  Hash,
+  ChevronDown,
+} from 'lucide-react-native';
+import { colors, spacing, borderRadius, fontSize, fontWeight } from '../../theme';
+import { moderateScale } from '../../utils/responsive';
+import { Header } from '../../components';
 
-// Types for bottom navigation
-interface NavItemProps {
-  icon: string;
-  label: string;
-}
+const MAX_CHARS = 500;
 
-const CreateShortScreen: React.FC = () => {
+const CreateShortScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const [quote, setQuote] = useState('');
   const [tags, setTags] = useState('');
 
+  const charsRemaining = MAX_CHARS - quote.length;
+  const canPost = quote.trim().length > 0;
+
+  const handlePost = () => {
+    if (canPost) {
+      // Handle post logic
+      console.log('Posting short:', { quote, tags });
+    }
+  };
+
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#1A1A1A" />
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.background.secondary} />
 
-        {/* --- Header --- */}
-        <View style={styles.header}>
-          <TouchableOpacity>
-            <Icon name="chevron-left" size={30} color="#FFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Create Short</Text>
-          <TouchableOpacity style={styles.postButton}>
-            <Text style={styles.postButtonText}>Post</Text>
-          </TouchableOpacity>
-        </View>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        {/* Header */}
+        <Header
+          title="Create Short"
+          onBack={() => navigation?.goBack()}
+          style={{ backgroundColor: colors.background.secondary }}
+          rightAction={
+            <TouchableOpacity
+              style={[styles.postButton, !canPost && styles.postButtonDisabled]}
+              onPress={handlePost}
+              disabled={!canPost}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.postButtonText, !canPost && styles.postButtonTextDisabled]}>
+                Post
+              </Text>
+            </TouchableOpacity>
+          }
+        />
 
-        <View style={styles.divider} />
-
-        {/* --- Content Area --- */}
+        {/* Content Area */}
         <View style={styles.content}>
           {/* Book Tag */}
           <View style={styles.bookTagContainer}>
-            <View style={styles.bookTag}>
-              <Icon name="book-open-variant" size={16} color="#FFD700" />
-              <Text style={styles.bookTagText}>Lords Of the rings</Text>
-            </View>
+            <TouchableOpacity style={styles.bookTag} activeOpacity={0.7}>
+              <BookOpen size={moderateScale(16)} color={colors.primary} />
+              <Text style={styles.bookTagText} numberOfLines={1}>
+                Lords Of the rings
+              </Text>
+              <ChevronDown size={moderateScale(14)} color={colors.primary} />
+            </TouchableOpacity>
           </View>
 
           {/* Quote Input */}
-          <TextInput
-            style={styles.quoteInput}
-            placeholder="Type Your quote or excerpt here"
-            placeholderTextColor="#666"
-            multiline
-            value={quote}
-            onChangeText={setQuote}
-          />
+          <View style={styles.quoteArea}>
+            <TextInput
+              style={styles.quoteInput}
+              placeholder={'"Type your quote or excerpt here..."'}
+              placeholderTextColor="rgba(255,255,255,0.2)"
+              multiline
+              value={quote}
+              onChangeText={(text) => {
+                if (text.length <= MAX_CHARS) setQuote(text);
+              }}
+              maxLength={MAX_CHARS}
+              textAlignVertical="center"
+            />
+          </View>
 
           {/* Tags Input Area */}
           <View style={styles.tagsWrapper}>
             <View style={styles.tagsInputBox}>
-              <Icon name="pound" size={18} color="#FFD700" />
+              <Hash size={moderateScale(18)} color={colors.primary} strokeWidth={2.5} />
               <TextInput
                 style={styles.tagInput}
-                placeholder="Add Tags (e.g .#wisdom #strategy)"
-                placeholderTextColor="#999"
+                placeholder="Add tags (e.g. #wisdom #strategy)"
+                placeholderTextColor={colors.text.tertiary}
                 value={tags}
                 onChangeText={setTags}
               />
             </View>
-            <Text style={styles.charCount}>{quote.length}/500</Text>
+            <Text
+              style={[
+                styles.charCount,
+                charsRemaining < 50 && styles.charCountWarning,
+              ]}
+            >
+              {quote.length}/{MAX_CHARS}
+            </Text>
           </View>
         </View>
 
-        {/* --- Bottom Toolbar --- */}
-        <View style={styles.bottomToolbar}>
-          <ToolbarItem icon="book-outline" label="Tag Book" />
-          <ToolbarItem icon="home-outline" label="Home" />
-          <ToolbarItem icon="format-align-center" label="Align" />
-          <ToolbarItem icon="format-size" label="Size" />
-        </View>
-      </SafeAreaView>
-    </SafeAreaProvider>
+
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
-// Reusable Toolbar Component
-const ToolbarItem: React.FC<NavItemProps> = ({ icon, label }) => (
-  <TouchableOpacity style={styles.toolbarItem}>
-    <Icon name={icon} size={26} color="#FFD700" />
-    <Text style={styles.toolbarLabel}>{label}</Text>
-  </TouchableOpacity>
-);
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#222222',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    height: 60,
-  },
-  headerTitle: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: '600',
+    backgroundColor: colors.background.secondary,
   },
   postButton: {
-    backgroundColor: '#FFD700',
-    paddingVertical: 6,
-    paddingHorizontal: 20,
-    borderRadius: 20,
+    backgroundColor: colors.primary,
+    paddingVertical: moderateScale(8),
+    paddingHorizontal: moderateScale(18),
+    borderRadius: borderRadius['2xl'],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  postButtonDisabled: {
+    backgroundColor: 'rgba(243, 189, 85, 0.3)',
   },
   postButtonText: {
-    color: '#000',
-    fontWeight: 'bold',
-    fontSize: 14,
+    color: colors.black,
+    fontWeight: fontWeight.bold,
+    fontSize: moderateScale(fontSize.sm),
+    letterSpacing: 0.3,
   },
-  divider: {
-    height: 1,
-    backgroundColor: '#444',
-    width: '100%',
+  postButtonTextDisabled: {
+    color: 'rgba(0,0,0,0.4)',
   },
   content: {
     flex: 1,
-    padding: 20,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
   },
   bookTagContainer: {
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: spacing['3xl'],
   },
   bookTag: {
     flexDirection: 'row',
-    backgroundColor: '#1A1A1A',
-    paddingVertical: 8,
-    paddingHorizontal: 15,
-    borderRadius: 8,
+    backgroundColor: 'rgba(243, 189, 85, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(243, 189, 85, 0.3)',
+    paddingVertical: moderateScale(10),
+    paddingHorizontal: moderateScale(16),
+    borderRadius: borderRadius['2xl'],
     alignItems: 'center',
+    gap: spacing.sm,
+    maxWidth: '70%',
   },
   bookTagText: {
-    color: '#FFF',
-    marginLeft: 8,
-    fontSize: 13,
-    fontWeight: '500',
+    color: colors.text.primary,
+    fontSize: moderateScale(fontSize.sm),
+    fontWeight: fontWeight.semiBold,
+    flex: 1,
+  },
+  quoteArea: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
   },
   quoteInput: {
-    color: '#FFF',
-    fontSize: 22,
+    color: colors.text.primary,
+    fontSize: moderateScale(22),
     textAlign: 'center',
-    height: 200,
-    textAlignVertical: 'top',
+    fontWeight: fontWeight.medium,
+    lineHeight: moderateScale(34),
+    minHeight: moderateScale(180),
+    letterSpacing: 0.3,
   },
   tagsWrapper: {
-    position: 'absolute',
-    bottom: 20,
-    left: 20,
-    right: 20,
+    paddingBottom: spacing.md,
   },
   tagsInputBox: {
     flexDirection: 'row',
-    backgroundColor: '#333',
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    borderRadius: 15,
+    backgroundColor: colors.background.primary,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: moderateScale(14),
+    borderRadius: borderRadius.xl,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+    gap: spacing.sm,
   },
   tagInput: {
-    color: '#FFF',
+    color: colors.text.primary,
     flex: 1,
-    marginLeft: 10,
-    fontSize: 14,
+    fontSize: moderateScale(fontSize.md),
   },
   charCount: {
-    color: '#666',
+    color: colors.text.tertiary,
     textAlign: 'right',
-    marginTop: 10,
-    fontSize: 12,
+    marginTop: spacing.sm,
+    fontSize: moderateScale(fontSize.xs),
+    fontWeight: fontWeight.medium,
   },
-  bottomToolbar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 15,
-    backgroundColor: '#1A1A1A',
-    borderTopWidth: 1,
-    borderTopColor: '#333',
+  charCountWarning: {
+    color: colors.status.warning,
   },
-  toolbarItem: {
-    alignItems: 'center',
-  },
-  toolbarLabel: {
-    color: '#FFD700',
-    fontSize: 10,
-    marginTop: 5,
-    fontWeight: '600',
-  },
+
 });
 
 export default CreateShortScreen;

@@ -6,12 +6,12 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
-  SafeAreaView,
   useWindowDimensions,
   Image,
   FlatList,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MessageSquarePlus, Search, CheckCheck } from 'lucide-react-native';
 
 interface Message {
   id: string;
@@ -23,19 +23,7 @@ interface Message {
   isRead?: boolean;
 }
 
-interface MessagesProps {
-  onOpenMenu: () => void;
-  onSearch: () => void;
-  onMessagePress: (messageId: string) => void;
-  onNewMessage: () => void;
-}
-
-const Messages: React.FC<MessagesProps> = ({
-  onOpenMenu,
-  onSearch,
-  onMessagePress,
-  onNewMessage,
-}) => {
+const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const { width } = useWindowDimensions();
   const styles = getResponsiveStyles(width);
   const isSmallScreen = width < 380;
@@ -136,7 +124,13 @@ const Messages: React.FC<MessagesProps> = ({
   const renderMessageItem = ({ item }: { item: Message }) => (
     <TouchableOpacity
       style={styles.messageItem}
-      onPress={() => onMessagePress(item.id)}
+      onPress={() =>
+        navigation?.navigate('ChatScreen', {
+          contactName: item.name,
+          contactAvatar: item.avatar,
+          lastSeen: 'Last seen recently',
+        })
+      }
       activeOpacity={0.7}
     >
       <Image source={{ uri: item.avatar }} style={styles.avatar} />
@@ -145,8 +139,7 @@ const Messages: React.FC<MessagesProps> = ({
         <View style={styles.messageHeader}>
           <Text style={styles.name}>{item.name}</Text>
           {item.isRead && (
-            <Ionicons
-              name="checkmark-done"
+            <CheckCheck
               size={isSmallScreen ? 14 : 16}
               color="#F3BD55"
               style={styles.readIcon}
@@ -171,14 +164,12 @@ const Messages: React.FC<MessagesProps> = ({
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onOpenMenu} style={styles.menuButton}>
-          <Ionicons name="menu" size={isSmallScreen ? 24 : 28} color="#FFF" />
-        </TouchableOpacity>
+        <View style={styles.headerSpacer} />
 
         <Text style={styles.headerTitle}>Messages</Text>
 
-        <TouchableOpacity onPress={onSearch} style={styles.searchButton}>
-          <Ionicons name="search" size={isSmallScreen ? 24 : 28} color="#FFF" />
+        <TouchableOpacity style={styles.searchButton}>
+          <Search size={isSmallScreen ? 24 : 28} color="#FFF" />
         </TouchableOpacity>
       </View>
 
@@ -192,9 +183,8 @@ const Messages: React.FC<MessagesProps> = ({
       />
 
       {/* Floating Action Button */}
-      <TouchableOpacity style={styles.fab} onPress={onNewMessage}>
-        <Ionicons
-          name="chatbubbles"
+      <TouchableOpacity style={styles.fab} onPress={() => {}}>
+        <MessageSquarePlus
           size={isSmallScreen ? 24 : 28}
           color="#3A3A3A"
         />
@@ -221,7 +211,7 @@ const getResponsiveStyles = (width: number) => {
       paddingVertical: isSmall ? 12 : 14,
       height: isSmall ? 56 : 60,
     },
-    menuButton: {
+    headerSpacer: {
       padding: 4,
       width: isSmall ? 36 : 40,
     },

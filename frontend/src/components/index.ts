@@ -21,6 +21,9 @@ export { default as Toast } from './Toast';
 // Keep the existing FilePicker
 export { default as FilePicker } from './FilePicker';
 
+// Modals
+export { UploadOptionsModal, type UploadOptionsModalProps } from './UploadOptionsModal';
+
 // Re-export lucide icons for convenience (directly from lucide-react-native)
 export {
   Menu,

@@ -25,13 +25,6 @@ interface Section {
   communities: Community[];
 }
 
-interface CommunityProps {
-  onBack: () => void;
-  onSearch: () => void;
-  onCommunityPress: (communityId: string) => void;
-  onCreateCommunity: () => void;
-}
-
 const communityList: Community[] = [
   {
     id: '1',
@@ -79,12 +72,7 @@ const StackedAvatars: React.FC<{ avatar: string; size: number }> = ({ avatar, si
   </View>
 );
 
-const CommunityScreen: React.FC<CommunityProps> = ({
-  onBack,
-  onSearch,
-  onCommunityPress,
-  onCreateCommunity,
-}) => {
+const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const { width } = useWindowDimensions();
   const styles = getResponsiveStyles(width);
   const isSmallScreen = width < 380;
@@ -135,7 +123,7 @@ const CommunityScreen: React.FC<CommunityProps> = ({
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.headerButton}>
+        <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.headerButton}>
           <Ionicons
             name="chevron-back"
             size={isSmallScreen ? 22 : 26}
@@ -145,7 +133,7 @@ const CommunityScreen: React.FC<CommunityProps> = ({
 
         <Text style={styles.headerTitle}>Community</Text>
 
-        <TouchableOpacity onPress={onSearch} style={styles.headerButton}>
+        <TouchableOpacity style={styles.headerButton}>
           <Ionicons
             name="search-outline"
             size={isSmallScreen ? 22 : 26}
@@ -191,7 +179,13 @@ const CommunityScreen: React.FC<CommunityProps> = ({
                   <TouchableOpacity
                     key={community.id}
                     style={styles.communityItem}
-                    onPress={() => onCommunityPress(community.id)}
+                    onPress={() => {
+                      if (section.id === 'yours') {
+                        navigation?.navigate('CommunityFeed', { communityName: community.name });
+                      } else {
+                        navigation?.navigate('ChatScreen', { contactName: community.name });
+                      }
+                    }}
                     activeOpacity={0.7}
                   >
                     <StackedAvatars avatar={community.avatar} size={avatarSize} />
@@ -219,7 +213,7 @@ const CommunityScreen: React.FC<CommunityProps> = ({
       <View style={styles.footer}>
         <TouchableOpacity
           style={styles.createButton}
-          onPress={onCreateCommunity}
+          onPress={() => navigation?.navigate('CommunitySetUpPage')}
           activeOpacity={0.8}
         >
           <Ionicons

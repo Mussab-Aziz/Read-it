@@ -23,12 +23,8 @@ interface Post {
 }
 
 interface CommunityFeedProps {
-  onBack: () => void;
-  bookTitle?: string;
-  chapterTitle?: string;
-  onPostPress?: (postId: string) => void;
-  onNewPost?: () => void;
-  onPostMenu?: (postId: string) => void;
+  navigation?: any;
+  route?: any;
 }
 
 const initialPosts: Post[] = [
@@ -65,13 +61,12 @@ const initialPosts: Post[] = [
 ];
 
 const CommunityFeed: React.FC<CommunityFeedProps> = ({
-  onBack,
-  bookTitle = 'The Book Lord of the rings',
-  chapterTitle = 'Chapter 1: The Earth',
-  onPostPress,
-  onNewPost,
-  onPostMenu,
+  navigation,
+  route,
 }) => {
+  const communityName = route?.params?.communityName ?? 'Atomic Habits Community';
+  const bookTitle = route?.params?.bookTitle ?? 'The Book of Atomic Habits';
+  const chapterTitle = route?.params?.chapterTitle ?? 'Chapter 1: The Tiny Changes';
   const [activeTab, setActiveTab] = useState<'trending' | 'new'>('trending');
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const { width } = useWindowDimensions();
@@ -96,7 +91,7 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
     <TouchableOpacity
       style={styles.postCard}
       activeOpacity={0.85}
-      onPress={() => onPostPress?.(item.id)}
+      onPress={() => {}}
     >
       {/* Post Header */}
       <View style={styles.postHeader}>
@@ -114,7 +109,7 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
           </View>
         </View>
         <TouchableOpacity
-          onPress={() => onPostMenu?.(item.id)}
+          onPress={() => {}}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Ionicons
@@ -169,7 +164,7 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+        <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backButton}>
           <Ionicons
             name="chevron-back"
             size={isSmallScreen ? 22 : 26}
@@ -249,7 +244,7 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
       {/* Floating Action Button */}
       <TouchableOpacity
         style={styles.fab}
-        onPress={onNewPost}
+        onPress={() => {}}
         activeOpacity={0.85}
       >
         <Ionicons

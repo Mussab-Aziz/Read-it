@@ -6,14 +6,14 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
-  SafeAreaView,
   useWindowDimensions,
   Image,
   KeyboardAvoidingView,
   Platform,
   FlatList,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChevronLeft, MoreVertical, Smile, Mic, Paperclip, CheckCheck } from 'lucide-react-native';
 
 interface ChatMessage {
   id: string;
@@ -23,21 +23,10 @@ interface ChatMessage {
   isRead?: boolean;
 }
 
-interface ChatScreenProps {
-  onBack: () => void;
-  contactName: string;
-  contactAvatar: string;
-  lastSeen: string;
-  onMenu: () => void;
-}
-
-const ChatScreen: React.FC<ChatScreenProps> = ({
-  onBack,
-  contactName = 'Jacob Jones',
-  contactAvatar = 'https://i.pravatar.cc/150?img=12',
-  lastSeen = 'Last seen 5 Minutes ago',
-  onMenu,
-}) => {
+const ChatScreen: React.FC<{ navigation?: any; route?: any }> = ({ navigation, route }) => {
+  const contactName = route?.params?.contactName ?? 'Jacob Jones';
+  const contactAvatar = route?.params?.contactAvatar ?? 'https://i.pravatar.cc/150?img=12';
+  const lastSeen = route?.params?.lastSeen ?? 'Last seen 5 minutes ago';
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -118,8 +107,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
           <View style={[styles.timeContainer, item.isSent && styles.sentTimeContainer]}>
             <Text style={styles.timeText}>{item.time}</Text>
             {item.isSent && item.isRead && (
-              <Ionicons
-                name="checkmark-done"
+              <CheckCheck
                 size={isSmallScreen ? 14 : 16}
                 color="#9C9C9C"
                 style={styles.checkIcon}
@@ -140,9 +128,8 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={onBack} style={styles.backButton}>
-            <Ionicons
-              name="chevron-back"
+          <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backButton}>
+            <ChevronLeft
               size={isSmallScreen ? 24 : 28}
               color="#FFF"
             />
@@ -155,9 +142,8 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
             <Text style={styles.lastSeen}>{lastSeen}</Text>
           </View>
 
-          <TouchableOpacity onPress={onMenu} style={styles.menuButton}>
-            <Ionicons
-              name="ellipsis-vertical"
+          <TouchableOpacity style={styles.menuButton}>
+            <MoreVertical
               size={isSmallScreen ? 20 : 24}
               color="#FFF"
             />
@@ -177,8 +163,7 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
         {/* Input Bar */}
         <View style={styles.inputContainer}>
           <TouchableOpacity style={styles.iconButton}>
-            <Ionicons
-              name="happy-outline"
+            <Smile
               size={isSmallScreen ? 22 : 24}
               color="#9C9C9C"
             />
@@ -196,16 +181,14 @@ const ChatScreen: React.FC<ChatScreenProps> = ({
           />
 
           <TouchableOpacity style={styles.iconButton}>
-            <Ionicons
-              name="mic-outline"
+            <Mic
               size={isSmallScreen ? 22 : 24}
               color="#9C9C9C"
             />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.iconButton}>
-            <Ionicons
-              name="attach-outline"
+            <Paperclip
               size={isSmallScreen ? 22 : 24}
               color="#9C9C9C"
             />

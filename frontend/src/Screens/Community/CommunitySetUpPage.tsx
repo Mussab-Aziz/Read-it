@@ -9,76 +9,82 @@ import {
   ScrollView,
   Image,
   Switch,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Rocket } from 'lucide-react-native';
+import Header from '../../components/Header';
+import theme from '../../theme';
+import { moderateScale } from '../../utils';
 
-// FIX: Resolves the "Cannot find name 'width'" error from your earlier terminal logs
-const { width } = Dimensions.get('window');
-
-const SetupCommunity: React.FC = () => {
+const SetupCommunity: React.FC<{ navigation?: any }> = ({ navigation }) => {
+  const { width } = useWindowDimensions();
   const [isPrivate, setIsPrivate] = useState(true);
   const [isApprovedOnly, setIsApprovedOnly] = useState(true);
+  const [description, setDescription] = useState('');
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#2D2B2B" />
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={theme.colors.background.primary} />
 
-        {/* --- Header --- */}
-        <View style={styles.header}>
-          <TouchableOpacity>
-            <Icon name="chevron-left" size={30} color="#FFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Setup Community</Text>
-          <View style={{ width: 30 }} />
-        </View>
+      <Header
+        title="Setup Community"
+        onBack={() => navigation?.goBack()}
+      />
 
-        <ScrollView contentContainerStyle={styles.content}>
-          {/* Community Details Section */}
+      <ScrollView 
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Community Details Section */}
+        <View style={styles.sectionContainer}>
           <Text style={styles.sectionLabel}>Community Details</Text>
           <View style={styles.detailsCard}>
-            <Image
-              source={{ uri: 'https://m.media-amazon.com/images/I/81bsw6fnUiL._AC_UF1000,1000_QL80_.jpg' }}
-              style={styles.bookThumb}
-            />
+            <View style={styles.imageWrapper}>
+              <Image
+                source={{ uri: 'https://m.media-amazon.com/images/I/81bsw6fnUiL._AC_UF1000,1000_QL80_.jpg' }}
+                style={styles.bookThumb}
+              />
+            </View>
             <View style={styles.bookInfo}>
               <Text style={styles.infoLabel}>Community Name</Text>
               <Text style={styles.bookTitleText}>Rich Dad</Text>
-              <Text style={styles.infoLabel}>Linked Books</Text>
-              <View style={styles.authorRow}>
-                <Icon name="book-open-variant" size={16} color="#FFD700" />
-                <Text style={styles.authorName}>James Clear</Text>
-              </View>
+              <Text style={[styles.infoLabel, { marginTop: theme.spacing.sm }]}>Linked Books</Text>
+              <Text style={styles.authorName}>Psychology of Money</Text>
             </View>
           </View>
           <Text style={styles.noteText}>The community name is permanently linked to the book title</Text>
+        </View>
 
-          {/* About This Group Section */}
-          <Text style={styles.sectionLabelGold}>About This Group</Text>
+        {/* About This Group Section */}
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionLabel}>About This Community</Text>
           <View style={styles.inputCard}>
-            <Text style={styles.cardTitle}>Chapter-wise Threads</Text>
+            <Text style={styles.inputLabel}>Description</Text>
             <TextInput
               style={styles.textArea}
               placeholder="What is this community about? e.g 'A place to discuss daily habits and progress...'"
-              placeholderTextColor="#555"
+              placeholderTextColor={theme.colors.text.tertiary}
               multiline
               numberOfLines={4}
+              value={description}
+              onChangeText={setDescription}
             />
           </View>
+        </View>
 
-          {/* Settings Section */}
-          <Text style={styles.sectionLabelGold}>Settings</Text>
+        {/* Settings Section */}
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionLabel}>Community Settings</Text>
           
           <View style={styles.settingRow}>
             <View style={styles.settingText}>
               <Text style={styles.cardTitle}>Private Community</Text>
-              <Text style={styles.settingSub}>Auto-create dedicated discussion channels for all 20 chapters.</Text>
+              <Text style={styles.settingSub}>Auto-create dedicated discussion channels for all chapters.</Text>
             </View>
             <Switch
-              trackColor={{ false: '#444', true: '#F3C15F' }}
-              thumbColor={isPrivate ? '#FFF' : '#f4f3f4'}
+              trackColor={{ false: theme.colors.background.tertiary, true: theme.colors.primary }}
+              thumbColor={isPrivate ? theme.colors.white : theme.colors.text.secondary}
               onValueChange={setIsPrivate}
               value={isPrivate}
             />
@@ -86,160 +92,214 @@ const SetupCommunity: React.FC = () => {
 
           <View style={styles.settingRow}>
             <View style={styles.settingText}>
-              <Text style={styles.settingSub}>Only approved members can view and post content.</Text>
+              <Text style={styles.cardTitle}>Approval Required</Text>
+              <Text style={styles.settingSub}>New members need approval to view and post content.</Text>
             </View>
             <Switch
-              trackColor={{ false: '#444', true: '#F3C15F' }}
-              thumbColor={isApprovedOnly ? '#FFF' : '#f4f3f4'}
+              trackColor={{ false: theme.colors.background.tertiary, true: theme.colors.primary }}
+              thumbColor={isApprovedOnly ? theme.colors.white : theme.colors.text.secondary}
               onValueChange={setIsApprovedOnly}
               value={isApprovedOnly}
             />
           </View>
+        </View>
 
-          {/* Launch Button */}
-          <TouchableOpacity style={styles.launchButton}>
-            <Text style={styles.launchButtonText}>launch Community</Text>
-            <Icon name="rocket-launch" size={24} color="#000" style={styles.rocketIcon} />
+        {/* Launch Button */}
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity 
+            style={styles.launchButton}
+            activeOpacity={0.85}
+            onPress={() => {
+              // Handle launch community
+              console.log('Launching community:', { isPrivate, isApprovedOnly, description });
+            }}
+          >
+            <Rocket size={moderateScale(20)} color="#000" style={styles.rocketIcon} />
+            <Text style={styles.launchButtonText}>Launch Community</Text>
           </TouchableOpacity>
-        </ScrollView>
-      </SafeAreaView>
-    </SafeAreaProvider>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#2D2B2B',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    height: 60,
-    borderBottomWidth: 0.5,
-    borderBottomColor: '#444',
-  },
-  headerTitle: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: 'bold',
+    backgroundColor: theme.colors.background.primary,
   },
   content: {
-    padding: 20,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.xl,
+  },
+  sectionContainer: {
+    marginBottom: theme.spacing.xl,
   },
   sectionLabel: {
-    color: '#F3C15F',
-    fontSize: 14,
+    color: theme.colors.primary,
+    fontSize: moderateScale(13),
     fontWeight: '600',
-    marginBottom: 10,
+    letterSpacing: 0.5,
+    marginBottom: theme.spacing.md,
+    textTransform: 'uppercase',
   },
-  sectionLabelGold: {
-    color: '#F3C15F',
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginTop: 25,
-    marginBottom: 15,
-  },
+  /* Community Details Card */
   detailsCard: {
     flexDirection: 'row',
-    backgroundColor: '#383636',
-    borderRadius: 15,
-    padding: 20,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: moderateScale(16),
+    padding: theme.spacing.lg,
     borderWidth: 1,
-    borderColor: '#444',
+    borderColor: 'rgba(243, 189, 85, 0.15)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  imageWrapper: {
+    borderRadius: moderateScale(12),
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 2,
   },
   bookThumb: {
-    width: 80,
-    height: 110,
-    borderRadius: 8,
+    width: moderateScale(90),
+    height: moderateScale(120),
+    borderRadius: moderateScale(12),
   },
   bookInfo: {
-    marginLeft: 20,
+    flex: 1,
+    marginLeft: theme.spacing.lg,
     justifyContent: 'center',
   },
   infoLabel: {
-    color: '#666',
-    fontSize: 12,
-    marginBottom: 2,
+    color: theme.colors.text.tertiary,
+    fontSize: moderateScale(11),
+    fontWeight: '500',
+    marginBottom: 4,
+    letterSpacing: 0.3,
   },
   bookTitleText: {
-    color: '#FFF',
-    fontSize: 22,
-    fontWeight: 'bold',
-    marginBottom: 10,
+    color: theme.colors.text.primary,
+    fontSize: moderateScale(18),
+    fontWeight: '700',
+    marginBottom: theme.spacing.md,
+    lineHeight: 24,
   },
   authorRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   authorName: {
-    color: '#F3C15F',
-    marginLeft: 8,
-    fontSize: 14,
+    color: theme.colors.primary,
+    fontSize: moderateScale(13),
     fontWeight: '600',
   },
   noteText: {
-    color: '#444',
-    fontSize: 11,
+    color: theme.colors.text.tertiary,
+    fontSize: moderateScale(12),
     textAlign: 'center',
-    marginTop: 10,
+    marginTop: theme.spacing.md,
+    lineHeight: 16,
+    fontWeight: '500',
   },
+  /* Input Card */
   inputCard: {
-    backgroundColor: '#383636',
-    borderRadius: 15,
-    padding: 15,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: moderateScale(16),
+    padding: theme.spacing.lg,
     borderWidth: 1,
-    borderColor: '#444',
+    borderColor: 'rgba(243, 189, 85, 0.15)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  cardTitle: {
-    color: '#FFF',
-    fontSize: 15,
+  inputLabel: {
+    color: theme.colors.text.primary,
+    fontSize: moderateScale(14),
     fontWeight: '600',
-    marginBottom: 8,
+    marginBottom: theme.spacing.md,
   },
   textArea: {
-    color: '#FFF',
-    fontSize: 13,
+    color: theme.colors.text.primary,
+    fontSize: moderateScale(13),
     textAlignVertical: 'top',
-    height: 80,
+    height: moderateScale(100),
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    borderRadius: moderateScale(12),
+    borderWidth: 1,
+    borderColor: 'rgba(243, 189, 85, 0.1)',
+    fontFamily: theme.fontFamily.regular,
   },
+  /* Settings Section */
   settingRow: {
     flexDirection: 'row',
-    backgroundColor: '#383636',
-    borderRadius: 15,
-    padding: 15,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: moderateScale(16),
+    padding: theme.spacing.lg,
     borderWidth: 1,
-    borderColor: '#444',
+    borderColor: 'rgba(243, 189, 85, 0.15)',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: theme.spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
   },
   settingText: {
     flex: 1,
-    paddingRight: 10,
+    paddingRight: theme.spacing.md,
+  },
+  cardTitle: {
+    color: theme.colors.text.primary,
+    fontSize: moderateScale(14),
+    fontWeight: '600',
+    marginBottom: theme.spacing.sm,
   },
   settingSub: {
-    color: '#555',
-    fontSize: 11,
+    color: theme.colors.text.tertiary,
+    fontSize: moderateScale(12),
+    lineHeight: 16,
+    fontWeight: '500',
+  },
+  /* Launch Button */
+  buttonContainer: {
+    marginTop: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
   },
   launchButton: {
-    backgroundColor: '#F3C15F',
+    backgroundColor: theme.colors.primary,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 15,
-    borderRadius: 15,
-    marginTop: 30,
-    marginBottom: 20,
+    paddingVertical: moderateScale(14),
+    paddingHorizontal: theme.spacing.lg,
+    borderRadius: moderateScale(14),
+    shadowColor: theme.colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 5,
   },
   launchButtonText: {
     color: '#000',
-    fontWeight: 'bold',
-    fontSize: 18,
+    fontWeight: '700',
+    fontSize: moderateScale(16),
+    marginLeft: theme.spacing.md,
+    letterSpacing: 0.3,
   },
   rocketIcon: {
-    marginLeft: 10,
+    marginRight: theme.spacing.sm,
   },
 });
 

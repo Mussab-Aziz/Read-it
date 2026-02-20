@@ -18,6 +18,7 @@ import {
   Bookmark,
 } from 'lucide-react-native';
 import BottomNav from '../../components/BottomNav';
+import UploadOptionsModal from '../../components/UploadOptionsModal';
 import { 
   getPublishedBooks, 
   getBookOfTheDay, 
@@ -51,6 +52,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
   const [books, setBooks] = useState<Book[]>([]);
   const [bookOfDay, setBookOfDay] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showUploadOptions, setShowUploadOptions] = useState(false);
   const recommendationsRef = React.useRef<FlatList>(null);
   const popularRef = React.useRef<FlatList>(null);
 
@@ -96,7 +98,10 @@ function HomeScreen({ navigation }: { navigation: any }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.iconButton}>
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={() => navigation.navigate('CommunityPage')}
+        >
           <Menu size={24} color="#FDFCF7" />
         </TouchableOpacity>
 
@@ -106,7 +111,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
           <TouchableOpacity style={styles.iconButton}>
             <Search size={28} color="#FDFCF7" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
+          <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('MessagesHome')}>
             <MessageCircle size={28} color="#FDFCF7" />
           </TouchableOpacity>
         </View>
@@ -186,6 +191,13 @@ function HomeScreen({ navigation }: { navigation: any }) {
           activeTab="Home"
           mode="author"
           onNavigate={(screen) => navigation.navigate(screen)}
+          onUploadPress={() => setShowUploadOptions(true)}
+        />
+
+        <UploadOptionsModal
+          visible={showUploadOptions}
+          onClose={() => setShowUploadOptions(false)}
+          onSelectOption={(screen) => navigation.navigate(screen)}
         />
     </SafeAreaView>
   );

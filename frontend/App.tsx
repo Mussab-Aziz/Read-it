@@ -36,6 +36,14 @@ import MyUploadsReader from './src/Screens/ReaderUploads/MyUploadsReader';
 import UploadBookReader from './src/Screens/ReaderUploads/UploadBookReader';
 import BookDetailForFreeBooks from './src/Screens/SearchBooks/BookDetailForFreeBooks';
 import OrderCompletionPage from './src/Screens/PurchaseBook/OrderCompletionPage';
+import CreateSummary from './src/Screens/BookSummary/CreateSummaryPage';
+import CreateShortScreen from './src/Screens/Shorts/ShortsCreationPage';
+import AddAudioBook from './src/Screens/AudioBooks/AudioBookUpload';
+import MessagesHome from './src/Screens/Messages/MessagesHome';
+import ChatScreen from './src/Screens/Messages/Chatting';
+import CommunityPage from './src/Screens/Community/CommunityPage';
+import CommunitySetUpPage from './src/Screens/Community/CommunitySetUpPage';
+import CommunityFeed from './src/Screens/Community/CommunityFeed';
 
 export type RootStackParamList = {
   SignupOptions: undefined;
@@ -79,6 +87,14 @@ export type RootStackParamList = {
   OrderCompletionPage: undefined;
   MyUploadsReader: undefined;
   UploadBookReader: undefined;
+  CreateSummary: undefined;
+  CreateShort: undefined;
+  AddAudioBook: undefined;
+  MessagesHome: undefined;
+  ChatScreen: { contactName?: string; contactAvatar?: string; lastSeen?: string };
+  CommunityPage: undefined;
+  CommunitySetUpPage: undefined;
+  CommunityFeed: { communityName?: string; bookTitle?: string; chapterTitle?: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -139,6 +155,24 @@ export default function App() {
             <Stack.Screen name="OrderCompletionPage" component={OrderCompletionPage} />
             <Stack.Screen name="MyUploadsReader" component={MyUploadsReader} />
             <Stack.Screen name="UploadBookReader" component={UploadBookReader} />
+            <Stack.Screen name="CreateSummary" component={CreateSummary} />
+            <Stack.Screen name="CreateShort" component={CreateShortScreen} />
+            <Stack.Screen name="AddAudioBook" component={AddAudioBook} />
+            <Stack.Screen name="MessagesHome" component={MessagesHome} />
+            <Stack.Screen name="ChatScreen" component={ChatScreen} />
+            <Stack.Screen
+              name="CommunityPage"
+              component={CommunityPage}
+              options={{ animation: 'slide_from_left' }}
+            />
+            <Stack.Screen
+              name="CommunitySetUpPage"
+              component={CommunitySetUpPage}
+            />
+            <Stack.Screen
+              name="CommunityFeed"
+              component={CommunityFeed}
+            />
           </Stack.Navigator>
         </NavigationContainer>
       </StripeProvider>

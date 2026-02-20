@@ -30,6 +30,7 @@ import {
   FileBarChart2
 } from 'lucide-react-native';
 import BottomNav from '../../../components/BottomNav';
+import UploadOptionsModal from '../../../components/UploadOptionsModal';
 import authService, { User as UserType } from '../../../services/authService';
 
 const { width } = Dimensions.get('window');
@@ -40,6 +41,7 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
   const [user, setUser] = useState<UserType | null>(null);
   const [loading, setLoading] = useState(true);
   const [switchingRole, setSwitchingRole] = useState(false);
+  const [showUploadOptions, setShowUploadOptions] = useState(false);
 
   useEffect(() => {
     loadUserData();
@@ -237,6 +239,13 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
         activeTab="Profile"
         mode="author"
         onNavigate={(screen) => navigation.navigate(screen)}
+        onUploadPress={() => setShowUploadOptions(true)}
+      />
+
+      <UploadOptionsModal
+        visible={showUploadOptions}
+        onClose={() => setShowUploadOptions(false)}
+        onSelectOption={(screen) => navigation.navigate(screen)}
       />
     </SafeAreaView>
   );

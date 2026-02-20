@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomNav from '../../components/BottomNav';
+import UploadOptionsModal from '../../components/UploadOptionsModal';
 import Icon from '../../components/Icon';
 import { colors } from '../../theme';
 import { launchImageLibrary, ImageLibraryOptions, Asset } from 'react-native-image-picker';
@@ -61,6 +62,7 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
   const [pricingType, setPricingType] = useState<'free' | 'paid'>('paid');
   const [manuscriptFile, setManuscriptFile] = useState<{name: string; uri: string; type?: string; data?: string} | null>(null);
   const [showFilePicker, setShowFilePicker] = useState(false);
+  const [showUploadOptions, setShowUploadOptions] = useState(false);
 
   const [categories, setCategories] = useState<Category[]>([
     { id: '1', name: 'Action', selected: false },
@@ -546,6 +548,13 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
         activeTab="Upload"
         mode="author"
         onNavigate={(screen) => navigation?.navigate(screen)}
+        onUploadPress={() => setShowUploadOptions(true)}
+      />
+
+      <UploadOptionsModal
+        visible={showUploadOptions}
+        onClose={() => setShowUploadOptions(false)}
+        onSelectOption={(screen) => navigation?.navigate(screen)}
       />
 
       {/* File Picker Modal */}
