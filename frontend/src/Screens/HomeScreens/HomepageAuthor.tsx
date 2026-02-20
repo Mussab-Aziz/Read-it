@@ -190,7 +190,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
         <BottomNav
           activeTab="Home"
           mode="author"
-          onNavigate={(screen) => navigation.navigate(screen)}
+          onNavigate={(screen, animation) => navigation.navigate(screen as never, { animation } as never)}
           onUploadPress={() => setShowUploadOptions(true)}
         />
 

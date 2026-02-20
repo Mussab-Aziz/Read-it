@@ -16,12 +16,8 @@ import {
   MessageCircle,
   ChevronRight,
   Bookmark,
-  BookOpen,
-  Clock,
-  Home as HomeIcon,
-  ShoppingCart,
-  User,
 } from 'lucide-react-native';
+import BottomNav from '../../components/BottomNav';
 import { 
   getPublishedBooks, 
   getBookOfTheDay, 
@@ -30,6 +26,7 @@ import {
   Book 
 } from '../../services/bookService';
 import savedBooksService from '../../services/savedBooksService';
+import ReadingOptionsModal from '../../components/ReadingOptionsModal';
 
 interface BookCardProps {
   book: Book;
@@ -76,6 +73,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
   const [bookOfDay, setBookOfDay] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [savedBookIds, setSavedBookIds] = useState<Set<string>>(new Set());
+  const [showReadingOptions, setShowReadingOptions] = useState(false);
   const recommendationsRef = React.useRef<FlatList>(null);
   const popularRef = React.useRef<FlatList>(null);
 
@@ -255,38 +253,18 @@ function HomeScreen({ navigation }: { navigation: any }) {
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Bottom Navigation */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity 
-          style={styles.navItem}
-          onPress={() => navigation.navigate('ReaderLibrary')}
-        >
-          <BookOpen size={22} color="#888888" />
-          <Text style={[styles.navText, { color: '#888888' }]}>Reading</Text>
-        </TouchableOpacity>
+      <BottomNav
+        activeTab="Home"
+        mode="reader"
+        onNavigate={(screen, animation) => navigation.navigate(screen as never, { animation } as never)}
+        onReadingPress={() => setShowReadingOptions(true)}
+      />
 
-        <TouchableOpacity style={styles.navItem}>
-          <Clock size={26} color="#888888" />
-          <Text style={[styles.navText, { color: '#888888' }]}>Shorts</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navItem}>
-          <View style={styles.homeIconContainer}>
-            <HomeIcon size={26} color="#F3BD55" fill="#F3BD55" />
-          </View>
-          <Text style={styles.navText}>Home</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CartPage')}>
-          <ShoppingCart size={22} color="#888888" />
-          <Text style={[styles.navText, { color: '#888888' }]}>Cart</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('ProfilePageForReader')}>
-          <User size={22} color="#888888" />
-          <Text style={[styles.navText, { color: '#888888' }]}>Profile</Text>
-        </TouchableOpacity>
-      </View>
+      <ReadingOptionsModal
+        visible={showReadingOptions}
+        onClose={() => setShowReadingOptions(false)}
+        onSelectOption={(screen) => navigation.navigate(screen)}
+      />
     </SafeAreaView>
   );
 }
@@ -442,29 +420,6 @@ const styles = StyleSheet.create({
     color: '#000',
     letterSpacing: 0.396,
     lineHeight: 15.84,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#555',
-    backgroundColor: '#3A3A3A',
-  },
-  navItem: {
-    alignItems: 'center',
-    gap: 4,
-  },
-  homeIconContainer: {
-    padding: 2,
-  },
-  navText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#F3BD55',
-    fontFamily: 'Montserrat',
   },
 });
 // Export as HomepageReader for navigation

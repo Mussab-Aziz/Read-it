@@ -238,7 +238,7 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
       <BottomNav
         activeTab="Profile"
         mode="author"
-        onNavigate={(screen) => navigation.navigate(screen)}
+        onNavigate={(screen, animation) => navigation.navigate(screen as never, { animation } as never)}
         onUploadPress={() => setShowUploadOptions(true)}
       />
 

@@ -22,18 +22,15 @@ import {
   Heart, 
   Upload, 
   Bell, 
-  BookOpen, 
   CreditCard, 
   Clock, 
   Trash2, 
   LogOut, 
   ChevronRight,
-  Home,
-  ShoppingCart,
-  Timer,
   Book
 } from 'lucide-react-native';
 import authService, { User as UserType } from '../../../services/authService';
+import BottomNav from '../../../components/BottomNav';
 
 const { width } = Dimensions.get('window');
 
@@ -256,13 +253,11 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
       </ScrollView>
 
       {/* Bottom Navigation Bar */}
-      <View style={styles.bottomNav}>
-        <NavButton icon={BookOpen} label="Reading" onPress={() => navigation.navigate('ReaderLibrary')} />
-        <NavButton icon={Timer} label="Shorts" onPress={() => {}} />
-        <NavButton icon={Home} label="Home" onPress={() => navigation.navigate('HomepageReader')} />
-        <NavButton icon={ShoppingCart} label="Cart" onPress={() => navigation.navigate('CartPage')} />
-        <NavButton icon={User} label="Profile" active onPress={() => {}} />
-      </View>
+      <BottomNav
+        activeTab="Profile"
+        mode="reader"
+        onNavigate={(screen, animation) => navigation.navigate(screen as never, { animation } as never)}
+      />
 
       {/* Pen Name Modal */}
       <Modal
@@ -319,22 +314,6 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
     </SafeAreaView>
   );
 }
-
-const NavButton = ({ icon: Icon, label, active = false, onPress }: { icon: any, label: string, active?: boolean, onPress?: () => void }) => (
-  <TouchableOpacity style={styles.navItem} activeOpacity={0.7} onPress={onPress}>
-    <Icon 
-      size={24} 
-      color={active ? "#F3BD55" : "#888"} 
-      strokeWidth={active ? 2.5 : 2}
-    />
-    <Text style={[
-      styles.navLabel, 
-      { color: active ? "#F3BD55" : "#888" }
-    ]}>
-      {label}
-    </Text>
-  </TouchableOpacity>
-);
 
 const styles = StyleSheet.create({
   container: {
@@ -455,28 +434,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(253, 252, 247, 0.2)',
     marginHorizontal: 12,
     marginVertical: 4,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#555',
-    backgroundColor: '#3A3A3A',
-  },
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  navLabel: {
-    fontSize: 12,
-    marginTop: 4,
-    fontWeight: '800',
-    color: '#F3BD55',
-    fontFamily: 'Montserrat',
   },
   modalOverlay: {
     flex: 1,

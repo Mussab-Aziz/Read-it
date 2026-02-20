@@ -24,13 +24,15 @@ interface SummaryPage {
 }
 
 interface SummaryViewerProps {
-  onBack: () => void;
-  onShare: () => void;
-  bookTitle: string;
-  pages: SummaryPage[];
+  navigation?: any;
+  onBack?: () => void;
+  onShare?: () => void;
+  bookTitle?: string;
+  pages?: SummaryPage[];
 }
 
 const SummaryViewer: React.FC<SummaryViewerProps> = ({
+  navigation,
   onBack,
   onShare,
   bookTitle = 'Lords Of the rings',
@@ -77,6 +79,8 @@ const SummaryViewer: React.FC<SummaryViewerProps> = ({
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const { width } = useWindowDimensions();
   const flatListRef = useRef<FlatList>(null);
+  const handleBack = onBack ?? (() => navigation?.goBack?.());
+  const handleShare = onShare ?? (() => {});
 
   const styles = getResponsiveStyles(width);
   const isSmallScreen = width < 380;
@@ -124,9 +128,9 @@ const SummaryViewer: React.FC<SummaryViewerProps> = ({
       <View style={styles.header}>
         <Header
           title="Summary"
-          onBack={onBack}
+          onBack={handleBack}
           rightAction={
-            <TouchableOpacity onPress={onShare} style={styles.shareButton}>
+            <TouchableOpacity onPress={handleShare} style={styles.shareButton}>
               <Share2 size={moderateScale(24)} color={colors.text.primary} />
             </TouchableOpacity>
           }

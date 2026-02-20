@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme';
 
 const { width } = Dimensions.get('window');
 
@@ -17,19 +18,19 @@ const AudioBookPlayer: React.FC = () => {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#222" />
+        <StatusBar barStyle="light-content" backgroundColor={colors.background.primary} />
 
         {/* --- Header --- */}
         <View style={styles.header}>
           <TouchableOpacity>
-            <Icon name="chevron-left" size={30} color="#FFF" />
+            <Icon name="chevron-left" size={30} color={colors.text.primary} />
           </TouchableOpacity>
           <View style={styles.headerTitleContainer}>
             <Text style={styles.headerTitle}>Rich Dad</Text>
             <Text style={styles.headerSubtitle}>Chapter 1: SlowStart</Text>
           </View>
           <TouchableOpacity>
-            <Icon name="format-list-bulleted" size={28} color="#FFF" />
+            <Icon name="format-list-bulleted" size={28} color={colors.text.primary} />
           </TouchableOpacity>
         </View>
 
@@ -63,15 +64,15 @@ const AudioBookPlayer: React.FC = () => {
           {/* Playback Buttons */}
           <View style={styles.playbackWrapper}>
             <TouchableOpacity>
-              <Icon name="skip-previous" size={50} color="#FFF" />
+              <Icon name="skip-previous" size={50} color={colors.text.primary} />
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.playButton}>
-              <Icon name="play" size={50} color="#000" />
+              <Icon name="play" size={50} color={colors.black} />
             </TouchableOpacity>
 
             <TouchableOpacity>
-              <Icon name="skip-next" size={50} color="#FFF" />
+              <Icon name="skip-next" size={50} color={colors.text.primary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -83,7 +84,7 @@ const AudioBookPlayer: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#333333', // Dark grey background from your image
+    backgroundColor: colors.background.primary,
   },
   header: {
     flexDirection: 'row',
@@ -96,13 +97,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    color: '#FFD700', // Gold color for title
+    color: colors.primary,
     fontSize: 22,
     fontWeight: 'bold',
     fontFamily: 'serif', // Gives it that book-ish feel
   },
   headerSubtitle: {
-    color: '#FFD700',
+    color: colors.primary,
     fontSize: 14,
     marginTop: 4,
     fontWeight: '600',
@@ -128,7 +129,7 @@ const styles = StyleSheet.create({
     paddingBottom: 50,
   },
   chapterProgressText: {
-    color: '#FFD700',
+    color: colors.primary,
     textAlign: 'center',
     fontSize: 15,
     fontWeight: '600',
@@ -136,13 +137,13 @@ const styles = StyleSheet.create({
   },
   progressBarBackground: {
     height: 4,
-    backgroundColor: '#666',
+    backgroundColor: colors.border.primary,
     borderRadius: 2,
     width: '100%',
   },
   progressBarFill: {
     height: 4,
-    backgroundColor: '#FFD700',
+    backgroundColor: colors.primary,
     borderRadius: 2,
   },
   timeContainer: {
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   timeText: {
-    color: '#FFF',
+    color: colors.text.primary,
     fontSize: 12,
   },
   playbackWrapper: {
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#FFD700',
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },

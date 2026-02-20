@@ -38,7 +38,11 @@ import BookDetailForFreeBooks from './src/Screens/SearchBooks/BookDetailForFreeB
 import OrderCompletionPage from './src/Screens/PurchaseBook/OrderCompletionPage';
 import CreateSummary from './src/Screens/BookSummary/CreateSummaryPage';
 import CreateShortScreen from './src/Screens/Shorts/ShortsCreationPage';
+import ShortsView from './src/Screens/Shorts/ShortsView';
 import AddAudioBook from './src/Screens/AudioBooks/AudioBookUpload';
+import AudioBooksView from './src/Screens/AudioBooks/AudioBooksView';
+import ReadSummaryPage from './src/Screens/BookSummary/ReadSummaryPage';
+import CoReaderCreationPage from './src/Screens/CoReading/CoReaderCreationPage';
 import MessagesHome from './src/Screens/Messages/MessagesHome';
 import ChatScreen from './src/Screens/Messages/Chatting';
 import CommunityPage from './src/Screens/Community/CommunityPage';
@@ -89,7 +93,11 @@ export type RootStackParamList = {
   UploadBookReader: undefined;
   CreateSummary: undefined;
   CreateShort: undefined;
+  ShortsView: undefined;
   AddAudioBook: undefined;
+  AudioBooksView: undefined;
+  ReadSummaryPage: undefined;
+  CoReaderCreationPage: undefined;
   MessagesHome: undefined;
   ChatScreen: { contactName?: string; contactAvatar?: string; lastSeen?: string };
   CommunityPage: undefined;
@@ -121,7 +129,10 @@ export default function App() {
         <NavigationContainer>
           <Stack.Navigator 
             initialRouteName="SignupOptions" 
-            screenOptions={{ headerShown: false }}
+            screenOptions={({ route }) => ({
+              headerShown: false,
+              animation: (route.params as any)?.animation || 'default',
+            })}
           >
             <Stack.Screen name="SignupOptions" component={SignupOptions} />
             <Stack.Screen name="LoginPage" component={LoginPage} />
@@ -157,7 +168,11 @@ export default function App() {
             <Stack.Screen name="UploadBookReader" component={UploadBookReader} />
             <Stack.Screen name="CreateSummary" component={CreateSummary} />
             <Stack.Screen name="CreateShort" component={CreateShortScreen} />
+            <Stack.Screen name="ShortsView" component={ShortsView} />
             <Stack.Screen name="AddAudioBook" component={AddAudioBook} />
+            <Stack.Screen name="AudioBooksView" component={AudioBooksView} />
+            <Stack.Screen name="ReadSummaryPage" component={ReadSummaryPage} />
+            <Stack.Screen name="CoReaderCreationPage" component={CoReaderCreationPage} />
             <Stack.Screen name="MessagesHome" component={MessagesHome} />
             <Stack.Screen name="ChatScreen" component={ChatScreen} />
             <Stack.Screen

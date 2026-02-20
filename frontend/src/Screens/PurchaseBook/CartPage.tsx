@@ -149,7 +149,12 @@ const CartPage: React.FC<CartPageProps> = ({
           <ActivityIndicator size="large" color="#F3BD55" />
           <Text style={styles.loadingText}>Loading cart...</Text>
         </View>
-        <BottomNav activeTab={activeTab} onTabPress={setActiveTab} />
+        <BottomNav
+          activeTab={activeTab}
+          mode="reader"
+          onTabPress={setActiveTab}
+          onNavigate={(screen, animation) => navigation?.navigate(screen as never, { animation } as never)}
+        />
       </SafeAreaView>
     );
   }
@@ -205,7 +210,7 @@ const CartPage: React.FC<CartPageProps> = ({
         activeTab={activeTab}
         mode="reader"
         onTabPress={setActiveTab}
-        onNavigate={(screen) => navigation?.navigate(screen)}
+        onNavigate={(screen, animation) => navigation?.navigate(screen as never, { animation } as never)}
       />
     </SafeAreaView>
   );

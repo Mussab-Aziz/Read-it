@@ -8,28 +8,24 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme';
+import BottomNav from '../../components/BottomNav';
 
 // --- Types for your Props ---
 interface ActionButtonProps {
   icon: string;
 }
 
-interface NavItemProps {
-  icon: string;
-  label: string;
-  active?: boolean; // The '?' makes it optional, fixing your TS error
-}
-
-const QuoteScreen: React.FC = () => {
+const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#222" />
+        <StatusBar barStyle="light-content" backgroundColor={colors.background.primary} />
         
         {/* Top Tag: Book Title */}
         <View style={styles.header}>
           <View style={styles.bookTag}>
-            <Icon name="book-open-variant" size={18} color="#FFD700" />
+            <Icon name="book-open-variant" size={18} color={colors.primary} />
             <Text style={styles.bookTagText}>Lords Of the rings</Text>
           </View>
         </View>
@@ -61,14 +57,11 @@ const QuoteScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Bottom Navigation Bar */}
-        <View style={styles.bottomNav}>
-          <NavItem icon="book-outline" label="Reading" />
-          <NavItem icon="timer-outline" label="Shorts" active />
-          <NavItem icon="home-outline" label="Home" />
-          <NavItem icon="cart-outline" label="Cart" />
-          <NavItem icon="account-circle-outline" label="Profile" />
-        </View>
+        <BottomNav
+          activeTab="Shorts"
+          mode="reader"
+          onNavigate={(screen, animation) => navigation.navigate(screen as never, { animation } as never)}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -78,23 +71,14 @@ const QuoteScreen: React.FC = () => {
 
 const ActionButton: React.FC<ActionButtonProps> = ({ icon }) => (
   <TouchableOpacity style={styles.actionCircle} activeOpacity={0.7}>
-    <Icon name={icon} size={28} color="#FFD700" />
-  </TouchableOpacity>
-);
-
-const NavItem: React.FC<NavItemProps> = ({ icon, label, active = false }) => (
-  <TouchableOpacity style={styles.navItem} activeOpacity={0.8}>
-    <Icon name={icon} size={24} color={active ? '#FFD700' : '#888'} />
-    <Text style={[styles.navLabel, active && { color: '#FFD700' }]}>
-      {label}
-    </Text>
+    <Icon name={icon} size={28} color={colors.primary} />
   </TouchableOpacity>
 );
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#222',
+    backgroundColor: colors.background.primary,
   },
   header: {
     alignItems: 'center',
@@ -102,16 +86,16 @@ const styles = StyleSheet.create({
   },
   bookTag: {
     flexDirection: 'row',
-    backgroundColor: '#2a2a2a',
+    backgroundColor: colors.background.secondary,
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 12,
     alignItems: 'center',
     borderWidth: 0.5,
-    borderColor: '#444',
+    borderColor: colors.border.primary,
   },
   bookTagText: {
-    color: '#FFF',
+    color: colors.text.primary,
     marginLeft: 10,
     fontWeight: '600',
     fontSize: 14,
@@ -127,20 +111,20 @@ const styles = StyleSheet.create({
     paddingRight: 15,
   },
   quoteIcon: {
-    color: '#FFD700',
+    color: colors.primary,
     fontSize: 50,
     fontWeight: 'bold',
     marginBottom: -10,
     marginLeft: -5,
   },
   quoteText: {
-    color: '#FFF',
+    color: colors.text.primary,
     fontSize: 24,
     lineHeight: 34,
     fontWeight: '700',
   },
   authorText: {
-    color: '#FFD700',
+    color: colors.primary,
     fontSize: 18,
     marginTop: 25,
     fontWeight: '500',
@@ -151,7 +135,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   hashtag: {
-    color: '#777',
+    color: colors.text.muted,
     marginRight: 12,
     fontSize: 14,
     fontWeight: '500',
@@ -164,28 +148,10 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: colors.background.card,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 25,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 15,
-    borderTopWidth: 1,
-    borderTopColor: '#333',
-    backgroundColor: '#1a1a1a',
-  },
-  navItem: {
-    alignItems: 'center',
-    minWidth: 60,
-  },
-  navLabel: {
-    color: '#888',
-    fontSize: 11,
-    marginTop: 6,
-    fontWeight: '500',
   },
 });
 
