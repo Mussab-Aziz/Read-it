@@ -10,6 +10,7 @@ import cartRoutes from './modules/bookshelf/interface/routes/cart.routes';
 import paymentRoutes from './modules/payments/interface/routes/payment.routes';
 import libraryRoutes from './modules/bookshelf/interface/routes/library.routes';
 import savedBooksRoutes from './modules/bookshelf/interface/routes/savedBooks.routes';
+import shortsRoutes from './modules/shorts/interface/routes/shorts.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -47,6 +48,7 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/library', libraryRoutes);
 app.use('/api/saved-books', savedBooksRoutes);
+app.use('/api/shorts', shortsRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

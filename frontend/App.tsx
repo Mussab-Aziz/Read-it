@@ -38,7 +38,7 @@ import BookDetailForFreeBooks from './src/Screens/SearchBooks/BookDetailForFreeB
 import OrderCompletionPage from './src/Screens/PurchaseBook/OrderCompletionPage';
 import CreateSummary from './src/Screens/BookSummary/CreateSummaryPage';
 import CreateShortScreen from './src/Screens/Shorts/ShortsCreationPage';
-import ShortsView from './src/Screens/Shorts/ShortsView';
+import ShortsView from './src/Screens/Shorts/ShortsFeed';
 import AddAudioBook from './src/Screens/AudioBooks/AudioBookUpload';
 import AudioBooksView from './src/Screens/AudioBooks/AudioBooksView';
 import ReadSummaryPage from './src/Screens/BookSummary/ReadSummaryPage';

@@ -151,6 +151,56 @@ CREATE TABLE saved_books (
     UNIQUE(user_id, book_id)
 );
 
+-- Shorts Table
+CREATE TABLE shorts (
+    short_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    quote_text TEXT NOT NULL CHECK (char_length(quote_text) <= 500),
+    likes_count INTEGER DEFAULT 0,
+    comments_count INTEGER DEFAULT 0,
+    shares_count INTEGER DEFAULT 0,
+    ranking_score DOUBLE PRECISION DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Short Tags (max 5 per short, enforced at app level)
+CREATE TABLE short_tags (
+    id SERIAL PRIMARY KEY,
+    short_id UUID NOT NULL REFERENCES shorts(short_id) ON DELETE CASCADE,
+    tag_name VARCHAR(50) NOT NULL,
+    UNIQUE(short_id, tag_name)
+);
+
+-- Short Likes
+CREATE TABLE short_likes (
+    like_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    short_id UUID NOT NULL REFERENCES shorts(short_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(short_id, user_id)
+);
+
+-- Short Comments
+CREATE TABLE short_comments (
+    comment_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    short_id UUID NOT NULL REFERENCES shorts(short_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    comment_text TEXT NOT NULL CHECK (char_length(comment_text) <= 500),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Short Shares
+CREATE TABLE short_shares (
+    share_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    short_id UUID NOT NULL REFERENCES shorts(short_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
 -- Indexes
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_role ON users(role);
@@ -179,6 +229,19 @@ CREATE INDEX idx_payment_methods_stripe_customer ON payment_methods(stripe_custo
 CREATE INDEX idx_saved_books_user_id ON saved_books(user_id);
 CREATE INDEX idx_saved_books_book_id ON saved_books(book_id);
 CREATE INDEX idx_saved_books_saved_at ON saved_books(saved_at DESC);
+CREATE INDEX idx_shorts_user_id ON shorts(user_id);
+CREATE INDEX idx_shorts_book_id ON shorts(book_id);
+CREATE INDEX idx_shorts_ranking_score ON shorts(ranking_score DESC);
+CREATE INDEX idx_shorts_created_at ON shorts(created_at DESC);
+CREATE INDEX idx_shorts_is_active ON shorts(is_active);
+CREATE INDEX idx_short_tags_short_id ON short_tags(short_id);
+CREATE INDEX idx_short_tags_tag_name ON short_tags(tag_name);
+CREATE INDEX idx_short_likes_short_id ON short_likes(short_id);
+CREATE INDEX idx_short_likes_user_id ON short_likes(user_id);
+CREATE INDEX idx_short_comments_short_id ON short_comments(short_id);
+CREATE INDEX idx_short_comments_user_id ON short_comments(user_id);
+CREATE INDEX idx_short_shares_short_id ON short_shares(short_id);
+CREATE INDEX idx_short_shares_user_id ON short_shares(user_id);
 
 -- Genre Data
 INSERT INTO genres (name) VALUES

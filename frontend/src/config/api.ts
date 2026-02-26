@@ -74,6 +74,19 @@ export const API_ENDPOINTS = {
     SAVE_BOOK: (bookId: string) => `${API_BASE_URL}/bookshelf/saved/${bookId}`,
     UNSAVE_BOOK: (bookId: string) => `${API_BASE_URL}/bookshelf/saved/${bookId}`,
   },
+  SHORTS: {
+    FEED: `${API_BASE_URL}/shorts/feed`,
+    CREATE: `${API_BASE_URL}/shorts/create`,
+    MY_SHORTS: `${API_BASE_URL}/shorts/my-shorts`,
+    GET_BY_ID: (shortId: string) => `${API_BASE_URL}/shorts/${shortId}`,
+    DELETE: (shortId: string) => `${API_BASE_URL}/shorts/${shortId}`,
+    LIKE: (shortId: string) => `${API_BASE_URL}/shorts/${shortId}/like`,
+    UNLIKE: (shortId: string) => `${API_BASE_URL}/shorts/${shortId}/like`,
+    GET_COMMENTS: (shortId: string) => `${API_BASE_URL}/shorts/${shortId}/comments`,
+    ADD_COMMENT: (shortId: string) => `${API_BASE_URL}/shorts/${shortId}/comments`,
+    DELETE_COMMENT: (commentId: string) => `${API_BASE_URL}/shorts/comments/${commentId}`,
+    SHARE: (shortId: string) => `${API_BASE_URL}/shorts/${shortId}/share`,
+  },
 };
 
 export const API_URL = API_BASE_URL.replace('/api', '');
