@@ -50,7 +50,7 @@ const READING_OPTIONS: ReadingOption[] = [
     label: 'Summary',
     description: 'Read concise key points',
     icon: ScrollText,
-    screen: 'ReadSummaryPage',
+    screen: 'SummaryFeed',
     accentColor: '#4ADE80',
   },
   {

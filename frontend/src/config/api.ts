@@ -87,6 +87,17 @@ export const API_ENDPOINTS = {
     DELETE_COMMENT: (commentId: string) => `${API_BASE_URL}/shorts/comments/${commentId}`,
     SHARE: (shortId: string) => `${API_BASE_URL}/shorts/${shortId}/share`,
   },
+  SUMMARIES: {
+    FEED: `${API_BASE_URL}/summaries/feed`,
+    CREATE: `${API_BASE_URL}/summaries/create`,
+    MY_SUMMARIES: `${API_BASE_URL}/summaries/my-summaries`,
+    MY_BOOKS: `${API_BASE_URL}/summaries/my-books`,
+    GET_BY_ID: (summaryId: string) => `${API_BASE_URL}/summaries/${summaryId}`,
+    DELETE: (summaryId: string) => `${API_BASE_URL}/summaries/${summaryId}`,
+    ADD_PAGES: (summaryId: string) => `${API_BASE_URL}/summaries/${summaryId}/pages`,
+    BY_BOOK: (bookId: string) => `${API_BASE_URL}/summaries/book/${bookId}`,
+    BOOK_OWNERSHIP: (bookId: string) => `${API_BASE_URL}/summaries/book/${bookId}/ownership`,
+  },
 };
 
 export const API_URL = API_BASE_URL.replace('/api', '');

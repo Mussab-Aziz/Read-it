@@ -201,6 +201,30 @@ CREATE TABLE short_shares (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
+-- Summaries Table
+CREATE TABLE summaries (
+    summary_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    book_id UUID REFERENCES books(book_id) ON DELETE CASCADE,
+    custom_book_title VARCHAR(255),
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    CONSTRAINT chk_summary_book CHECK (book_id IS NOT NULL OR custom_book_title IS NOT NULL)
+);
+
+-- Summary Pages Table
+CREATE TABLE summary_pages (
+    page_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    summary_id UUID NOT NULL REFERENCES summaries(summary_id) ON DELETE CASCADE,
+    page_number INTEGER NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(summary_id, page_number)
+);
+
 -- Indexes
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_role ON users(role);
@@ -242,6 +266,13 @@ CREATE INDEX idx_short_comments_short_id ON short_comments(short_id);
 CREATE INDEX idx_short_comments_user_id ON short_comments(user_id);
 CREATE INDEX idx_short_shares_short_id ON short_shares(short_id);
 CREATE INDEX idx_short_shares_user_id ON short_shares(user_id);
+
+CREATE INDEX idx_summaries_user_id ON summaries(user_id);
+CREATE INDEX idx_summaries_book_id ON summaries(book_id);
+CREATE INDEX idx_summaries_is_active ON summaries(is_active);
+CREATE INDEX idx_summaries_created_at ON summaries(created_at DESC);
+CREATE INDEX idx_summary_pages_summary_id ON summary_pages(summary_id);
+CREATE INDEX idx_summary_pages_page_number ON summary_pages(page_number);
 
 -- Genre Data
 INSERT INTO genres (name) VALUES
