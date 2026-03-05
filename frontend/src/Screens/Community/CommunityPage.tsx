@@ -8,6 +8,8 @@ import {
   Image,
   Animated,
   LayoutAnimation,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import {
   ChevronLeft,
@@ -24,6 +26,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 import { moderateScale } from '../../utils';
+import {
+  discoverCommunities,
+  getMyCommunities,
+  getModeratingCommunities,
+  Community as APICommunity,
+} from '../../services/communityService';
 
 // ============================================
 // TYPES
@@ -34,6 +42,10 @@ interface Community {
   name: string;
   avatar: string;
   memberCount: number;
+  bookTitle?: string;
+  bookAuthor?: string;
+  description?: string | null;
+  postsTodayCount?: number;
 }
 
 interface Section {
@@ -46,73 +58,40 @@ interface Section {
 }
 
 // ============================================
-// MOCK DATA
+// HELPERS
 // ============================================
 
-const communityList: Community[] = [
-  {
-    id: '1',
-    name: 'b/AtomicHabits',
-    avatar: 'https://i.pravatar.cc/150?img=5',
-    memberCount: 2340,
-  },
-  {
-    id: '2',
-    name: 'b/RichDadPoorDad',
-    avatar: 'https://i.pravatar.cc/150?img=9',
-    memberCount: 1820,
-  },
-  {
-    id: '3',
-    name: 'b/ZeroToOne',
-    avatar: 'https://i.pravatar.cc/150?img=15',
-    memberCount: 956,
-  },
-];
+const SERVER_BASE = 'http://10.0.2.2:3000';
+
+const mapAPICommunity = (c: APICommunity): Community => ({
+  id: c.community_id,
+  name: `b/${c.name}`,
+  avatar: c.book_cover_image_url
+    ? `${SERVER_BASE}${c.book_cover_image_url}`
+    : 'https://i.pravatar.cc/150?img=5',
+  memberCount: c.member_count,
+  bookTitle: c.book_title,
+  bookAuthor: c.book_author_name,
+  description: c.description,
+  postsTodayCount: c.posts_today_count,
+});
 
 // ============================================
 // SUB-COMPONENTS
 // ============================================
 
-/** Overlapping pair of avatars for a community row */
-const StackedAvatars: React.FC<{ avatar: string; size: number }> = ({ avatar, size }) => (
-  <View style={{ width: size * 1.45, height: size, position: 'relative' }}>
-    <Image
-      source={{ uri: avatar }}
-      style={[
-        stackedStyles.avatar,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          left: 0,
-          zIndex: 2,
-        },
-      ]}
-    />
-    <Image
-      source={{ uri: `${avatar}&r=1` }}
-      style={[
-        stackedStyles.avatar,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          left: size * 0.45,
-          zIndex: 1,
-        },
-      ]}
-    />
-  </View>
+/** Single book cover thumbnail for a community row */
+const CoverThumbnail: React.FC<{ uri: string; size: number }> = ({ uri, size }) => (
+  <Image
+    source={{ uri }}
+    style={{
+      width: size,
+      height: size,
+      borderRadius: size / 4,
+      backgroundColor: colors.background.card,
+    }}
+  />
 );
-
-const stackedStyles = StyleSheet.create({
-  avatar: {
-    position: 'absolute',
-    borderWidth: 2,
-    borderColor: colors.background.card,
-  },
-});
 
 /** A single community row inside a section card */
 const CommunityRow: React.FC<{
@@ -129,7 +108,7 @@ const CommunityRow: React.FC<{
     onPress={onPress}
     activeOpacity={0.6}
   >
-    <StackedAvatars avatar={community.avatar} size={moderateScale(30)} />
+    <CoverThumbnail uri={community.avatar} size={moderateScale(38)} />
 
     <View style={styles.communityInfo}>
       <Text style={styles.communityName} numberOfLines={1}>
@@ -175,6 +154,44 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
   });
 
   const [starred, setStarred] = useState<Record<string, boolean>>({});
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [discoverList, setDiscoverList] = useState<Community[]>([]);
+  const [moderatingList, setModeratingList] = useState<Community[]>([]);
+  const [myList, setMyList] = useState<Community[]>([]);
+
+  const fetchData = useCallback(async () => {
+    try {
+      const [discover, moderating, mine] = await Promise.all([
+        discoverCommunities().catch(() => []),
+        getModeratingCommunities().catch(() => []),
+        getMyCommunities().catch(() => []),
+      ]);
+      setDiscoverList(discover.map(mapAPICommunity));
+      setModeratingList(moderating.map(mapAPICommunity));
+      setMyList(mine.map(mapAPICommunity));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Refetch when screen gains focus
+  useEffect(() => {
+    const unsubscribe = navigation?.addListener?.('focus', () => {
+      fetchData();
+    });
+    return unsubscribe;
+  }, [navigation, fetchData]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchData();
+  }, [fetchData]);
 
   const sections: Section[] = [
     {
@@ -183,7 +200,7 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
       subtitle: 'Find book communities to join',
       icon: Compass,
       showStars: false,
-      communities: communityList,
+      communities: discoverList,
     },
     {
       id: 'moderating',
@@ -191,7 +208,7 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
       subtitle: 'Communities you manage',
       icon: Shield,
       showStars: true,
-      communities: communityList,
+      communities: moderatingList,
     },
     {
       id: 'yours',
@@ -199,7 +216,7 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
       subtitle: 'Communities you\'ve joined',
       icon: Users,
       showStars: true,
-      communities: communityList,
+      communities: myList,
     },
   ];
 
@@ -214,10 +231,22 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
 
   const handleCommunityPress = useCallback(
     (sectionId: string, community: Community) => {
-      if (sectionId === 'yours') {
-        navigation?.navigate('CommunityFeed', { communityName: community.name });
+      if (sectionId === 'discover') {
+        navigation?.navigate('CommunityJoinPage', {
+          communityId: community.id,
+          communityName: community.name,
+          authorName: community.bookAuthor,
+          coverImageUrl: community.avatar,
+          memberCount: community.memberCount,
+          postsTodayCount: community.postsTodayCount ?? 0,
+          description: community.description,
+        });
       } else {
-        navigation?.navigate('ChatScreen', { contactName: community.name });
+        navigation?.navigate('CommunityFeed', {
+          communityId: community.id,
+          communityName: community.name,
+          bookTitle: community.bookTitle,
+        });
       }
     },
     [navigation],
@@ -243,10 +272,18 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
       </View>
 
       {/* ── Body ── */}
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : (
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+        }
       >
         {sections.map((section) => {
           const SectionIcon = section.icon;
@@ -309,6 +346,7 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
         {/* Bottom spacer for footer button */}
         <View style={{ height: moderateScale(80) }} />
       </ScrollView>
+      )}
 
       {/* ── Floating "Create" button ── */}
       <View style={styles.fabContainer}>

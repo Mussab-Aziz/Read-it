@@ -49,6 +49,7 @@ import ChatScreen from './src/Screens/Messages/Chatting';
 import CommunityPage from './src/Screens/Community/CommunityPage';
 import CommunitySetUpPage from './src/Screens/Community/CommunitySetUpPage';
 import CommunityFeed from './src/Screens/Community/CommunityFeed';
+import CommunityJoinPage from './src/Screens/Community/CommunityJoinPage';
 
 export type RootStackParamList = {
   SignupOptions: undefined;
@@ -105,6 +106,15 @@ export type RootStackParamList = {
   CommunityPage: undefined;
   CommunitySetUpPage: undefined;
   CommunityFeed: { communityName?: string; bookTitle?: string; chapterTitle?: string };
+  CommunityJoinPage: {
+    communityId: string;
+    communityName?: string;
+    authorName?: string;
+    coverImageUrl?: string;
+    memberCount?: number;
+    postsTodayCount?: number;
+    description?: string;
+  };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -190,6 +200,10 @@ export default function App() {
             <Stack.Screen
               name="CommunityFeed"
               component={CommunityFeed}
+            />
+            <Stack.Screen
+              name="CommunityJoinPage"
+              component={CommunityJoinPage}
             />
           </Stack.Navigator>
         </NavigationContainer>

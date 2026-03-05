@@ -67,7 +67,13 @@ export type RootStackParamList = {
   // Community
   CommunityPage: undefined;
   CommunitySetUpPage: undefined;
-  CommunityFeed: { communityName?: string; bookTitle?: string; chapterTitle?: string };
+  CommunityFeed: {
+    communityId: string;
+    communityName?: string;
+    bookTitle?: string;
+    threadId?: string;
+    threadTitle?: string;
+  };
 
   // Messages
   MessagesHome: undefined;
@@ -131,7 +137,13 @@ export type MainStackParamList = {
   AddAudioBook: undefined;
   CommunityPage: undefined;
   CommunitySetUpPage: undefined;
-  CommunityFeed: { communityName?: string; bookTitle?: string; chapterTitle?: string };
+  CommunityFeed: {
+    communityId: string;
+    communityName?: string;
+    bookTitle?: string;
+    threadId?: string;
+    threadTitle?: string;
+  };
 };
 
 /**

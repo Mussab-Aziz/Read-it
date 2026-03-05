@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,94 +6,299 @@ import {
   StyleSheet,
   FlatList,
   useWindowDimensions,
+  ActivityIndicator,
+  TextInput,
+  Modal,
+  Alert,
+  Share,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-
-interface Post {
-  id: string;
-  username: string;
-  timeAgo: string;
-  title: string;
-  body: string;
-  likes: number;
-  comments: number;
-  liked: boolean;
-}
+import {
+  getThreads,
+  getThreadPosts,
+  createThread,
+  createThreadPost,
+  likePost,
+  unlikePost,
+  getPostComments,
+  addComment,
+  CommunityThread,
+  CommunityPost,
+} from '../../services/communityService';
 
 interface CommunityFeedProps {
   navigation?: any;
   route?: any;
 }
 
-const initialPosts: Post[] = [
-  {
-    id: '1',
-    username: 'U/SamuraiJack',
-    timeAgo: '2h ago',
-    title: 'Meaning of the "Earth" metaphor?',
-    body: 'Musashi mentions that the Earth Scroll is the foundation. Does anyone else interpret this as physical conditioning before strategy? Or is it purely mental grounding?',
-    likes: 6,
-    comments: 12,
-    liked: true,
-  },
-  {
-    id: '2',
-    username: 'U/SamuraiJack',
-    timeAgo: '2h ago',
-    title: 'Meaning of the "Earth" metaphor?',
-    body: 'Musashi mentions that the Earth Scroll is the foundation. Does anyone else interpret this as physical conditioning before strategy? Or is it purely mental grounding?',
-    likes: 6,
-    comments: 12,
-    liked: true,
-  },
-  {
-    id: '3',
-    username: 'U/SamuraiJack',
-    timeAgo: '2h ago',
-    title: 'Meaning of the "Earth" metaphor?',
-    body: 'Musashi mentions that the Earth Scroll is the foundation. Does anyone else interpret this as physical conditioning before strategy? Or is it purely mental grounding?',
-    likes: 6,
-    comments: 12,
-    liked: true,
-  },
-];
-
 const CommunityFeed: React.FC<CommunityFeedProps> = ({
   navigation,
   route,
 }) => {
-  const communityName = route?.params?.communityName ?? 'Atomic Habits Community';
-  const bookTitle = route?.params?.bookTitle ?? 'The Book of Atomic Habits';
-  const chapterTitle = route?.params?.chapterTitle ?? 'Chapter 1: The Tiny Changes';
-  const [activeTab, setActiveTab] = useState<'trending' | 'new'>('trending');
-  const [posts, setPosts] = useState<Post[]>(initialPosts);
+  const communityId = route?.params?.communityId;
+  const communityName = route?.params?.communityName ?? 'Community';
+  const bookTitle = route?.params?.bookTitle ?? '';
+  const initialThreadId = route?.params?.threadId;
+  const initialThreadTitle = route?.params?.threadTitle;
+
   const { width } = useWindowDimensions();
   const styles = getResponsiveStyles(width);
   const isSmallScreen = width < 380;
 
-  const toggleLike = (postId: string) => {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId
-          ? {
-              ...post,
-              liked: !post.liked,
-              likes: post.liked ? post.likes - 1 : post.likes + 1,
-            }
-          : post,
-      ),
-    );
+  // Thread list state
+  const [threads, setThreads] = useState<CommunityThread[]>([]);
+  const [loadingThreads, setLoadingThreads] = useState(true);
+
+  // Thread posts state
+  const [currentThread, setCurrentThread] = useState<{ id: string; title: string } | null>(
+    initialThreadId ? { id: initialThreadId, title: initialThreadTitle || '' } : null
+  );
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [activeTab, setActiveTab] = useState<'trending' | 'new'>('trending');
+
+  // Create thread modal
+  const [showCreateThread, setShowCreateThread] = useState(false);
+  const [newThreadTitle, setNewThreadTitle] = useState('');
+  const [newThreadDesc, setNewThreadDesc] = useState('');
+  const [creatingThread, setCreatingThread] = useState(false);
+
+  // Create post modal
+  const [showCreatePost, setShowCreatePost] = useState(false);
+  const [newPostTitle, setNewPostTitle] = useState('');
+  const [newPostBody, setNewPostBody] = useState('');
+  const [creatingPost, setCreatingPost] = useState(false);
+
+  // Comments modal
+  const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
+  const [comments, setComments] = useState<any[]>([]);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [newComment, setNewComment] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
+
+  const fetchThreads = useCallback(async () => {
+    if (!communityId) return;
+    setLoadingThreads(true);
+    try {
+      const result = await getThreads(communityId);
+      setThreads(result);
+    } catch (err) {
+      console.error('Failed to load threads:', err);
+    } finally {
+      setLoadingThreads(false);
+    }
+  }, [communityId]);
+
+  const fetchPosts = useCallback(async (threadId: string) => {
+    setLoadingPosts(true);
+    try {
+      const result = await getThreadPosts(threadId, activeTab);
+      setPosts(result.posts);
+    } catch (err) {
+      console.error('Failed to load posts:', err);
+    } finally {
+      setLoadingPosts(false);
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (currentThread) {
+      fetchPosts(currentThread.id);
+    } else {
+      fetchThreads();
+    }
+  }, [currentThread, fetchPosts, fetchThreads]);
+
+  const handleOpenThread = (thread: CommunityThread) => {
+    setCurrentThread({ id: thread.thread_id, title: thread.title });
   };
 
-  const renderPost = ({ item }: { item: Post }) => (
+  const handleBackFromThread = () => {
+    setCurrentThread(null);
+    setPosts([]);
+  };
+
+  const toggleLike = async (postId: string) => {
+    const post = posts.find(p => p.post_id === postId);
+    if (!post) return;
+    const wasLiked = post.is_liked_by_user;
+
+    setPosts(prev =>
+      prev.map(p =>
+        p.post_id === postId
+          ? {
+              ...p,
+              is_liked_by_user: !wasLiked,
+              likes_count: wasLiked ? p.likes_count - 1 : p.likes_count + 1,
+            }
+          : p,
+      ),
+    );
+
+    try {
+      if (wasLiked) {
+        await unlikePost(postId);
+      } else {
+        await likePost(postId);
+      }
+    } catch {
+      // Revert on failure
+      setPosts(prev =>
+        prev.map(p =>
+          p.post_id === postId
+            ? {
+                ...p,
+                is_liked_by_user: wasLiked,
+                likes_count: wasLiked ? p.likes_count + 1 : p.likes_count - 1,
+              }
+            : p,
+        ),
+      );
+    }
+  };
+
+  const openComments = async (postId: string) => {
+    setCommentsPostId(postId);
+    setLoadingComments(true);
+    try {
+      const result = await getPostComments(postId);
+      setComments(result);
+    } catch {
+      setComments([]);
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  const handleAddComment = async () => {
+    if (!newComment.trim() || !commentsPostId) return;
+    setSubmittingComment(true);
+    try {
+      await addComment(commentsPostId, newComment.trim());
+      setNewComment('');
+      // Refresh comments
+      const result = await getPostComments(commentsPostId);
+      setComments(result);
+      // Update comment count in post list
+      setPosts(prev =>
+        prev.map(p =>
+          p.post_id === commentsPostId
+            ? { ...p, comments_count: p.comments_count + 1 }
+            : p,
+        ),
+      );
+    } catch (err: any) {
+      Alert.alert('Error', err.response?.data?.message || 'Failed to add comment');
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+
+  const handleShare = async (post: CommunityPost) => {
+    try {
+      await Share.share({
+        message: `${post.title}\n\n${post.body}\n\n— shared from ${communityName} on Read-it`,
+      });
+    } catch {
+      // User cancelled or share failed
+    }
+  };
+
+  const handleCreateThread = async () => {
+    if (!newThreadTitle.trim()) {
+      Alert.alert('Error', 'Thread title is required');
+      return;
+    }
+    setCreatingThread(true);
+    try {
+      await createThread(communityId, newThreadTitle.trim(), newThreadDesc.trim() || undefined);
+      setShowCreateThread(false);
+      setNewThreadTitle('');
+      setNewThreadDesc('');
+      fetchThreads();
+    } catch (err: any) {
+      Alert.alert('Error', err.response?.data?.message || 'Failed to create thread');
+    } finally {
+      setCreatingThread(false);
+    }
+  };
+
+  const handleCreatePost = async () => {
+    if (!newPostTitle.trim() || !newPostBody.trim()) {
+      Alert.alert('Error', 'Title and body are required');
+      return;
+    }
+    if (!currentThread) return;
+    setCreatingPost(true);
+    try {
+      await createThreadPost(currentThread.id, newPostTitle.trim(), newPostBody.trim());
+      setShowCreatePost(false);
+      setNewPostTitle('');
+      setNewPostBody('');
+      fetchPosts(currentThread.id);
+    } catch (err: any) {
+      Alert.alert('Error', err.response?.data?.message || 'Failed to create post');
+    } finally {
+      setCreatingPost(false);
+    }
+  };
+
+  const formatTimeAgo = (dateStr: string) => {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  };
+
+  // ─── Thread List View ──────────────────────────────────────────────────
+
+  const renderThread = ({ item }: { item: CommunityThread }) => (
+    <TouchableOpacity
+      style={styles.threadCard}
+      activeOpacity={0.85}
+      onPress={() => handleOpenThread(item)}
+    >
+      <View style={styles.threadLeft}>
+        <Ionicons
+          name={item.is_chapter_thread ? 'book-outline' : 'chatbubbles-outline'}
+          size={isSmallScreen ? 20 : 24}
+          color="#F3BD55"
+        />
+      </View>
+      <View style={styles.threadContent}>
+        <Text style={styles.threadTitle} numberOfLines={1}>{item.title}</Text>
+        {item.description ? (
+          <Text style={styles.threadDesc} numberOfLines={1}>{item.description}</Text>
+        ) : null}
+        <View style={styles.threadMeta}>
+          <Ionicons name="chatbubble-outline" size={12} color="#9E9E9E" />
+          <Text style={styles.threadMetaText}>{item.post_count} posts</Text>
+          {item.latest_post_at && (
+            <>
+              <Text style={styles.threadMetaDot}>·</Text>
+              <Text style={styles.threadMetaText}>{formatTimeAgo(item.latest_post_at)}</Text>
+            </>
+          )}
+        </View>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color="#9E9E9E" />
+    </TouchableOpacity>
+  );
+
+  // ─── Post List View ────────────────────────────────────────────────────
+
+  const renderPost = ({ item }: { item: CommunityPost }) => (
     <TouchableOpacity
       style={styles.postCard}
       activeOpacity={0.85}
       onPress={() => {}}
     >
-      {/* Post Header */}
       <View style={styles.postHeader}>
         <View style={styles.userRow}>
           <View style={styles.avatarCircle}>
@@ -104,87 +309,87 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
             />
           </View>
           <View style={styles.userInfo}>
-            <Text style={styles.username}>{item.username}</Text>
-            <Text style={styles.timeAgo}>{item.timeAgo}</Text>
+            <Text style={styles.username}>{item.user_pen_name || item.user_name}</Text>
+            <Text style={styles.timeAgo}>{formatTimeAgo(item.created_at)}</Text>
           </View>
         </View>
-        <TouchableOpacity
-          onPress={() => {}}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Ionicons
-            name="ellipsis-horizontal"
-            size={isSmallScreen ? 18 : 20}
-            color="#9E9E9E"
-          />
+        <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Ionicons name="ellipsis-horizontal" size={isSmallScreen ? 18 : 20} color="#9E9E9E" />
         </TouchableOpacity>
       </View>
 
-      {/* Post Content */}
       <Text style={styles.postTitle}>{item.title}</Text>
       <Text style={styles.postBody}>{item.body}</Text>
 
-      {/* Action Bar */}
       <View style={styles.actionBar}>
         <TouchableOpacity
           style={styles.actionButton}
-          onPress={() => toggleLike(item.id)}
+          onPress={() => toggleLike(item.post_id)}
           activeOpacity={0.7}
         >
           <Ionicons
-            name={item.liked ? 'heart' : 'heart-outline'}
+            name={item.is_liked_by_user ? 'heart' : 'heart-outline'}
             size={isSmallScreen ? 16 : 18}
-            color={item.liked ? '#E53935' : '#9E9E9E'}
+            color={item.is_liked_by_user ? '#E53935' : '#9E9E9E'}
           />
-          <Text style={styles.actionCount}>{item.likes}</Text>
+          <Text style={styles.actionCount}>{item.likes_count}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton} activeOpacity={0.7}>
-          <Ionicons
-            name="chatbubble-outline"
-            size={isSmallScreen ? 16 : 18}
-            color="#9E9E9E"
-          />
-          <Text style={styles.actionCount}>{item.comments}</Text>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => openComments(item.post_id)}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="chatbubble-outline" size={isSmallScreen ? 16 : 18} color="#9E9E9E" />
+          <Text style={styles.actionCount}>{item.comments_count}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.shareButton} activeOpacity={0.7}>
-          <Ionicons
-            name="share-social-outline"
-            size={isSmallScreen ? 15 : 17}
-            color="#E0E0E0"
-          />
+        <TouchableOpacity
+          style={styles.shareButton}
+          onPress={() => handleShare(item)}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="share-social-outline" size={isSmallScreen ? 15 : 17} color="#E0E0E0" />
           <Text style={styles.shareText}>Share</Text>
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
   );
 
+  // ─── Main Render ───────────────────────────────────────────────────────
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backButton}>
-          <Ionicons
-            name="chevron-back"
-            size={isSmallScreen ? 22 : 26}
-            color="#FFF"
-          />
+        <TouchableOpacity
+          onPress={() => {
+            if (currentThread && !initialThreadId) {
+              handleBackFromThread();
+            } else {
+              navigation?.goBack();
+            }
+          }}
+          style={styles.backButton}
+        >
+          <Ionicons name="chevron-back" size={isSmallScreen ? 22 : 26} color="#FFF" />
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle} numberOfLines={1}>
-            {bookTitle}
+            {bookTitle || communityName}
           </Text>
-          <View style={styles.chapterRow}>
-            <Ionicons
-              name="book-outline"
-              size={isSmallScreen ? 12 : 14}
-              color="#F3BD55"
-              style={{ marginRight: 4 }}
-            />
-            <Text style={styles.chapterTitle}>{chapterTitle}</Text>
-          </View>
+          {currentThread && (
+            <View style={styles.chapterRow}>
+              <Ionicons
+                name="book-outline"
+                size={isSmallScreen ? 12 : 14}
+                color="#F3BD55"
+                style={{ marginRight: 4 }}
+              />
+              <Text style={styles.chapterTitle}>{currentThread.title}</Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.backButton} />
@@ -192,67 +397,272 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
 
       <View style={styles.divider} />
 
-      {/* Filter Tabs */}
-      <View style={styles.tabRow}>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'trending' && styles.activeTab]}
-          onPress={() => setActiveTab('trending')}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.tabEmoji}>🔥</Text>
-          <Text
-            style={[
-              styles.tabText,
-              activeTab === 'trending' && styles.activeTabText,
-            ]}
+      {/* Thread List Mode or Post List Mode */}
+      {currentThread ? (
+        <>
+          {/* Filter Tabs */}
+          <View style={styles.tabRow}>
+            <TouchableOpacity
+              style={[styles.tab, activeTab === 'trending' && styles.activeTab]}
+              onPress={() => setActiveTab('trending')}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.tabEmoji}>🔥</Text>
+              <Text style={[styles.tabText, activeTab === 'trending' && styles.activeTabText]}>
+                Trending
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tab, activeTab === 'new' && styles.activeTab]}
+              onPress={() => setActiveTab('new')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="time-outline"
+                size={isSmallScreen ? 14 : 16}
+                color={activeTab === 'new' ? '#2A2825' : '#E0E0E0'}
+                style={{ marginRight: 4 }}
+              />
+              <Text style={[styles.tabText, activeTab === 'new' && styles.activeTabText]}>
+                New
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {loadingPosts ? (
+            <ActivityIndicator size="large" color="#F3BD55" style={{ marginTop: 40 }} />
+          ) : posts.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Ionicons name="chatbubble-ellipses-outline" size={48} color="#9E9E9E" />
+              <Text style={styles.emptyTitle}>No posts yet</Text>
+              <Text style={styles.emptySubtitle}>Be the first to start a discussion!</Text>
+            </View>
+          ) : (
+            <FlatList
+              data={posts}
+              renderItem={renderPost}
+              keyExtractor={item => item.post_id}
+              contentContainerStyle={styles.listContent}
+              showsVerticalScrollIndicator={false}
+            />
+          )}
+
+          {/* FAB - Create Post */}
+          <TouchableOpacity
+            style={styles.fab}
+            onPress={() => setShowCreatePost(true)}
+            activeOpacity={0.85}
           >
-            Trending
-          </Text>
-        </TouchableOpacity>
+            <Ionicons name="add" size={isSmallScreen ? 28 : 32} color="#2A2825" />
+          </TouchableOpacity>
+        </>
+      ) : (
+        <>
+          {/* Section Headers */}
+          {loadingThreads ? (
+            <ActivityIndicator size="large" color="#F3BD55" style={{ marginTop: 40 }} />
+          ) : threads.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Ionicons name="list-outline" size={48} color="#9E9E9E" />
+              <Text style={styles.emptyTitle}>No threads yet</Text>
+              <Text style={styles.emptySubtitle}>Threads will appear once the community is set up</Text>
+            </View>
+          ) : (
+            <FlatList
+              data={threads}
+              renderItem={renderThread}
+              keyExtractor={item => item.thread_id}
+              contentContainerStyle={styles.listContent}
+              showsVerticalScrollIndicator={false}
+              ListHeaderComponent={
+                <View>
+                  {threads.some(t => t.is_chapter_thread) && (
+                    <Text style={styles.sectionHeader}>📖 Chapter Discussions</Text>
+                  )}
+                </View>
+              }
+            />
+          )}
 
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'new' && styles.activeTab]}
-          onPress={() => setActiveTab('new')}
-          activeOpacity={0.8}
-        >
-          <Ionicons
-            name="time-outline"
-            size={isSmallScreen ? 14 : 16}
-            color={activeTab === 'new' ? '#2A2825' : '#E0E0E0'}
-            style={{ marginRight: 4 }}
-          />
-          <Text
-            style={[
-              styles.tabText,
-              activeTab === 'new' && styles.activeTabText,
-            ]}
+          {/* FAB - Create Thread */}
+          <TouchableOpacity
+            style={styles.fab}
+            onPress={() => setShowCreateThread(true)}
+            activeOpacity={0.85}
           >
-            New
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <Ionicons name="add" size={isSmallScreen ? 28 : 32} color="#2A2825" />
+          </TouchableOpacity>
+        </>
+      )}
 
-      {/* Posts List */}
-      <FlatList
-        data={posts}
-        renderItem={renderPost}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      />
+      {/* Create Thread Modal */}
+      <Modal visible={showCreateThread} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>New Discussion Thread</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Thread title"
+              placeholderTextColor="#9E9E9E"
+              value={newThreadTitle}
+              onChangeText={setNewThreadTitle}
+            />
+            <TextInput
+              style={[styles.modalInput, styles.modalTextArea]}
+              placeholder="Description (optional)"
+              placeholderTextColor="#9E9E9E"
+              value={newThreadDesc}
+              onChangeText={setNewThreadDesc}
+              multiline
+            />
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={styles.modalCancel}
+                onPress={() => { setShowCreateThread(false); setNewThreadTitle(''); setNewThreadDesc(''); }}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalSubmit, creatingThread && { opacity: 0.7 }]}
+                onPress={handleCreateThread}
+                disabled={creatingThread}
+              >
+                <Text style={styles.modalSubmitText}>{creatingThread ? 'Creating...' : 'Create'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
-      {/* Floating Action Button */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => {}}
-        activeOpacity={0.85}
-      >
-        <Ionicons
-          name="add"
-          size={isSmallScreen ? 28 : 32}
-          color="#2A2825"
-        />
-      </TouchableOpacity>
+      {/* Comments Modal */}
+      <Modal visible={commentsPostId !== null} animationType="slide" transparent>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={styles.modalContent}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: isSmallScreen ? 12 : 16 }}>
+              <Text style={styles.modalTitle}>Comments</Text>
+              <TouchableOpacity
+                onPress={() => { setCommentsPostId(null); setComments([]); setNewComment(''); }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="close" size={22} color="#9E9E9E" />
+              </TouchableOpacity>
+            </View>
+
+            {loadingComments ? (
+              <ActivityIndicator size="small" color="#F3BD55" style={{ marginVertical: 20 }} />
+            ) : comments.length === 0 ? (
+              <Text style={{ color: '#9E9E9E', textAlign: 'center', marginVertical: 20, fontSize: isSmallScreen ? 13 : 14 }}>
+                No comments yet. Be the first!
+              </Text>
+            ) : (
+              <FlatList
+                data={comments}
+                keyExtractor={(item) => item.comment_id}
+                style={{ maxHeight: 300, marginBottom: 12 }}
+                showsVerticalScrollIndicator={false}
+                renderItem={({ item }) => (
+                  <View style={{ marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                      <View style={{
+                        width: isSmallScreen ? 28 : 32,
+                        height: isSmallScreen ? 28 : 32,
+                        borderRadius: isSmallScreen ? 14 : 16,
+                        borderWidth: 1,
+                        borderColor: '#F3BD55',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        marginRight: 8,
+                      }}>
+                        <Ionicons name="person-outline" size={isSmallScreen ? 14 : 16} color="#F3BD55" />
+                      </View>
+                      <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
+                        {item.user_pen_name || item.user_name}
+                      </Text>
+                      <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11, marginLeft: 8 }}>
+                        {formatTimeAgo(item.created_at)}
+                      </Text>
+                    </View>
+                    <Text style={{ color: '#E0E0E0', fontSize: isSmallScreen ? 13 : 14, marginLeft: isSmallScreen ? 36 : 40 }}>
+                      {item.comment_text}
+                    </Text>
+                  </View>
+                )}
+              />
+            )}
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TextInput
+                style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                placeholder="Write a comment..."
+                placeholderTextColor="#9E9E9E"
+                value={newComment}
+                onChangeText={setNewComment}
+              />
+              <TouchableOpacity
+                onPress={handleAddComment}
+                disabled={submittingComment || !newComment.trim()}
+                style={{
+                  backgroundColor: newComment.trim() ? '#F3BD55' : 'rgba(243,189,85,0.3)',
+                  width: isSmallScreen ? 38 : 42,
+                  height: isSmallScreen ? 38 : 42,
+                  borderRadius: isSmallScreen ? 19 : 21,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                {submittingComment ? (
+                  <ActivityIndicator size="small" color="#2A2825" />
+                ) : (
+                  <Ionicons name="send" size={isSmallScreen ? 16 : 18} color="#2A2825" />
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Create Post Modal */}
+      <Modal visible={showCreatePost} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>New Post</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Post title"
+              placeholderTextColor="#9E9E9E"
+              value={newPostTitle}
+              onChangeText={setNewPostTitle}
+            />
+            <TextInput
+              style={[styles.modalInput, styles.modalTextArea]}
+              placeholder="What's on your mind?"
+              placeholderTextColor="#9E9E9E"
+              value={newPostBody}
+              onChangeText={setNewPostBody}
+              multiline
+            />
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={styles.modalCancel}
+                onPress={() => { setShowCreatePost(false); setNewPostTitle(''); setNewPostBody(''); }}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalSubmit, creatingPost && { opacity: 0.7 }]}
+                onPress={handleCreatePost}
+                disabled={creatingPost}
+              >
+                <Text style={styles.modalSubmitText}>{creatingPost ? 'Posting...' : 'Post'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -341,6 +751,61 @@ const getResponsiveStyles = (width: number) => {
       paddingBottom: isSmall ? 90 : 100,
       gap: isSmall ? 12 : 14,
     },
+    /* Thread Card */
+    threadCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#3A3734',
+      borderRadius: 14,
+      padding: isSmall ? 14 : 16,
+    },
+    threadLeft: {
+      width: isSmall ? 40 : 44,
+      height: isSmall ? 40 : 44,
+      borderRadius: isSmall ? 20 : 22,
+      backgroundColor: 'rgba(243, 189, 85, 0.12)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: isSmall ? 10 : 12,
+    },
+    threadContent: {
+      flex: 1,
+    },
+    threadTitle: {
+      color: '#FFF',
+      fontSize: isSmall ? 14 : 15,
+      fontWeight: '600',
+      fontFamily: 'Inter',
+      marginBottom: 2,
+    },
+    threadDesc: {
+      color: '#9E9E9E',
+      fontSize: isSmall ? 12 : 13,
+      fontFamily: 'Inter',
+      marginBottom: 4,
+    },
+    threadMeta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    threadMetaText: {
+      color: '#9E9E9E',
+      fontSize: isSmall ? 11 : 12,
+      fontFamily: 'Inter',
+    },
+    threadMetaDot: {
+      color: '#9E9E9E',
+      fontSize: isSmall ? 11 : 12,
+    },
+    sectionHeader: {
+      color: '#F3BD55',
+      fontSize: isSmall ? 13 : 14,
+      fontWeight: '700',
+      fontFamily: 'Inter',
+      marginBottom: isSmall ? 8 : 10,
+    },
+    /* Post Card */
     postCard: {
       backgroundColor: '#3A3734',
       borderRadius: 16,
@@ -446,6 +911,86 @@ const getResponsiveStyles = (width: number) => {
       shadowOffset: { width: 0, height: 3 },
       shadowOpacity: 0.3,
       shadowRadius: 4,
+    },
+    /* Empty State */
+    emptyState: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingTop: isSmall ? 60 : 80,
+    },
+    emptyTitle: {
+      color: '#FFF',
+      fontSize: isSmall ? 16 : 18,
+      fontWeight: '700',
+      marginTop: 12,
+    },
+    emptySubtitle: {
+      color: '#9E9E9E',
+      fontSize: isSmall ? 13 : 14,
+      marginTop: 4,
+    },
+    /* Modal */
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+      justifyContent: 'center',
+      paddingHorizontal: isSmall ? 16 : 24,
+    },
+    modalContent: {
+      backgroundColor: '#3A3734',
+      borderRadius: 20,
+      padding: isSmall ? 20 : 24,
+    },
+    modalTitle: {
+      color: '#FFF',
+      fontSize: isSmall ? 18 : 20,
+      fontWeight: '700',
+      marginBottom: isSmall ? 16 : 20,
+    },
+    modalInput: {
+      backgroundColor: '#2A2825',
+      color: '#FFF',
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: isSmall ? 14 : 15,
+      marginBottom: 12,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.1)',
+    },
+    modalTextArea: {
+      height: isSmall ? 80 : 100,
+      textAlignVertical: 'top',
+    },
+    modalButtons: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: 12,
+      marginTop: 8,
+    },
+    modalCancel: {
+      paddingHorizontal: 20,
+      paddingVertical: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.2)',
+    },
+    modalCancelText: {
+      color: '#E0E0E0',
+      fontSize: isSmall ? 14 : 15,
+      fontWeight: '600',
+    },
+    modalSubmit: {
+      paddingHorizontal: 20,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: '#F3BD55',
+    },
+    modalSubmitText: {
+      color: '#2A2825',
+      fontSize: isSmall ? 14 : 15,
+      fontWeight: '700',
     },
   });
 };

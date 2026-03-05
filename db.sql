@@ -274,6 +274,109 @@ CREATE INDEX idx_summaries_created_at ON summaries(created_at DESC);
 CREATE INDEX idx_summary_pages_summary_id ON summary_pages(summary_id);
 CREATE INDEX idx_summary_pages_page_number ON summary_pages(page_number);
 
+-- ============================================================================
+-- COMMUNITY TABLES
+-- ============================================================================
+
+-- Communities Table (each community is linked to a book)
+CREATE TABLE communities (
+    community_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    owner_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,
+    description TEXT,
+    is_private BOOLEAN DEFAULT FALSE,
+    approval_required BOOLEAN DEFAULT FALSE,
+    member_count INTEGER DEFAULT 0,
+    posts_today_count INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Community Members Table
+CREATE TABLE community_members (
+    member_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    community_id UUID NOT NULL REFERENCES communities(community_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    role VARCHAR(20) NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'moderator', 'member')),
+    is_starred BOOLEAN DEFAULT FALSE,
+    joined_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(community_id, user_id)
+);
+
+-- Community Posts Table
+CREATE TABLE community_posts (
+    post_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    community_id UUID NOT NULL REFERENCES communities(community_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    body TEXT NOT NULL CHECK (char_length(body) <= 5000),
+    likes_count INTEGER DEFAULT 0,
+    comments_count INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Community Post Likes Table
+CREATE TABLE community_post_likes (
+    like_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES community_posts(post_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(post_id, user_id)
+);
+
+-- Community Post Comments Table
+CREATE TABLE community_post_comments (
+    comment_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES community_posts(post_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    comment_text TEXT NOT NULL CHECK (char_length(comment_text) <= 2000),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Community Discussion Threads (chapter-based and custom)
+CREATE TABLE community_threads (
+    thread_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    community_id UUID NOT NULL REFERENCES communities(community_id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    chapter_number INTEGER,
+    is_chapter_thread BOOLEAN DEFAULT FALSE,
+    created_by UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    post_count INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Add thread_id to community_posts (nullable for backward compat)
+ALTER TABLE community_posts ADD COLUMN thread_id UUID REFERENCES community_threads(thread_id) ON DELETE CASCADE;
+
+-- Community Indexes
+CREATE UNIQUE INDEX idx_communities_unique_book ON communities(book_id) WHERE is_active = true;
+CREATE INDEX idx_communities_book_id ON communities(book_id);
+CREATE INDEX idx_communities_owner_id ON communities(owner_id);
+CREATE INDEX idx_communities_is_active ON communities(is_active);
+CREATE INDEX idx_community_members_community_id ON community_members(community_id);
+CREATE INDEX idx_community_members_user_id ON community_members(user_id);
+CREATE INDEX idx_community_members_role ON community_members(role);
+CREATE INDEX idx_community_threads_community_id ON community_threads(community_id);
+CREATE INDEX idx_community_threads_is_chapter ON community_threads(is_chapter_thread);
+CREATE INDEX idx_community_threads_created_by ON community_threads(created_by);
+CREATE INDEX idx_community_posts_community_id ON community_posts(community_id);
+CREATE INDEX idx_community_posts_thread_id ON community_posts(thread_id);
+CREATE INDEX idx_community_posts_user_id ON community_posts(user_id);
+CREATE INDEX idx_community_posts_created_at ON community_posts(created_at DESC);
+CREATE INDEX idx_community_posts_is_active ON community_posts(is_active);
+CREATE INDEX idx_community_post_likes_post_id ON community_post_likes(post_id);
+CREATE INDEX idx_community_post_likes_user_id ON community_post_likes(user_id);
+CREATE INDEX idx_community_post_comments_post_id ON community_post_comments(post_id);
+CREATE INDEX idx_community_post_comments_user_id ON community_post_comments(user_id);
+
 -- Genre Data
 INSERT INTO genres (name) VALUES
 ('Fiction'),
