@@ -50,6 +50,7 @@ import CommunityPage from './src/Screens/Community/CommunityPage';
 import CommunitySetUpPage from './src/Screens/Community/CommunitySetUpPage';
 import CommunityFeed from './src/Screens/Community/CommunityFeed';
 import CommunityJoinPage from './src/Screens/Community/CommunityJoinPage';
+import CommunityManagePage from './src/Screens/Community/CommunityManagePage';
 
 export type RootStackParamList = {
   SignupOptions: undefined;
@@ -114,6 +115,10 @@ export type RootStackParamList = {
     memberCount?: number;
     postsTodayCount?: number;
     description?: string;
+  };
+  CommunityManagePage: {
+    communityId: string;
+    communityName?: string;
   };
 };
 
@@ -204,6 +209,10 @@ export default function App() {
             <Stack.Screen
               name="CommunityJoinPage"
               component={CommunityJoinPage}
+            />
+            <Stack.Screen
+              name="CommunityManagePage"
+              component={CommunityManagePage}
             />
           </Stack.Navigator>
         </NavigationContainer>

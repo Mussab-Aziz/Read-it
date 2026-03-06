@@ -12,6 +12,9 @@ import {
   CommunityThread,
   CommunityThreadWithDetails,
   CreateThreadDTO,
+  PostReport,
+  PostReportWithDetails,
+  UpdateCommunityDTO,
 } from '../entities/Community';
 
 export interface ICommunityRepository {
@@ -63,4 +66,12 @@ export interface ICommunityRepository {
   // Comment Likes
   addCommentLike(commentId: string, userId: string): Promise<void>;
   removeCommentLike(commentId: string, userId: string): Promise<void>;
+
+  // Community Update
+  updateCommunity(communityId: string, data: UpdateCommunityDTO): Promise<Community>;
+
+  // Post Reports
+  reportPost(postId: string, communityId: string, reportedBy: string, reason: string, description?: string): Promise<PostReport>;
+  getReportedPosts(communityId: string, status?: string): Promise<PostReportWithDetails[]>;
+  updateReportStatus(reportId: string, status: string, reviewedBy: string): Promise<void>;
 }

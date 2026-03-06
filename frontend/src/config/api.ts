@@ -127,6 +127,11 @@ export const API_ENDPOINTS = {
     LIKE_COMMENT: (commentId: string) => `${API_BASE_URL}/communities/comments/${commentId}/like`,
     UNLIKE_COMMENT: (commentId: string) => `${API_BASE_URL}/communities/comments/${commentId}/like`,
     DELETE_COMMENT: (commentId: string) => `${API_BASE_URL}/communities/comments/${commentId}`,
+    DELETE_THREAD: (threadId: string) => `${API_BASE_URL}/communities/threads/${threadId}`,
+    UPDATE: (communityId: string) => `${API_BASE_URL}/communities/${communityId}`,
+    REPORT_POST: (postId: string) => `${API_BASE_URL}/communities/posts/${postId}/report`,
+    REPORTED_POSTS: (communityId: string) => `${API_BASE_URL}/communities/${communityId}/reports`,
+    UPDATE_REPORT: (reportId: string) => `${API_BASE_URL}/communities/reports/${reportId}`,
   },
 };
 

@@ -391,6 +391,24 @@ CREATE INDEX idx_community_post_comments_parent ON community_post_comments(paren
 CREATE INDEX idx_community_comment_likes_comment_id ON community_comment_likes(comment_id);
 CREATE INDEX idx_community_comment_likes_user_id ON community_comment_likes(user_id);
 
+-- community_post_reports (users report posts to moderators)
+CREATE TABLE community_post_reports (
+    report_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES community_posts(post_id) ON DELETE CASCADE,
+    community_id UUID NOT NULL REFERENCES communities(community_id) ON DELETE CASCADE,
+    reported_by UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    reason VARCHAR(50) NOT NULL CHECK (reason IN ('spam', 'harassment', 'inappropriate', 'misinformation', 'other')),
+    description TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'reviewed', 'dismissed')),
+    reviewed_by UUID REFERENCES users(user_id),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(post_id, reported_by)
+);
+
+CREATE INDEX idx_community_post_reports_community ON community_post_reports(community_id, status);
+CREATE INDEX idx_community_post_reports_post ON community_post_reports(post_id);
+
 -- Genre Data
 INSERT INTO genres (name) VALUES
 ('Fiction'),

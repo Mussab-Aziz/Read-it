@@ -51,4 +51,12 @@ router.post('/comments/:commentId/like', communityController.likeComment);
 router.delete('/comments/:commentId/like', communityController.unlikeComment);
 router.delete('/comments/:commentId', communityController.deleteComment);
 
+// Community Update
+router.put('/:communityId', communityController.updateCommunity);
+
+// Post Reports
+router.post('/posts/:postId/report', communityController.reportPost);
+router.get('/:communityId/reports', communityController.getReportedPosts);
+router.patch('/reports/:reportId', communityController.updateReportStatus);
+
 export default router;

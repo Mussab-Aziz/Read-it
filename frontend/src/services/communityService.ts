@@ -253,3 +253,52 @@ export const deleteComment = async (commentId: string) => {
   const headers = await getAuthHeaders();
   await axios.delete(API_ENDPOINTS.COMMUNITIES.DELETE_COMMENT(commentId), { headers });
 };
+
+export const deleteThread = async (threadId: string) => {
+  const headers = await getAuthHeaders();
+  await axios.delete(API_ENDPOINTS.COMMUNITIES.DELETE_THREAD(threadId), { headers });
+};
+
+export const updateCommunity = async (
+  communityId: string,
+  data: { name?: string; description?: string; is_private?: boolean; approval_required?: boolean }
+) => {
+  const headers = await getAuthHeaders();
+  const res = await axios.put(API_ENDPOINTS.COMMUNITIES.UPDATE(communityId), data, { headers });
+  return res.data.data.community;
+};
+
+export const reportPost = async (postId: string, reason: string, description?: string) => {
+  const headers = await getAuthHeaders();
+  const res = await axios.post(API_ENDPOINTS.COMMUNITIES.REPORT_POST(postId), { reason, description }, { headers });
+  return res.data.data.report;
+};
+
+export interface PostReportWithDetails {
+  report_id: string;
+  post_id: string;
+  community_id: string;
+  reported_by: string;
+  reason: string;
+  description: string | null;
+  status: string;
+  reviewed_by: string | null;
+  created_at: string;
+  reporter_name: string;
+  reporter_pen_name?: string;
+  post_title: string;
+  post_body: string;
+  post_author_name: string;
+  post_author_pen_name?: string;
+}
+
+export const getReportedPosts = async (communityId: string, status: string = 'pending'): Promise<PostReportWithDetails[]> => {
+  const headers = await getAuthHeaders();
+  const res = await axios.get(API_ENDPOINTS.COMMUNITIES.REPORTED_POSTS(communityId), { headers, params: { status } });
+  return res.data.data.reports;
+};
+
+export const updateReportStatus = async (reportId: string, status: string, communityId: string) => {
+  const headers = await getAuthHeaders();
+  await axios.patch(API_ENDPOINTS.COMMUNITIES.UPDATE_REPORT(reportId), { status, communityId }, { headers });
+};

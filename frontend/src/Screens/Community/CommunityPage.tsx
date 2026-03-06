@@ -241,6 +241,11 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
           postsTodayCount: community.postsTodayCount ?? 0,
           description: community.description,
         });
+      } else if (sectionId === 'moderating') {
+        navigation?.navigate('CommunityManagePage', {
+          communityId: community.id,
+          communityName: community.name,
+        });
       } else {
         navigation?.navigate('CommunityFeed', {
           communityId: community.id,

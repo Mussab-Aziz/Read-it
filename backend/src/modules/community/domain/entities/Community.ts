@@ -122,3 +122,34 @@ export interface CreateThreadDTO {
   is_chapter_thread?: boolean;
   created_by: string;
 }
+
+// ─── Reports ──────────────────────────────────────────────────────────
+
+export interface PostReport {
+  report_id: string;
+  post_id: string;
+  community_id: string;
+  reported_by: string;
+  reason: 'spam' | 'harassment' | 'inappropriate' | 'misinformation' | 'other';
+  description: string | null;
+  status: 'pending' | 'reviewed' | 'dismissed';
+  reviewed_by: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface PostReportWithDetails extends PostReport {
+  reporter_name: string;
+  reporter_pen_name?: string;
+  post_title: string;
+  post_body: string;
+  post_author_name: string;
+  post_author_pen_name?: string;
+}
+
+export interface UpdateCommunityDTO {
+  name?: string;
+  description?: string;
+  is_private?: boolean;
+  approval_required?: boolean;
+}

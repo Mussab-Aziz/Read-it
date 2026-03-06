@@ -14,6 +14,9 @@ import {
   CommunityThread,
   CommunityThreadWithDetails,
   CreateThreadDTO,
+  PostReport,
+  PostReportWithDetails,
+  UpdateCommunityDTO,
 } from '../../domain/entities/Community';
 import pool from '../../../../shared/database/config';
 
@@ -364,10 +367,17 @@ export class CommunityRepository implements ICommunityRepository {
   }
 
   async deletePost(postId: string): Promise<void> {
+    const post = await this.db.query('SELECT thread_id FROM community_posts WHERE post_id = $1', [postId]);
     await this.db.query(
       'UPDATE community_posts SET is_active = false, updated_at = NOW() WHERE post_id = $1',
       [postId]
     );
+    if (post.rows[0]?.thread_id) {
+      await this.db.query(
+        'UPDATE community_threads SET post_count = GREATEST(post_count - 1, 0) WHERE thread_id = $1',
+        [post.rows[0].thread_id]
+      );
+    }
   }
 
   // ─── Post Likes ──────────────────────────────────────────────────────
@@ -626,6 +636,79 @@ export class CommunityRepository implements ICommunityRepository {
     await this.db.query(
       'UPDATE community_threads SET is_active = false, updated_at = NOW() WHERE thread_id = $1',
       [threadId]
+    );
+  }
+
+  // ─── Community Update ─────────────────────────────────────────────────
+
+  async updateCommunity(communityId: string, data: UpdateCommunityDTO): Promise<Community> {
+    const fields: string[] = [];
+    const values: any[] = [];
+    let idx = 1;
+
+    if (data.name !== undefined) {
+      fields.push(`name = $${idx++}`);
+      values.push(data.name);
+    }
+    if (data.description !== undefined) {
+      fields.push(`description = $${idx++}`);
+      values.push(data.description);
+    }
+    if (data.is_private !== undefined) {
+      fields.push(`is_private = $${idx++}`);
+      values.push(data.is_private);
+    }
+    if (data.approval_required !== undefined) {
+      fields.push(`approval_required = $${idx++}`);
+      values.push(data.approval_required);
+    }
+
+    if (fields.length === 0) {
+      const current = await this.findById(communityId);
+      return current!;
+    }
+
+    fields.push(`updated_at = NOW()`);
+    values.push(communityId);
+
+    const query = `UPDATE communities SET ${fields.join(', ')} WHERE community_id = $${idx} RETURNING *`;
+    const result = await this.db.query(query, values);
+    return result.rows[0];
+  }
+
+  // ─── Post Reports ─────────────────────────────────────────────────────
+
+  async reportPost(postId: string, communityId: string, reportedBy: string, reason: string, description?: string): Promise<PostReport> {
+    const query = `
+      INSERT INTO community_post_reports (post_id, community_id, reported_by, reason, description)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING *
+    `;
+    const result = await this.db.query(query, [postId, communityId, reportedBy, reason, description || null]);
+    return result.rows[0];
+  }
+
+  async getReportedPosts(communityId: string, status: string = 'pending'): Promise<PostReportWithDetails[]> {
+    const query = `
+      SELECT r.*,
+             ru.name AS reporter_name, ru.pen_name AS reporter_pen_name,
+             p.title AS post_title, p.body AS post_body,
+             pu.name AS post_author_name, pu.pen_name AS post_author_pen_name
+      FROM community_post_reports r
+      JOIN users ru ON ru.user_id = r.reported_by
+      JOIN community_posts p ON p.post_id = r.post_id
+      JOIN users pu ON pu.user_id = p.user_id
+      WHERE r.community_id = $1 AND r.status = $2
+      ORDER BY r.created_at DESC
+    `;
+    const result = await this.db.query(query, [communityId, status]);
+    return result.rows;
+  }
+
+  async updateReportStatus(reportId: string, status: string, reviewedBy: string): Promise<void> {
+    await this.db.query(
+      'UPDATE community_post_reports SET status = $1, reviewed_by = $2, updated_at = NOW() WHERE report_id = $3',
+      [status, reviewedBy, reportId]
     );
   }
 }

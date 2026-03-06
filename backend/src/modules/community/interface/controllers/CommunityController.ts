@@ -827,4 +827,137 @@ export class CommunityController {
       next(error);
     }
   };
+
+  // ─── Update Community ─────────────────────────────────────────────────
+
+  updateCommunity = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { communityId } = req.params;
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({ status: 'error', message: 'User not authenticated' });
+      }
+
+      const community = await this.communityRepository.findById(communityId);
+      if (!community) {
+        return res.status(404).json({ status: 'error', message: 'Community not found' });
+      }
+
+      // Only owner can edit
+      if (community.owner_id !== userId) {
+        const member = await this.communityRepository.getMember(communityId, userId);
+        if (!member || member.role !== 'owner') {
+          return res.status(403).json({ status: 'error', message: 'Only the community owner can edit settings' });
+        }
+      }
+
+      const { name, description, is_private, approval_required } = req.body;
+      const updated = await this.communityRepository.updateCommunity(communityId, {
+        name,
+        description,
+        is_private,
+        approval_required,
+      });
+
+      res.status(200).json({
+        status: 'success',
+        data: { community: updated },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // ─── Report Post ──────────────────────────────────────────────────────
+
+  reportPost = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { postId } = req.params;
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({ status: 'error', message: 'User not authenticated' });
+      }
+
+      const post = await this.communityRepository.findPostById(postId);
+      if (!post) {
+        return res.status(404).json({ status: 'error', message: 'Post not found' });
+      }
+
+      const { reason, description } = req.body;
+      if (!reason) {
+        return res.status(400).json({ status: 'error', message: 'Reason is required' });
+      }
+
+      const report = await this.communityRepository.reportPost(postId, post.community_id, userId, reason, description);
+
+      res.status(201).json({
+        status: 'success',
+        data: { report },
+      });
+    } catch (error: any) {
+      if (error.code === '23505') {
+        return res.status(409).json({ status: 'error', message: 'You have already reported this post' });
+      }
+      next(error);
+    }
+  };
+
+  getReportedPosts = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { communityId } = req.params;
+      const userId = req.user?.userId;
+      const status = (req.query.status as string) || 'pending';
+
+      if (!userId) {
+        return res.status(401).json({ status: 'error', message: 'User not authenticated' });
+      }
+
+      // Only owner/moderator can view reports
+      const member = await this.communityRepository.getMember(communityId, userId);
+      if (!member || (member.role !== 'owner' && member.role !== 'moderator')) {
+        return res.status(403).json({ status: 'error', message: 'Not authorized to view reports' });
+      }
+
+      const reports = await this.communityRepository.getReportedPosts(communityId, status);
+
+      res.status(200).json({
+        status: 'success',
+        data: { reports },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  updateReportStatus = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { reportId } = req.params;
+      const userId = req.user?.userId;
+      const { status, communityId } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ status: 'error', message: 'User not authenticated' });
+      }
+
+      if (!status || !communityId) {
+        return res.status(400).json({ status: 'error', message: 'Status and communityId are required' });
+      }
+
+      const member = await this.communityRepository.getMember(communityId, userId);
+      if (!member || (member.role !== 'owner' && member.role !== 'moderator')) {
+        return res.status(403).json({ status: 'error', message: 'Not authorized to review reports' });
+      }
+
+      await this.communityRepository.updateReportStatus(reportId, status, userId);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Report status updated',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

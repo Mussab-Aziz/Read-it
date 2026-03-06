@@ -31,6 +31,8 @@ import {
   unlikeComment,
   deletePost,
   deleteComment,
+  deleteThread,
+  reportPost,
   getCommunityById,
   CommunityThread,
   CommunityPost,
@@ -80,7 +82,7 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
   const [newPostBody, setNewPostBody] = useState('');
   const [creatingPost, setCreatingPost] = useState(false);
 
-  // Comments modal
+  // Inline comments state
   const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
   const [comments, setComments] = useState<CommentWithUser[]>([]);
   const [loadingComments, setLoadingComments] = useState(false);
@@ -115,6 +117,49 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
 
   const canDelete = (authorId: string) =>
     currentUserId === authorId || currentUserId === communityOwnerId;
+
+  const handleDeleteThread = (threadId: string) => {
+    Alert.alert('Delete Thread', 'Are you sure you want to delete this thread and all its posts?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteThread(threadId);
+            setThreads(prev => prev.filter(t => t.thread_id !== threadId));
+          } catch (err: any) {
+            Alert.alert('Error', err.response?.data?.message || 'Failed to delete thread');
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleReportPost = (postId: string) => {
+    const reasons = [
+      { text: 'Spam', value: 'spam' },
+      { text: 'Harassment', value: 'harassment' },
+      { text: 'Inappropriate', value: 'inappropriate' },
+      { text: 'Misinformation', value: 'misinformation' },
+      { text: 'Other', value: 'other' },
+    ];
+    Alert.alert('Report Post', 'Select a reason for reporting:', [
+      ...reasons.map(r => ({
+        text: r.text,
+        onPress: async () => {
+          try {
+            await reportPost(postId, r.value);
+            Alert.alert('Reported', 'Thank you for reporting this post. A moderator will review it.');
+          } catch (err: any) {
+            const msg = err.response?.data?.message || 'Failed to report post';
+            Alert.alert('Error', msg);
+          }
+        },
+      })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+  };
 
   const handleDeletePost = (postId: string) => {
     Alert.alert('Delete Post', 'Are you sure you want to delete this post?', [
@@ -261,10 +306,20 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
   };
 
   const openComments = async (postId: string) => {
+    if (commentsPostId === postId) {
+      // Toggle off if same post
+      setCommentsPostId(null);
+      setComments([]);
+      setNewComment('');
+      setReplyingTo(null);
+      setExpandedReplies({});
+      return;
+    }
     setCommentsPostId(postId);
     setLoadingComments(true);
     setReplyingTo(null);
     setExpandedReplies({});
+    setNewComment('');
     try {
       const result = await getPostComments(postId);
       setComments(result);
@@ -471,78 +526,295 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
           )}
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={18} color="#9E9E9E" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {canDelete(item.created_by) && (
+          <TouchableOpacity
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            onPress={() => handleDeleteThread(item.thread_id)}
+          >
+            <Ionicons name="trash-outline" size={isSmallScreen ? 15 : 17} color="#666" />
+          </TouchableOpacity>
+        )}
+        <Ionicons name="chevron-forward" size={18} color="#9E9E9E" />
+      </View>
     </TouchableOpacity>
   );
 
-  // ─── Post List View ────────────────────────────────────────────────────
+  // ─── Post List View (Reddit-inspired) ─────────────────────────────────
 
   const renderPost = ({ item }: { item: CommunityPost }) => (
-    <TouchableOpacity
-      style={styles.postCard}
-      activeOpacity={0.85}
-      onPress={() => {}}
-    >
-      <View style={styles.postHeader}>
-        <View style={styles.userRow}>
-          <View style={styles.avatarCircle}>
-            <Ionicons
-              name="person-outline"
-              size={isSmallScreen ? 22 : 26}
-              color="#F3BD55"
-            />
+    <View style={styles.postCard}>
+      {/* Reddit-style meta line */}
+      <View style={styles.postMeta}>
+        <View style={styles.postMetaLeft}>
+          <View style={styles.miniAvatar}>
+            <Ionicons name="person" size={isSmallScreen ? 10 : 12} color="#F3BD55" />
           </View>
-          <View style={styles.userInfo}>
-            <Text style={styles.username}>{item.user_pen_name || item.user_name}</Text>
-            <Text style={styles.timeAgo}>{formatTimeAgo(item.created_at)}</Text>
-          </View>
+          <Text style={styles.postMetaUser}>u/{item.user_pen_name || item.user_name}</Text>
+          <Text style={styles.postMetaDot}>·</Text>
+          <Text style={styles.postMetaTime}>{formatTimeAgo(item.created_at)}</Text>
         </View>
-        {canDelete(item.user_id) && (
-          <TouchableOpacity
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            onPress={() => handleDeletePost(item.post_id)}
-          >
-            <Ionicons name="trash-outline" size={isSmallScreen ? 18 : 20} color="#9E9E9E" />
-          </TouchableOpacity>
-        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {currentUserId !== item.user_id && (
+            <TouchableOpacity
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => handleReportPost(item.post_id)}
+            >
+              <Ionicons name="flag-outline" size={isSmallScreen ? 15 : 17} color="#666" />
+            </TouchableOpacity>
+          )}
+          {canDelete(item.user_id) && (
+            <TouchableOpacity
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => handleDeletePost(item.post_id)}
+            >
+              <Ionicons name="trash-outline" size={isSmallScreen ? 15 : 17} color="#666" />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
+      {/* Title */}
       <Text style={styles.postTitle}>{item.title}</Text>
-      <Text style={styles.postBody}>{item.body}</Text>
 
-      <View style={styles.actionBar}>
+      {/* Body (truncated) */}
+      {item.body ? (
+        <Text style={styles.postBody} numberOfLines={4}>{item.body}</Text>
+      ) : null}
+
+      {/* Reddit-style pill action bar */}
+      <View style={styles.postActions}>
+        {/* Like pill */}
         <TouchableOpacity
-          style={styles.actionButton}
+          style={[styles.actionPill, item.is_liked_by_user && styles.actionPillActive]}
           onPress={() => toggleLike(item.post_id)}
           activeOpacity={0.7}
         >
           <Ionicons
             name={item.is_liked_by_user ? 'heart' : 'heart-outline'}
-            size={isSmallScreen ? 16 : 18}
-            color={item.is_liked_by_user ? '#E53935' : '#9E9E9E'}
+            size={isSmallScreen ? 18 : 20}
+            color={item.is_liked_by_user ? '#F3BD55' : '#9E9E9E'}
           />
-          <Text style={styles.actionCount}>{item.likes_count}</Text>
+          <Text style={[styles.actionPillText, item.is_liked_by_user && { color: '#F3BD55' }]}>
+            {item.likes_count}
+          </Text>
         </TouchableOpacity>
 
+        {/* Comments pill */}
         <TouchableOpacity
-          style={styles.actionButton}
+          style={[styles.actionPill, commentsPostId === item.post_id && styles.actionPillActive]}
           onPress={() => openComments(item.post_id)}
           activeOpacity={0.7}
         >
-          <Ionicons name="chatbubble-outline" size={isSmallScreen ? 16 : 18} color="#9E9E9E" />
-          <Text style={styles.actionCount}>{item.comments_count}</Text>
+          <Ionicons name={commentsPostId === item.post_id ? 'chatbubble' : 'chatbubble-outline'} size={isSmallScreen ? 15 : 17} color={commentsPostId === item.post_id ? '#F3BD55' : '#9E9E9E'} />
+          <Text style={[styles.actionPillText, commentsPostId === item.post_id && { color: '#F3BD55' }]}>{item.comments_count}</Text>
         </TouchableOpacity>
 
+        {/* Share pill */}
         <TouchableOpacity
-          style={styles.shareButton}
+          style={styles.actionPill}
           onPress={() => handleShare(item)}
           activeOpacity={0.7}
         >
-          <Ionicons name="share-social-outline" size={isSmallScreen ? 15 : 17} color="#E0E0E0" />
-          <Text style={styles.shareText}>Share</Text>
+          <Ionicons name="arrow-redo-outline" size={isSmallScreen ? 15 : 17} color="#9E9E9E" />
+          <Text style={styles.actionPillText}>Share</Text>
         </TouchableOpacity>
       </View>
-    </TouchableOpacity>
+
+      {/* Inline Comment Section (Instagram-style) */}
+      {commentsPostId === item.post_id && (
+        <View style={styles.inlineCommentsSection}>
+          <View style={styles.inlineCommentsDivider} />
+
+          {loadingComments ? (
+            <ActivityIndicator size="small" color="#F3BD55" style={{ marginVertical: 16 }} />
+          ) : comments.length === 0 ? (
+            <Text style={styles.inlineCommentsEmpty}>No comments yet. Be the first!</Text>
+          ) : (
+            <View style={{ marginBottom: 8 }}>
+              {comments.map(comment => (
+                <View key={comment.comment_id} style={styles.inlineCommentItem}>
+                  {/* Comment Row */}
+                  <View style={{ flexDirection: 'row' }}>
+                    {/* Avatar */}
+                    <View style={styles.inlineCommentAvatar}>
+                      <Ionicons name="person-outline" size={isSmallScreen ? 14 : 16} color="#F3BD55" />
+                    </View>
+                    {/* Content */}
+                    <View style={{ flex: 1 }}>
+                      {/* Username + time */}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                        <Text style={styles.inlineCommentUser}>
+                          {comment.user_pen_name || comment.user_name}
+                        </Text>
+                        <Text style={styles.inlineCommentTime}>
+                          {formatTimeAgo(comment.created_at)}
+                        </Text>
+                      </View>
+                      {/* Comment text */}
+                      <Text style={styles.inlineCommentText}>
+                        {comment.comment_text}
+                      </Text>
+                      {/* Action row: Like + Reply + Delete */}
+                      <View style={styles.inlineCommentActions}>
+                        <TouchableOpacity
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                          onPress={() => toggleCommentLike(comment.comment_id)}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons
+                            name={comment.is_liked_by_user ? 'thumbs-up' : 'thumbs-up-outline'}
+                            size={isSmallScreen ? 14 : 16}
+                            color={comment.is_liked_by_user ? '#F3BD55' : '#9E9E9E'}
+                          />
+                          {comment.likes_count > 0 && (
+                            <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 11 : 12 }}>
+                              {comment.likes_count}
+                            </Text>
+                          )}
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => setReplyingTo({ commentId: comment.comment_id, userName: comment.user_pen_name || comment.user_name })}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.inlineReplyBtn}>Reply</Text>
+                        </TouchableOpacity>
+                        {canDelete(comment.user_id) && (
+                          <TouchableOpacity
+                            onPress={() => handleDeleteComment(comment.comment_id)}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons name="trash-outline" size={isSmallScreen ? 13 : 15} color="#9E9E9E" />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+
+                      {/* View replies toggle */}
+                      {comment.replies_count > 0 && (
+                        <TouchableOpacity
+                          style={styles.inlineViewReplies}
+                          onPress={() => toggleReplies(comment.comment_id)}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons
+                            name={expandedReplies[comment.comment_id] ? 'chevron-up' : 'chevron-down'}
+                            size={isSmallScreen ? 14 : 16}
+                            color="#F3BD55"
+                          />
+                          <Text style={styles.inlineViewRepliesText}>
+                            {expandedReplies[comment.comment_id]
+                              ? 'Hide replies'
+                              : `${comment.replies_count} ${comment.replies_count === 1 ? 'reply' : 'replies'}`}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+
+                      {/* Loading replies */}
+                      {loadingReplies[comment.comment_id] && (
+                        <ActivityIndicator size="small" color="#F3BD55" style={{ marginTop: 8, alignSelf: 'flex-start' }} />
+                      )}
+
+                      {/* Expanded replies */}
+                      {expandedReplies[comment.comment_id]?.map(reply => (
+                        <View key={reply.comment_id} style={styles.inlineReplyItem}>
+                          <View style={styles.inlineReplyAvatar}>
+                            <Ionicons name="person-outline" size={isSmallScreen ? 10 : 12} color="#F3BD55" />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 3 }}>
+                              <Text style={styles.inlineReplyUser}>
+                                {reply.user_pen_name || reply.user_name}
+                              </Text>
+                              <Text style={styles.inlineReplyTime}>
+                                {formatTimeAgo(reply.created_at)}
+                              </Text>
+                            </View>
+                            <Text style={styles.inlineReplyText}>
+                              {reply.comment_text}
+                            </Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 14 : 18 }}>
+                              <TouchableOpacity
+                                style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                                onPress={() => toggleCommentLike(reply.comment_id, comment.comment_id)}
+                                activeOpacity={0.7}
+                              >
+                                <Ionicons
+                                  name={reply.is_liked_by_user ? 'thumbs-up' : 'thumbs-up-outline'}
+                                  size={isSmallScreen ? 12 : 14}
+                                  color={reply.is_liked_by_user ? '#F3BD55' : '#9E9E9E'}
+                                />
+                                {reply.likes_count > 0 && (
+                                  <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11 }}>
+                                    {reply.likes_count}
+                                  </Text>
+                                )}
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                onPress={() => setReplyingTo({ commentId: comment.comment_id, userName: reply.user_pen_name || reply.user_name })}
+                                activeOpacity={0.7}
+                              >
+                                <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11, fontWeight: '600' }}>
+                                  Reply
+                                </Text>
+                              </TouchableOpacity>
+                              {canDelete(reply.user_id) && (
+                                <TouchableOpacity
+                                  onPress={() => handleDeleteComment(reply.comment_id, comment.comment_id)}
+                                  activeOpacity={0.7}
+                                >
+                                  <Ionicons name="trash-outline" size={isSmallScreen ? 11 : 13} color="#9E9E9E" />
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Reply indicator */}
+          {replyingTo && (
+            <View style={styles.inlineReplyIndicator}>
+              <Text style={styles.inlineReplyIndicatorText}>
+                Replying to <Text style={{ fontWeight: '700' }}>@{replyingTo.userName}</Text>
+              </Text>
+              <TouchableOpacity onPress={() => setReplyingTo(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close-circle" size={18} color="#F3BD55" />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Input row */}
+          <View style={styles.inlineCommentInputRow}>
+            <TextInput
+              style={styles.inlineCommentInput}
+              placeholder={replyingTo ? `Reply to @${replyingTo.userName}...` : 'Add a comment...'}
+              placeholderTextColor="#9E9E9E"
+              value={newComment}
+              onChangeText={setNewComment}
+            />
+            <TouchableOpacity
+              onPress={handleAddComment}
+              disabled={submittingComment || !newComment.trim()}
+              style={[
+                styles.inlineCommentSendBtn,
+                { backgroundColor: newComment.trim() ? '#F3BD55' : 'rgba(243,189,85,0.3)' },
+              ]}
+            >
+              {submittingComment ? (
+                <ActivityIndicator size="small" color="#2A2825" />
+              ) : (
+                <Ionicons name="send" size={isSmallScreen ? 14 : 16} color="#2A2825" />
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+    </View>
   );
 
   // ─── Main Render ───────────────────────────────────────────────────────
@@ -621,19 +893,20 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
 
           {loadingPosts ? (
             <ActivityIndicator size="large" color="#F3BD55" style={{ marginTop: 40 }} />
-          ) : posts.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Ionicons name="chatbubble-ellipses-outline" size={48} color="#9E9E9E" />
-              <Text style={styles.emptyTitle}>No posts yet</Text>
-              <Text style={styles.emptySubtitle}>Be the first to start a discussion!</Text>
-            </View>
           ) : (
             <FlatList
               data={posts}
               renderItem={renderPost}
               keyExtractor={item => item.post_id}
-              contentContainerStyle={styles.listContent}
+              contentContainerStyle={[styles.listContent, posts.length === 0 && { flex: 1 }]}
               showsVerticalScrollIndicator={false}
+              ListEmptyComponent={
+                <View style={styles.emptyState}>
+                  <Ionicons name="chatbubble-ellipses-outline" size={48} color="#9E9E9E" />
+                  <Text style={styles.emptyTitle}>No posts yet</Text>
+                  <Text style={styles.emptySubtitle}>Be the first to start a discussion!</Text>
+                </View>
+              }
             />
           )}
 
@@ -724,291 +997,62 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
         </View>
       </Modal>
 
-      {/* Comments Modal */}
-      <Modal visible={commentsPostId !== null} animationType="slide" transparent>
-        <KeyboardAvoidingView
-          style={styles.modalOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={[styles.modalContent, { maxHeight: '80%' }]}>
+      {/* Create Post Modal - Reddit Style Full Screen */}
+      <Modal visible={showCreatePost} animationType="slide">
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#2A2825' }}>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             {/* Header */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: isSmallScreen ? 12 : 16 }}>
-              <Text style={styles.modalTitle}>Comments</Text>
+            <View style={styles.cpHeader}>
               <TouchableOpacity
-                onPress={() => { setCommentsPostId(null); setComments([]); setNewComment(''); setReplyingTo(null); setExpandedReplies({}); }}
+                onPress={() => { setShowCreatePost(false); setNewPostTitle(''); setNewPostBody(''); }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="close" size={22} color="#9E9E9E" />
+                <Ionicons name="close" size={isSmallScreen ? 24 : 26} color="#FFF" />
               </TouchableOpacity>
-            </View>
-
-            {loadingComments ? (
-              <ActivityIndicator size="small" color="#F3BD55" style={{ marginVertical: 20 }} />
-            ) : comments.length === 0 ? (
-              <Text style={{ color: '#9E9E9E', textAlign: 'center', marginVertical: 20, fontSize: isSmallScreen ? 13 : 14 }}>
-                No comments yet. Be the first!
-              </Text>
-            ) : (
-              <FlatList
-                data={comments}
-                keyExtractor={(item) => item.comment_id}
-                style={{ maxHeight: 400, marginBottom: 12 }}
-                showsVerticalScrollIndicator={false}
-                renderItem={({ item }) => (
-                  <View style={{ marginBottom: isSmallScreen ? 16 : 20 }}>
-                    {/* Comment Row */}
-                    <View style={{ flexDirection: 'row' }}>
-                      {/* Avatar */}
-                      <View style={{
-                        width: isSmallScreen ? 32 : 36,
-                        height: isSmallScreen ? 32 : 36,
-                        borderRadius: isSmallScreen ? 16 : 18,
-                        borderWidth: 1,
-                        borderColor: '#F3BD55',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        marginRight: isSmallScreen ? 8 : 10,
-                        marginTop: 2,
-                      }}>
-                        <Ionicons name="person-outline" size={isSmallScreen ? 14 : 16} color="#F3BD55" />
-                      </View>
-                      {/* Content */}
-                      <View style={{ flex: 1 }}>
-                        {/* Username + time */}
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-                          <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
-                            {item.user_pen_name || item.user_name}
-                          </Text>
-                          <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11, marginLeft: 8 }}>
-                            {formatTimeAgo(item.created_at)}
-                          </Text>
-                        </View>
-                        {/* Comment text */}
-                        <Text style={{ color: '#E0E0E0', fontSize: isSmallScreen ? 13 : 14, lineHeight: isSmallScreen ? 18 : 20, marginBottom: 8 }}>
-                          {item.comment_text}
-                        </Text>
-                        {/* Action row: Like + Reply */}
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 16 : 20 }}>
-                          <TouchableOpacity
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-                            onPress={() => toggleCommentLike(item.comment_id)}
-                            activeOpacity={0.7}
-                          >
-                            <Ionicons
-                              name={item.is_liked_by_user ? 'thumbs-up' : 'thumbs-up-outline'}
-                              size={isSmallScreen ? 14 : 16}
-                              color={item.is_liked_by_user ? '#F3BD55' : '#9E9E9E'}
-                            />
-                            {item.likes_count > 0 && (
-                              <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 11 : 12 }}>
-                                {item.likes_count}
-                              </Text>
-                            )}
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            onPress={() => setReplyingTo({ commentId: item.comment_id, userName: item.user_pen_name || item.user_name })}
-                            activeOpacity={0.7}
-                          >
-                            <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 11 : 12, fontWeight: '600' }}>
-                              Reply
-                            </Text>
-                          </TouchableOpacity>
-                          {canDelete(item.user_id) && (
-                            <TouchableOpacity
-                              onPress={() => handleDeleteComment(item.comment_id)}
-                              activeOpacity={0.7}
-                            >
-                              <Ionicons name="trash-outline" size={isSmallScreen ? 13 : 15} color="#9E9E9E" />
-                            </TouchableOpacity>
-                          )}
-                        </View>
-
-                        {/* View replies toggle */}
-                        {item.replies_count > 0 && (
-                          <TouchableOpacity
-                            style={{ flexDirection: 'row', alignItems: 'center', marginTop: isSmallScreen ? 8 : 10, gap: 4 }}
-                            onPress={() => toggleReplies(item.comment_id)}
-                            activeOpacity={0.7}
-                          >
-                            <Ionicons
-                              name={expandedReplies[item.comment_id] ? 'chevron-up' : 'chevron-down'}
-                              size={isSmallScreen ? 14 : 16}
-                              color="#F3BD55"
-                            />
-                            <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
-                              {expandedReplies[item.comment_id]
-                                ? 'Hide replies'
-                                : `${item.replies_count} ${item.replies_count === 1 ? 'reply' : 'replies'}`}
-                            </Text>
-                          </TouchableOpacity>
-                        )}
-
-                        {/* Loading replies */}
-                        {loadingReplies[item.comment_id] && (
-                          <ActivityIndicator size="small" color="#F3BD55" style={{ marginTop: 8, alignSelf: 'flex-start' }} />
-                        )}
-
-                        {/* Expanded replies */}
-                        {expandedReplies[item.comment_id]?.map(reply => (
-                          <View key={reply.comment_id} style={{ flexDirection: 'row', marginTop: isSmallScreen ? 10 : 12, paddingLeft: isSmallScreen ? 4 : 6 }}>
-                            <View style={{
-                              width: isSmallScreen ? 24 : 28,
-                              height: isSmallScreen ? 24 : 28,
-                              borderRadius: isSmallScreen ? 12 : 14,
-                              borderWidth: 1,
-                              borderColor: '#F3BD55',
-                              justifyContent: 'center',
-                              alignItems: 'center',
-                              marginRight: isSmallScreen ? 6 : 8,
-                              marginTop: 2,
-                            }}>
-                              <Ionicons name="person-outline" size={isSmallScreen ? 10 : 12} color="#F3BD55" />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 3 }}>
-                                <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 11 : 12, fontWeight: '600' }}>
-                                  {reply.user_pen_name || reply.user_name}
-                                </Text>
-                                <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 9 : 10, marginLeft: 6 }}>
-                                  {formatTimeAgo(reply.created_at)}
-                                </Text>
-                              </View>
-                              <Text style={{ color: '#E0E0E0', fontSize: isSmallScreen ? 12 : 13, lineHeight: isSmallScreen ? 17 : 19, marginBottom: 6 }}>
-                                {reply.comment_text}
-                              </Text>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 14 : 18 }}>
-                                <TouchableOpacity
-                                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-                                  onPress={() => toggleCommentLike(reply.comment_id, item.comment_id)}
-                                  activeOpacity={0.7}
-                                >
-                                  <Ionicons
-                                    name={reply.is_liked_by_user ? 'thumbs-up' : 'thumbs-up-outline'}
-                                    size={isSmallScreen ? 12 : 14}
-                                    color={reply.is_liked_by_user ? '#F3BD55' : '#9E9E9E'}
-                                  />
-                                  {reply.likes_count > 0 && (
-                                    <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11 }}>
-                                      {reply.likes_count}
-                                    </Text>
-                                  )}
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                  onPress={() => setReplyingTo({ commentId: item.comment_id, userName: reply.user_pen_name || reply.user_name })}
-                                  activeOpacity={0.7}
-                                >
-                                  <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11, fontWeight: '600' }}>
-                                    Reply
-                                  </Text>
-                                </TouchableOpacity>
-                                {canDelete(reply.user_id) && (
-                                  <TouchableOpacity
-                                    onPress={() => handleDeleteComment(reply.comment_id, item.comment_id)}
-                                    activeOpacity={0.7}
-                                  >
-                                    <Ionicons name="trash-outline" size={isSmallScreen ? 11 : 13} color="#9E9E9E" />
-                                  </TouchableOpacity>
-                                )}
-                              </View>
-                            </View>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-                  </View>
-                )}
-              />
-            )}
-
-            {/* Reply indicator */}
-            {replyingTo && (
-              <View style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: 'rgba(243, 189, 85, 0.1)',
-                borderRadius: 8,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                marginBottom: 8,
-              }}>
-                <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 12 : 13, flex: 1 }}>
-                  Replying to <Text style={{ fontWeight: '700' }}>@{replyingTo.userName}</Text>
-                </Text>
-                <TouchableOpacity onPress={() => setReplyingTo(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Ionicons name="close-circle" size={18} color="#F3BD55" />
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {/* Input row */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <TextInput
-                style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
-                placeholder={replyingTo ? `Reply to @${replyingTo.userName}...` : 'Add a comment...'}
-                placeholderTextColor="#9E9E9E"
-                value={newComment}
-                onChangeText={setNewComment}
-              />
+              <Text style={styles.cpHeaderTitle}>Create Post</Text>
               <TouchableOpacity
-                onPress={handleAddComment}
-                disabled={submittingComment || !newComment.trim()}
-                style={{
-                  backgroundColor: newComment.trim() ? '#F3BD55' : 'rgba(243,189,85,0.3)',
-                  width: isSmallScreen ? 38 : 42,
-                  height: isSmallScreen ? 38 : 42,
-                  borderRadius: isSmallScreen ? 19 : 21,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
+                style={[styles.cpPostBtn, (!newPostTitle.trim() || !newPostBody.trim() || creatingPost) && styles.cpPostBtnDisabled]}
+                onPress={handleCreatePost}
+                disabled={creatingPost || !newPostTitle.trim() || !newPostBody.trim()}
               >
-                {submittingComment ? (
-                  <ActivityIndicator size="small" color="#2A2825" />
-                ) : (
-                  <Ionicons name="send" size={isSmallScreen ? 16 : 18} color="#2A2825" />
-                )}
+                <Text style={styles.cpPostBtnText}>
+                  {creatingPost ? 'Posting...' : 'Post'}
+                </Text>
               </TouchableOpacity>
             </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
 
-      {/* Create Post Modal */}
-      <Modal visible={showCreatePost} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>New Post</Text>
+            {/* Thread indicator */}
+            <View style={styles.cpThreadChip}>
+              <Ionicons name="chatbubbles-outline" size={isSmallScreen ? 13 : 15} color="#F3BD55" />
+              <Text style={styles.cpThreadChipText}>{currentThread?.title || communityName}</Text>
+            </View>
+
+            <View style={styles.cpDivider} />
+
+            {/* Title input */}
             <TextInput
-              style={styles.modalInput}
-              placeholder="Post title"
-              placeholderTextColor="#9E9E9E"
+              style={styles.cpTitleInput}
+              placeholder="An interesting title"
+              placeholderTextColor="#666"
               value={newPostTitle}
               onChangeText={setNewPostTitle}
+              maxLength={300}
             />
+
+            <View style={styles.cpDivider} />
+
+            {/* Body input */}
             <TextInput
-              style={[styles.modalInput, styles.modalTextArea]}
-              placeholder="What's on your mind?"
-              placeholderTextColor="#9E9E9E"
+              style={styles.cpBodyInput}
+              placeholder="What are your thoughts?"
+              placeholderTextColor="#666"
               value={newPostBody}
               onChangeText={setNewPostBody}
               multiline
+              textAlignVertical="top"
             />
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.modalCancel}
-                onPress={() => { setShowCreatePost(false); setNewPostTitle(''); setNewPostBody(''); }}
-              >
-                <Text style={styles.modalCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalSubmit, creatingPost && { opacity: 0.7 }]}
-                onPress={handleCreatePost}
-                disabled={creatingPost}
-              >
-                <Text style={styles.modalSubmitText}>{creatingPost ? 'Posting...' : 'Post'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );
@@ -1152,96 +1196,313 @@ const getResponsiveStyles = (width: number) => {
       fontFamily: 'Inter',
       marginBottom: isSmall ? 8 : 10,
     },
-    /* Post Card */
+    /* Post Card - Reddit Style */
     postCard: {
       backgroundColor: '#3A3734',
-      borderRadius: 16,
-      padding: isSmall ? 14 : 16,
+      borderRadius: 12,
+      padding: isSmall ? 12 : 16,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.06)',
     },
-    postHeader: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
-      marginBottom: isSmall ? 10 : 12,
-    },
-    userRow: {
+    postMeta: {
       flexDirection: 'row',
       alignItems: 'center',
-      flex: 1,
+      justifyContent: 'space-between',
+      marginBottom: isSmall ? 8 : 10,
     },
-    avatarCircle: {
-      width: isSmall ? 40 : 46,
-      height: isSmall ? 40 : 46,
-      borderRadius: isSmall ? 20 : 23,
-      borderWidth: 1.5,
-      borderColor: '#F3BD55',
+    postMetaLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: isSmall ? 4 : 6,
+    },
+    miniAvatar: {
+      width: isSmall ? 20 : 24,
+      height: isSmall ? 20 : 24,
+      borderRadius: isSmall ? 10 : 12,
+      backgroundColor: 'rgba(243, 189, 85, 0.15)',
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: isSmall ? 10 : 12,
     },
-    userInfo: {
-      flex: 1,
-    },
-    username: {
-      color: '#F3BD55',
-      fontSize: isSmall ? 13 : 15,
-      fontWeight: '700',
-      fontFamily: 'Inter',
-      marginBottom: 2,
-    },
-    timeAgo: {
-      color: '#9E9E9E',
+    postMetaUser: {
+      color: '#C0BDB8',
       fontSize: isSmall ? 11 : 12,
-      fontWeight: '400',
+      fontWeight: '500',
+      fontFamily: 'Inter',
+    },
+    postMetaDot: {
+      color: '#666',
+      fontSize: isSmall ? 10 : 11,
+    },
+    postMetaTime: {
+      color: '#666',
+      fontSize: isSmall ? 10 : 11,
       fontFamily: 'Inter',
     },
     postTitle: {
       color: '#FFF',
-      fontSize: isSmall ? 14 : 16,
+      fontSize: isSmall ? 15 : 17,
       fontWeight: '700',
       fontFamily: 'Inter',
       marginBottom: isSmall ? 6 : 8,
-      lineHeight: isSmall ? 20 : 23,
+      lineHeight: isSmall ? 21 : 24,
     },
     postBody: {
-      color: '#C0BDB8',
+      color: '#9E9E9E',
       fontSize: isSmall ? 13 : 14,
       fontWeight: '400',
       fontFamily: 'Inter',
       lineHeight: isSmall ? 19 : 21,
-      marginBottom: isSmall ? 12 : 14,
+      marginBottom: isSmall ? 10 : 12,
     },
-    actionBar: {
+    postActions: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: isSmall ? 8 : 10,
+      marginTop: isSmall ? 2 : 4,
+    },
+    actionPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: isSmall ? 4 : 6,
       backgroundColor: '#2A2825',
-      borderRadius: 30,
-      paddingHorizontal: isSmall ? 12 : 14,
+      paddingHorizontal: isSmall ? 10 : 12,
+      paddingVertical: isSmall ? 6 : 8,
+      borderRadius: 20,
+    },
+    actionPillActive: {
+      backgroundColor: 'rgba(243, 189, 85, 0.12)',
+    },
+    actionPillText: {
+      color: '#9E9E9E',
+      fontSize: isSmall ? 12 : 13,
+      fontWeight: '500',
+      fontFamily: 'Inter',
+    },
+    /* Inline Comments Section */
+    inlineCommentsSection: {
+      marginTop: isSmall ? 8 : 10,
+    },
+    inlineCommentsDivider: {
+      height: 1,
+      backgroundColor: 'rgba(255,255,255,0.08)',
+      marginBottom: isSmall ? 10 : 12,
+    },
+    inlineCommentsEmpty: {
+      color: '#9E9E9E',
+      textAlign: 'center',
+      marginVertical: isSmall ? 12 : 16,
+      fontSize: isSmall ? 13 : 14,
+    },
+    inlineCommentItem: {
+      marginBottom: isSmall ? 14 : 18,
+    },
+    inlineCommentAvatar: {
+      width: isSmall ? 30 : 34,
+      height: isSmall ? 30 : 34,
+      borderRadius: isSmall ? 15 : 17,
+      borderWidth: 1,
+      borderColor: '#F3BD55',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: isSmall ? 8 : 10,
+      marginTop: 2,
+    },
+    inlineCommentUser: {
+      color: '#F3BD55',
+      fontSize: isSmall ? 12 : 13,
+      fontWeight: '600',
+    },
+    inlineCommentTime: {
+      color: '#9E9E9E',
+      fontSize: isSmall ? 10 : 11,
+      marginLeft: 8,
+    },
+    inlineCommentText: {
+      color: '#E0E0E0',
+      fontSize: isSmall ? 13 : 14,
+      lineHeight: isSmall ? 18 : 20,
+      marginBottom: 8,
+    },
+    inlineCommentActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: isSmall ? 16 : 20,
+    },
+    inlineReplyBtn: {
+      color: '#9E9E9E',
+      fontSize: isSmall ? 11 : 12,
+      fontWeight: '600',
+    },
+    inlineViewReplies: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: isSmall ? 8 : 10,
+      gap: 4,
+    },
+    inlineViewRepliesText: {
+      color: '#F3BD55',
+      fontSize: isSmall ? 12 : 13,
+      fontWeight: '600',
+    },
+    inlineReplyItem: {
+      flexDirection: 'row',
+      marginTop: isSmall ? 10 : 12,
+      paddingLeft: isSmall ? 4 : 6,
+    },
+    inlineReplyAvatar: {
+      width: isSmall ? 24 : 28,
+      height: isSmall ? 24 : 28,
+      borderRadius: isSmall ? 12 : 14,
+      borderWidth: 1,
+      borderColor: '#F3BD55',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: isSmall ? 6 : 8,
+      marginTop: 2,
+    },
+    inlineReplyUser: {
+      color: '#F3BD55',
+      fontSize: isSmall ? 11 : 12,
+      fontWeight: '600',
+    },
+    inlineReplyTime: {
+      color: '#9E9E9E',
+      fontSize: isSmall ? 9 : 10,
+      marginLeft: 6,
+    },
+    inlineReplyText: {
+      color: '#E0E0E0',
+      fontSize: isSmall ? 12 : 13,
+      lineHeight: isSmall ? 17 : 19,
+      marginBottom: 6,
+    },
+    inlineReplyIndicator: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: 'rgba(243, 189, 85, 0.1)',
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      marginBottom: 8,
+    },
+    inlineReplyIndicatorText: {
+      color: '#F3BD55',
+      fontSize: isSmall ? 12 : 13,
+      flex: 1,
+    },
+    inlineCommentInputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    inlineCommentInput: {
+      flex: 1,
+      backgroundColor: '#2A2825',
+      color: '#FFF',
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: isSmall ? 10 : 12,
+      fontSize: isSmall ? 13 : 14,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.1)',
+    },
+    inlineCommentSendBtn: {
+      width: isSmall ? 36 : 40,
+      height: isSmall ? 36 : 40,
+      borderRadius: isSmall ? 18 : 20,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    /* Create Post Bar */
+    createPostBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#3A3734',
+      borderRadius: 24,
+      paddingHorizontal: isSmall ? 12 : 16,
+      paddingVertical: isSmall ? 10 : 12,
+      marginBottom: isSmall ? 12 : 14,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.1)',
+    },
+    createPostBarAvatar: {
+      width: isSmall ? 28 : 32,
+      height: isSmall ? 28 : 32,
+      borderRadius: isSmall ? 14 : 16,
+      backgroundColor: 'rgba(243, 189, 85, 0.15)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: isSmall ? 10 : 12,
+    },
+    createPostBarText: {
+      color: '#666',
+      fontSize: isSmall ? 14 : 15,
+      fontFamily: 'Inter',
+    },
+    /* Create Post Full-Screen */
+    cpHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: isSmall ? 14 : 18,
+      paddingVertical: isSmall ? 10 : 14,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255,255,255,0.08)',
+    },
+    cpHeaderTitle: {
+      color: '#FFF',
+      fontSize: isSmall ? 16 : 18,
+      fontWeight: '700',
+      fontFamily: 'Inter',
+    },
+    cpPostBtn: {
+      backgroundColor: '#F3BD55',
+      paddingHorizontal: isSmall ? 16 : 20,
       paddingVertical: isSmall ? 8 : 10,
-      gap: isSmall ? 12 : 16,
+      borderRadius: 20,
     },
-    actionButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
+    cpPostBtnDisabled: {
+      opacity: 0.4,
     },
-    actionCount: {
-      color: '#E0E0E0',
-      fontSize: isSmall ? 13 : 14,
-      fontWeight: '500',
+    cpPostBtnText: {
+      color: '#2A2825',
+      fontSize: isSmall ? 14 : 15,
+      fontWeight: '700',
       fontFamily: 'Inter',
     },
-    shareButton: {
+    cpThreadChip: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
-      marginLeft: 'auto',
+      gap: 6,
+      paddingHorizontal: isSmall ? 14 : 18,
+      paddingVertical: isSmall ? 10 : 12,
     },
-    shareText: {
-      color: '#E0E0E0',
+    cpThreadChipText: {
+      color: '#F3BD55',
       fontSize: isSmall ? 13 : 14,
-      fontWeight: '500',
+      fontWeight: '600',
       fontFamily: 'Inter',
+    },
+    cpDivider: {
+      height: 1,
+      backgroundColor: 'rgba(255,255,255,0.06)',
+      marginHorizontal: isSmall ? 14 : 18,
+    },
+    cpTitleInput: {
+      color: '#FFF',
+      fontSize: isSmall ? 18 : 20,
+      fontWeight: '700',
+      fontFamily: 'Inter',
+      paddingHorizontal: isSmall ? 14 : 18,
+      paddingVertical: isSmall ? 12 : 16,
+    },
+    cpBodyInput: {
+      color: '#E0E0E0',
+      fontSize: isSmall ? 15 : 16,
+      fontFamily: 'Inter',
+      paddingHorizontal: isSmall ? 14 : 18,
+      paddingVertical: isSmall ? 12 : 16,
+      flex: 1,
     },
     fab: {
       position: 'absolute',
