@@ -123,6 +123,10 @@ export const API_ENDPOINTS = {
     UNLIKE_POST: (postId: string) => `${API_BASE_URL}/communities/posts/${postId}/like`,
     GET_COMMENTS: (postId: string) => `${API_BASE_URL}/communities/posts/${postId}/comments`,
     ADD_COMMENT: (postId: string) => `${API_BASE_URL}/communities/posts/${postId}/comments`,
+    COMMENT_REPLIES: (commentId: string) => `${API_BASE_URL}/communities/comments/${commentId}/replies`,
+    LIKE_COMMENT: (commentId: string) => `${API_BASE_URL}/communities/comments/${commentId}/like`,
+    UNLIKE_COMMENT: (commentId: string) => `${API_BASE_URL}/communities/comments/${commentId}/like`,
+    DELETE_COMMENT: (commentId: string) => `${API_BASE_URL}/communities/comments/${commentId}`,
   },
 };
 

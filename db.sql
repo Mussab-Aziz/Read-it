@@ -333,9 +333,20 @@ CREATE TABLE community_post_comments (
     comment_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     post_id UUID NOT NULL REFERENCES community_posts(post_id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    parent_comment_id UUID REFERENCES community_post_comments(comment_id) ON DELETE CASCADE,
     comment_text TEXT NOT NULL CHECK (char_length(comment_text) <= 2000),
+    likes_count INTEGER DEFAULT 0,
+    replies_count INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Community Comment Likes Table
+CREATE TABLE community_comment_likes (
+    comment_id UUID NOT NULL REFERENCES community_post_comments(comment_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(comment_id, user_id)
 );
 
 -- Community Discussion Threads (chapter-based and custom)
@@ -376,6 +387,9 @@ CREATE INDEX idx_community_post_likes_post_id ON community_post_likes(post_id);
 CREATE INDEX idx_community_post_likes_user_id ON community_post_likes(user_id);
 CREATE INDEX idx_community_post_comments_post_id ON community_post_comments(post_id);
 CREATE INDEX idx_community_post_comments_user_id ON community_post_comments(user_id);
+CREATE INDEX idx_community_post_comments_parent ON community_post_comments(parent_comment_id);
+CREATE INDEX idx_community_comment_likes_comment_id ON community_comment_likes(comment_id);
+CREATE INDEX idx_community_comment_likes_user_id ON community_comment_likes(user_id);
 
 -- Genre Data
 INSERT INTO genres (name) VALUES

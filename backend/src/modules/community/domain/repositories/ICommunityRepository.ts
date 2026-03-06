@@ -54,8 +54,13 @@ export interface ICommunityRepository {
   removePostLike(postId: string, userId: string): Promise<void>;
 
   // Post Comments
-  addPostComment(postId: string, userId: string, commentText: string): Promise<PostComment>;
-  getPostComments(postId: string, limit: number, offset: number): Promise<PostCommentWithUser[]>;
+  addPostComment(postId: string, userId: string, commentText: string, parentCommentId?: string): Promise<PostComment>;
+  getPostComments(postId: string, currentUserId: string, limit: number, offset: number): Promise<PostCommentWithUser[]>;
+  getCommentReplies(commentId: string, currentUserId: string, limit: number, offset: number): Promise<PostCommentWithUser[]>;
   deletePostComment(commentId: string): Promise<void>;
   getPostCommentById(commentId: string): Promise<PostComment | null>;
+
+  // Comment Likes
+  addCommentLike(commentId: string, userId: string): Promise<void>;
+  removeCommentLike(commentId: string, userId: string): Promise<void>;
 }

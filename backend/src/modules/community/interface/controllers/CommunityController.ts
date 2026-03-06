@@ -463,7 +463,7 @@ export class CommunityController {
     try {
       const { postId } = req.params;
       const userId = req.user?.userId;
-      const { comment_text } = req.body;
+      const { comment_text, parent_comment_id } = req.body;
 
       if (!userId) {
         return res.status(401).json({ status: 'error', message: 'User not authenticated' });
@@ -482,7 +482,15 @@ export class CommunityController {
         return res.status(404).json({ status: 'error', message: 'Post not found' });
       }
 
-      const comment = await this.communityRepository.addPostComment(postId, userId, comment_text);
+      // Validate parent comment exists if replying
+      if (parent_comment_id) {
+        const parentComment = await this.communityRepository.getPostCommentById(parent_comment_id);
+        if (!parentComment) {
+          return res.status(404).json({ status: 'error', message: 'Parent comment not found' });
+        }
+      }
+
+      const comment = await this.communityRepository.addPostComment(postId, userId, comment_text, parent_comment_id || null);
 
       res.status(201).json({
         status: 'success',
@@ -496,14 +504,78 @@ export class CommunityController {
   getComments = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
       const { postId } = req.params;
+      const userId = req.user?.userId;
       const limit = parseInt(req.query.limit as string) || 20;
       const offset = parseInt(req.query.offset as string) || 0;
 
-      const comments = await this.communityRepository.getPostComments(postId, limit, offset);
+      const comments = await this.communityRepository.getPostComments(postId, userId || '', limit, offset);
 
       res.status(200).json({
         status: 'success',
         data: { comments, limit, offset },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getCommentReplies = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { commentId } = req.params;
+      const userId = req.user?.userId;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = parseInt(req.query.offset as string) || 0;
+
+      const replies = await this.communityRepository.getCommentReplies(commentId, userId || '', limit, offset);
+
+      res.status(200).json({
+        status: 'success',
+        data: { replies, limit, offset },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  likeComment = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { commentId } = req.params;
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({ status: 'error', message: 'User not authenticated' });
+      }
+
+      const comment = await this.communityRepository.getPostCommentById(commentId);
+      if (!comment) {
+        return res.status(404).json({ status: 'error', message: 'Comment not found' });
+      }
+
+      await this.communityRepository.addCommentLike(commentId, userId);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Comment liked',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  unlikeComment = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { commentId } = req.params;
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({ status: 'error', message: 'User not authenticated' });
+      }
+
+      await this.communityRepository.removeCommentLike(commentId, userId);
+
+      res.status(200).json({
+        status: 'success',
+        message: 'Comment unliked',
       });
     } catch (error) {
       next(error);
@@ -523,8 +595,18 @@ export class CommunityController {
       if (!comment) {
         return res.status(404).json({ status: 'error', message: 'Comment not found' });
       }
+
+      // Allow comment author or community owner/moderator to delete
       if (comment.user_id !== userId) {
-        return res.status(403).json({ status: 'error', message: 'You can only delete your own comments' });
+        const post = await this.communityRepository.findPostById(comment.post_id);
+        if (post) {
+          const member = await this.communityRepository.getMember(post.community_id, userId);
+          if (!member || (member.role !== 'owner' && member.role !== 'moderator')) {
+            return res.status(403).json({ status: 'error', message: 'Not authorized to delete this comment' });
+          }
+        } else {
+          return res.status(403).json({ status: 'error', message: 'Not authorized to delete this comment' });
+        }
       }
 
       await this.communityRepository.deletePostComment(commentId);

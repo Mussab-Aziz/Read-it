@@ -60,7 +60,10 @@ export interface PostComment {
   comment_id: string;
   post_id: string;
   user_id: string;
+  parent_comment_id: string | null;
   comment_text: string;
+  likes_count: number;
+  replies_count: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -69,6 +72,7 @@ export interface PostCommentWithUser extends PostComment {
   user_name: string;
   user_pen_name?: string;
   user_profile_image_url?: string;
+  is_liked_by_user?: boolean;
 }
 
 export interface CreateCommunityDTO {

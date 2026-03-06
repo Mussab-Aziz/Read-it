@@ -65,6 +65,21 @@ export interface CommunityPost {
   is_liked_by_user?: boolean;
 }
 
+export interface CommentWithUser {
+  comment_id: string;
+  post_id: string;
+  user_id: string;
+  comment_text: string;
+  parent_comment_id: string | null;
+  likes_count: number;
+  replies_count: number;
+  created_at: string;
+  user_name: string;
+  user_pen_name?: string;
+  user_profile_image_url?: string;
+  is_liked_by_user?: boolean;
+}
+
 const getAuthHeaders = async () => {
   const token = await AsyncStorage.getItem('token');
   return {
@@ -187,7 +202,7 @@ export const unlikePost = async (postId: string) => {
   await axios.delete(API_ENDPOINTS.COMMUNITIES.UNLIKE_POST(postId), { headers });
 };
 
-export const getPostComments = async (postId: string, limit = 20, offset = 0) => {
+export const getPostComments = async (postId: string, limit = 20, offset = 0): Promise<CommentWithUser[]> => {
   const headers = await getAuthHeaders();
   const response = await axios.get(
     `${API_ENDPOINTS.COMMUNITIES.GET_COMMENTS(postId)}?limit=${limit}&offset=${offset}`,
@@ -196,12 +211,45 @@ export const getPostComments = async (postId: string, limit = 20, offset = 0) =>
   return response.data.data.comments;
 };
 
-export const addComment = async (postId: string, commentText: string) => {
+export const addComment = async (postId: string, commentText: string, parentCommentId?: string): Promise<CommentWithUser> => {
   const headers = await getAuthHeaders();
+  const body: any = { comment_text: commentText };
+  if (parentCommentId) {
+    body.parent_comment_id = parentCommentId;
+  }
   const response = await axios.post(
     API_ENDPOINTS.COMMUNITIES.ADD_COMMENT(postId),
-    { comment_text: commentText },
+    body,
     { headers }
   );
   return response.data.data.comment;
+};
+
+export const getCommentReplies = async (commentId: string, limit = 20, offset = 0): Promise<CommentWithUser[]> => {
+  const headers = await getAuthHeaders();
+  const response = await axios.get(
+    `${API_ENDPOINTS.COMMUNITIES.COMMENT_REPLIES(commentId)}?limit=${limit}&offset=${offset}`,
+    { headers }
+  );
+  return response.data.data.replies;
+};
+
+export const likeComment = async (commentId: string) => {
+  const headers = await getAuthHeaders();
+  await axios.post(API_ENDPOINTS.COMMUNITIES.LIKE_COMMENT(commentId), {}, { headers });
+};
+
+export const unlikeComment = async (commentId: string) => {
+  const headers = await getAuthHeaders();
+  await axios.delete(API_ENDPOINTS.COMMUNITIES.UNLIKE_COMMENT(commentId), { headers });
+};
+
+export const deletePost = async (postId: string) => {
+  const headers = await getAuthHeaders();
+  await axios.delete(API_ENDPOINTS.COMMUNITIES.DELETE_POST(postId), { headers });
+};
+
+export const deleteComment = async (commentId: string) => {
+  const headers = await getAuthHeaders();
+  await axios.delete(API_ENDPOINTS.COMMUNITIES.DELETE_COMMENT(commentId), { headers });
 };

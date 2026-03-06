@@ -46,6 +46,9 @@ router.delete('/posts/:postId/like', communityController.unlikePost);
 // Post Comments
 router.get('/posts/:postId/comments', communityController.getComments);
 router.post('/posts/:postId/comments', communityController.addComment);
+router.get('/comments/:commentId/replies', communityController.getCommentReplies);
+router.post('/comments/:commentId/like', communityController.likeComment);
+router.delete('/comments/:commentId/like', communityController.unlikeComment);
 router.delete('/comments/:commentId', communityController.deleteComment);
 
 export default router;

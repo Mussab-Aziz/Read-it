@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   getThreads,
   getThreadPosts,
@@ -25,8 +26,15 @@ import {
   unlikePost,
   getPostComments,
   addComment,
+  getCommentReplies,
+  likeComment,
+  unlikeComment,
+  deletePost,
+  deleteComment,
+  getCommunityById,
   CommunityThread,
   CommunityPost,
+  CommentWithUser,
 } from '../../services/communityService';
 
 interface CommunityFeedProps {
@@ -74,10 +82,102 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
 
   // Comments modal
   const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
-  const [comments, setComments] = useState<any[]>([]);
+  const [comments, setComments] = useState<CommentWithUser[]>([]);
   const [loadingComments, setLoadingComments] = useState(false);
   const [newComment, setNewComment] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<{ commentId: string; userName: string } | null>(null);
+  const [expandedReplies, setExpandedReplies] = useState<Record<string, CommentWithUser[]>>({});
+  const [loadingReplies, setLoadingReplies] = useState<Record<string, boolean>>({});
+
+  // Auth & permission state
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [communityOwnerId, setCommunityOwnerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadUserAndOwner = async () => {
+      try {
+        const userJson = await AsyncStorage.getItem('user');
+        if (userJson) {
+          const user = JSON.parse(userJson);
+          setCurrentUserId(user.user_id);
+        }
+      } catch {}
+      if (communityId) {
+        try {
+          const data = await getCommunityById(communityId);
+          setCommunityOwnerId(data.community?.owner_id || null);
+        } catch {}
+      }
+    };
+    loadUserAndOwner();
+  }, [communityId]);
+
+  const canDelete = (authorId: string) =>
+    currentUserId === authorId || currentUserId === communityOwnerId;
+
+  const handleDeletePost = (postId: string) => {
+    Alert.alert('Delete Post', 'Are you sure you want to delete this post?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deletePost(postId);
+            setPosts(prev => prev.filter(p => p.post_id !== postId));
+          } catch (err: any) {
+            Alert.alert('Error', err.response?.data?.message || 'Failed to delete post');
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleDeleteComment = (commentId: string, parentCommentId?: string) => {
+    Alert.alert('Delete Comment', 'Are you sure you want to delete this comment?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteComment(commentId);
+            if (parentCommentId) {
+              // Remove from expanded replies
+              setExpandedReplies(prev => ({
+                ...prev,
+                [parentCommentId]: (prev[parentCommentId] || []).filter(r => r.comment_id !== commentId),
+              }));
+              // Decrement parent replies_count
+              setComments(prev =>
+                prev.map(c =>
+                  c.comment_id === parentCommentId
+                    ? { ...c, replies_count: Math.max(c.replies_count - 1, 0) }
+                    : c,
+                ),
+              );
+            } else {
+              // Remove top-level comment
+              setComments(prev => prev.filter(c => c.comment_id !== commentId));
+            }
+            // Decrement post comment count
+            if (commentsPostId) {
+              setPosts(prev =>
+                prev.map(p =>
+                  p.post_id === commentsPostId
+                    ? { ...p, comments_count: Math.max(p.comments_count - 1, 0) }
+                    : p,
+                ),
+              );
+            }
+          } catch (err: any) {
+            Alert.alert('Error', err.response?.data?.message || 'Failed to delete comment');
+          }
+        },
+      },
+    ]);
+  };
 
   const fetchThreads = useCallback(async () => {
     if (!communityId) return;
@@ -163,6 +263,8 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
   const openComments = async (postId: string) => {
     setCommentsPostId(postId);
     setLoadingComments(true);
+    setReplyingTo(null);
+    setExpandedReplies({});
     try {
       const result = await getPostComments(postId);
       setComments(result);
@@ -177,11 +279,30 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
     if (!newComment.trim() || !commentsPostId) return;
     setSubmittingComment(true);
     try {
-      await addComment(commentsPostId, newComment.trim());
+      const comment = await addComment(commentsPostId, newComment.trim(), replyingTo?.commentId);
       setNewComment('');
-      // Refresh comments
-      const result = await getPostComments(commentsPostId);
-      setComments(result);
+
+      if (replyingTo) {
+        // Update parent comment's replies_count optimistically
+        setComments(prev =>
+          prev.map(c =>
+            c.comment_id === replyingTo.commentId
+              ? { ...c, replies_count: c.replies_count + 1 }
+              : c,
+          ),
+        );
+        // Add to expanded replies if they're showing
+        if (expandedReplies[replyingTo.commentId]) {
+          setExpandedReplies(prev => ({
+            ...prev,
+            [replyingTo.commentId]: [...prev[replyingTo.commentId], comment],
+          }));
+        }
+        setReplyingTo(null);
+      } else {
+        // New top-level comment - prepend to list
+        setComments(prev => [comment, ...prev]);
+      }
       // Update comment count in post list
       setPosts(prev =>
         prev.map(p =>
@@ -194,6 +315,69 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
       Alert.alert('Error', err.response?.data?.message || 'Failed to add comment');
     } finally {
       setSubmittingComment(false);
+    }
+  };
+
+  const toggleCommentLike = async (commentId: string, isReplyOf?: string) => {
+    const updateComment = (c: CommentWithUser) =>
+      c.comment_id === commentId
+        ? {
+            ...c,
+            is_liked_by_user: !c.is_liked_by_user,
+            likes_count: c.is_liked_by_user ? c.likes_count - 1 : c.likes_count + 1,
+          }
+        : c;
+
+    if (isReplyOf && expandedReplies[isReplyOf]) {
+      const target = expandedReplies[isReplyOf].find(r => r.comment_id === commentId);
+      setExpandedReplies(prev => ({
+        ...prev,
+        [isReplyOf]: prev[isReplyOf].map(updateComment),
+      }));
+      try {
+        if (target?.is_liked_by_user) {
+          await unlikeComment(commentId);
+        } else {
+          await likeComment(commentId);
+        }
+      } catch {
+        setExpandedReplies(prev => ({
+          ...prev,
+          [isReplyOf]: prev[isReplyOf].map(updateComment),
+        }));
+      }
+    } else {
+      const target = comments.find(c => c.comment_id === commentId);
+      setComments(prev => prev.map(updateComment));
+      try {
+        if (target?.is_liked_by_user) {
+          await unlikeComment(commentId);
+        } else {
+          await likeComment(commentId);
+        }
+      } catch {
+        setComments(prev => prev.map(updateComment));
+      }
+    }
+  };
+
+  const toggleReplies = async (commentId: string) => {
+    if (expandedReplies[commentId]) {
+      setExpandedReplies(prev => {
+        const next = { ...prev };
+        delete next[commentId];
+        return next;
+      });
+      return;
+    }
+    setLoadingReplies(prev => ({ ...prev, [commentId]: true }));
+    try {
+      const replies = await getCommentReplies(commentId);
+      setExpandedReplies(prev => ({ ...prev, [commentId]: replies }));
+    } catch {
+      // ignore
+    } finally {
+      setLoadingReplies(prev => ({ ...prev, [commentId]: false }));
     }
   };
 
@@ -313,9 +497,14 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
             <Text style={styles.timeAgo}>{formatTimeAgo(item.created_at)}</Text>
           </View>
         </View>
-        <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Ionicons name="ellipsis-horizontal" size={isSmallScreen ? 18 : 20} color="#9E9E9E" />
-        </TouchableOpacity>
+        {canDelete(item.user_id) && (
+          <TouchableOpacity
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            onPress={() => handleDeletePost(item.post_id)}
+          >
+            <Ionicons name="trash-outline" size={isSmallScreen ? 18 : 20} color="#9E9E9E" />
+          </TouchableOpacity>
+        )}
       </View>
 
       <Text style={styles.postTitle}>{item.title}</Text>
@@ -541,11 +730,12 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
           style={styles.modalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { maxHeight: '80%' }]}>
+            {/* Header */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: isSmallScreen ? 12 : 16 }}>
               <Text style={styles.modalTitle}>Comments</Text>
               <TouchableOpacity
-                onPress={() => { setCommentsPostId(null); setComments([]); setNewComment(''); }}
+                onPress={() => { setCommentsPostId(null); setComments([]); setNewComment(''); setReplyingTo(null); setExpandedReplies({}); }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Ionicons name="close" size={22} color="#9E9E9E" />
@@ -562,42 +752,199 @@ const CommunityFeed: React.FC<CommunityFeedProps> = ({
               <FlatList
                 data={comments}
                 keyExtractor={(item) => item.comment_id}
-                style={{ maxHeight: 300, marginBottom: 12 }}
+                style={{ maxHeight: 400, marginBottom: 12 }}
                 showsVerticalScrollIndicator={false}
                 renderItem={({ item }) => (
-                  <View style={{ marginBottom: 12 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                  <View style={{ marginBottom: isSmallScreen ? 16 : 20 }}>
+                    {/* Comment Row */}
+                    <View style={{ flexDirection: 'row' }}>
+                      {/* Avatar */}
                       <View style={{
-                        width: isSmallScreen ? 28 : 32,
-                        height: isSmallScreen ? 28 : 32,
-                        borderRadius: isSmallScreen ? 14 : 16,
+                        width: isSmallScreen ? 32 : 36,
+                        height: isSmallScreen ? 32 : 36,
+                        borderRadius: isSmallScreen ? 16 : 18,
                         borderWidth: 1,
                         borderColor: '#F3BD55',
                         justifyContent: 'center',
                         alignItems: 'center',
-                        marginRight: 8,
+                        marginRight: isSmallScreen ? 8 : 10,
+                        marginTop: 2,
                       }}>
                         <Ionicons name="person-outline" size={isSmallScreen ? 14 : 16} color="#F3BD55" />
                       </View>
-                      <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
-                        {item.user_pen_name || item.user_name}
-                      </Text>
-                      <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11, marginLeft: 8 }}>
-                        {formatTimeAgo(item.created_at)}
-                      </Text>
+                      {/* Content */}
+                      <View style={{ flex: 1 }}>
+                        {/* Username + time */}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                          <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
+                            {item.user_pen_name || item.user_name}
+                          </Text>
+                          <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11, marginLeft: 8 }}>
+                            {formatTimeAgo(item.created_at)}
+                          </Text>
+                        </View>
+                        {/* Comment text */}
+                        <Text style={{ color: '#E0E0E0', fontSize: isSmallScreen ? 13 : 14, lineHeight: isSmallScreen ? 18 : 20, marginBottom: 8 }}>
+                          {item.comment_text}
+                        </Text>
+                        {/* Action row: Like + Reply */}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 16 : 20 }}>
+                          <TouchableOpacity
+                            style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                            onPress={() => toggleCommentLike(item.comment_id)}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons
+                              name={item.is_liked_by_user ? 'thumbs-up' : 'thumbs-up-outline'}
+                              size={isSmallScreen ? 14 : 16}
+                              color={item.is_liked_by_user ? '#F3BD55' : '#9E9E9E'}
+                            />
+                            {item.likes_count > 0 && (
+                              <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 11 : 12 }}>
+                                {item.likes_count}
+                              </Text>
+                            )}
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => setReplyingTo({ commentId: item.comment_id, userName: item.user_pen_name || item.user_name })}
+                            activeOpacity={0.7}
+                          >
+                            <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 11 : 12, fontWeight: '600' }}>
+                              Reply
+                            </Text>
+                          </TouchableOpacity>
+                          {canDelete(item.user_id) && (
+                            <TouchableOpacity
+                              onPress={() => handleDeleteComment(item.comment_id)}
+                              activeOpacity={0.7}
+                            >
+                              <Ionicons name="trash-outline" size={isSmallScreen ? 13 : 15} color="#9E9E9E" />
+                            </TouchableOpacity>
+                          )}
+                        </View>
+
+                        {/* View replies toggle */}
+                        {item.replies_count > 0 && (
+                          <TouchableOpacity
+                            style={{ flexDirection: 'row', alignItems: 'center', marginTop: isSmallScreen ? 8 : 10, gap: 4 }}
+                            onPress={() => toggleReplies(item.comment_id)}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons
+                              name={expandedReplies[item.comment_id] ? 'chevron-up' : 'chevron-down'}
+                              size={isSmallScreen ? 14 : 16}
+                              color="#F3BD55"
+                            />
+                            <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
+                              {expandedReplies[item.comment_id]
+                                ? 'Hide replies'
+                                : `${item.replies_count} ${item.replies_count === 1 ? 'reply' : 'replies'}`}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
+                        {/* Loading replies */}
+                        {loadingReplies[item.comment_id] && (
+                          <ActivityIndicator size="small" color="#F3BD55" style={{ marginTop: 8, alignSelf: 'flex-start' }} />
+                        )}
+
+                        {/* Expanded replies */}
+                        {expandedReplies[item.comment_id]?.map(reply => (
+                          <View key={reply.comment_id} style={{ flexDirection: 'row', marginTop: isSmallScreen ? 10 : 12, paddingLeft: isSmallScreen ? 4 : 6 }}>
+                            <View style={{
+                              width: isSmallScreen ? 24 : 28,
+                              height: isSmallScreen ? 24 : 28,
+                              borderRadius: isSmallScreen ? 12 : 14,
+                              borderWidth: 1,
+                              borderColor: '#F3BD55',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              marginRight: isSmallScreen ? 6 : 8,
+                              marginTop: 2,
+                            }}>
+                              <Ionicons name="person-outline" size={isSmallScreen ? 10 : 12} color="#F3BD55" />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 3 }}>
+                                <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 11 : 12, fontWeight: '600' }}>
+                                  {reply.user_pen_name || reply.user_name}
+                                </Text>
+                                <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 9 : 10, marginLeft: 6 }}>
+                                  {formatTimeAgo(reply.created_at)}
+                                </Text>
+                              </View>
+                              <Text style={{ color: '#E0E0E0', fontSize: isSmallScreen ? 12 : 13, lineHeight: isSmallScreen ? 17 : 19, marginBottom: 6 }}>
+                                {reply.comment_text}
+                              </Text>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 14 : 18 }}>
+                                <TouchableOpacity
+                                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                                  onPress={() => toggleCommentLike(reply.comment_id, item.comment_id)}
+                                  activeOpacity={0.7}
+                                >
+                                  <Ionicons
+                                    name={reply.is_liked_by_user ? 'thumbs-up' : 'thumbs-up-outline'}
+                                    size={isSmallScreen ? 12 : 14}
+                                    color={reply.is_liked_by_user ? '#F3BD55' : '#9E9E9E'}
+                                  />
+                                  {reply.likes_count > 0 && (
+                                    <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11 }}>
+                                      {reply.likes_count}
+                                    </Text>
+                                  )}
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                  onPress={() => setReplyingTo({ commentId: item.comment_id, userName: reply.user_pen_name || reply.user_name })}
+                                  activeOpacity={0.7}
+                                >
+                                  <Text style={{ color: '#9E9E9E', fontSize: isSmallScreen ? 10 : 11, fontWeight: '600' }}>
+                                    Reply
+                                  </Text>
+                                </TouchableOpacity>
+                                {canDelete(reply.user_id) && (
+                                  <TouchableOpacity
+                                    onPress={() => handleDeleteComment(reply.comment_id, item.comment_id)}
+                                    activeOpacity={0.7}
+                                  >
+                                    <Ionicons name="trash-outline" size={isSmallScreen ? 11 : 13} color="#9E9E9E" />
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            </View>
+                          </View>
+                        ))}
+                      </View>
                     </View>
-                    <Text style={{ color: '#E0E0E0', fontSize: isSmallScreen ? 13 : 14, marginLeft: isSmallScreen ? 36 : 40 }}>
-                      {item.comment_text}
-                    </Text>
                   </View>
                 )}
               />
             )}
 
+            {/* Reply indicator */}
+            {replyingTo && (
+              <View style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: 'rgba(243, 189, 85, 0.1)',
+                borderRadius: 8,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                marginBottom: 8,
+              }}>
+                <Text style={{ color: '#F3BD55', fontSize: isSmallScreen ? 12 : 13, flex: 1 }}>
+                  Replying to <Text style={{ fontWeight: '700' }}>@{replyingTo.userName}</Text>
+                </Text>
+                <TouchableOpacity onPress={() => setReplyingTo(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <Ionicons name="close-circle" size={18} color="#F3BD55" />
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Input row */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <TextInput
                 style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
-                placeholder="Write a comment..."
+                placeholder={replyingTo ? `Reply to @${replyingTo.userName}...` : 'Add a comment...'}
                 placeholderTextColor="#9E9E9E"
                 value={newComment}
                 onChangeText={setNewComment}

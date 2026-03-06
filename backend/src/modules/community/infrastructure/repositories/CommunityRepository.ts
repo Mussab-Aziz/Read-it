@@ -429,22 +429,30 @@ export class CommunityRepository implements ICommunityRepository {
 
   // ─── Post Comments ───────────────────────────────────────────────────
 
-  async addPostComment(postId: string, userId: string, commentText: string): Promise<PostComment> {
+  async addPostComment(postId: string, userId: string, commentText: string, parentCommentId?: string): Promise<PostComment> {
     const client = await this.db.connect();
     try {
       await client.query('BEGIN');
 
       const result = await client.query(
-        `INSERT INTO community_post_comments (post_id, user_id, comment_text)
-         VALUES ($1, $2, $3)
+        `INSERT INTO community_post_comments (post_id, user_id, comment_text, parent_comment_id)
+         VALUES ($1, $2, $3, $4)
          RETURNING *`,
-        [postId, userId, commentText.trim()]
+        [postId, userId, commentText.trim(), parentCommentId || null]
       );
 
       await client.query(
         'UPDATE community_posts SET comments_count = comments_count + 1 WHERE post_id = $1',
         [postId]
       );
+
+      // If this is a reply, increment parent's replies_count
+      if (parentCommentId) {
+        await client.query(
+          'UPDATE community_post_comments SET replies_count = replies_count + 1 WHERE comment_id = $1',
+          [parentCommentId]
+        );
+      }
 
       await client.query('COMMIT');
       return result.rows[0];
@@ -456,20 +464,45 @@ export class CommunityRepository implements ICommunityRepository {
     }
   }
 
-  async getPostComments(postId: string, limit: number, offset: number): Promise<PostCommentWithUser[]> {
+  async getPostComments(postId: string, currentUserId: string, limit: number, offset: number): Promise<PostCommentWithUser[]> {
     const query = `
       SELECT 
         c.*,
         u.name AS user_name,
         u.pen_name AS user_pen_name,
-        u.profile_image_url AS user_profile_image_url
+        u.profile_image_url AS user_profile_image_url,
+        EXISTS(
+          SELECT 1 FROM community_comment_likes cl
+          WHERE cl.comment_id = c.comment_id AND cl.user_id = $4
+        ) AS is_liked_by_user
       FROM community_post_comments c
       JOIN users u ON c.user_id = u.user_id
-      WHERE c.post_id = $1
+      WHERE c.post_id = $1 AND c.parent_comment_id IS NULL
+      ORDER BY c.likes_count DESC, c.created_at DESC
+      LIMIT $2 OFFSET $3
+    `;
+    const result = await this.db.query(query, [postId, limit, offset, currentUserId]);
+    return result.rows;
+  }
+
+  async getCommentReplies(commentId: string, currentUserId: string, limit: number, offset: number): Promise<PostCommentWithUser[]> {
+    const query = `
+      SELECT 
+        c.*,
+        u.name AS user_name,
+        u.pen_name AS user_pen_name,
+        u.profile_image_url AS user_profile_image_url,
+        EXISTS(
+          SELECT 1 FROM community_comment_likes cl
+          WHERE cl.comment_id = c.comment_id AND cl.user_id = $4
+        ) AS is_liked_by_user
+      FROM community_post_comments c
+      JOIN users u ON c.user_id = u.user_id
+      WHERE c.parent_comment_id = $1
       ORDER BY c.created_at ASC
       LIMIT $2 OFFSET $3
     `;
-    const result = await this.db.query(query, [postId, limit, offset]);
+    const result = await this.db.query(query, [commentId, limit, offset, currentUserId]);
     return result.rows;
   }
 
@@ -503,6 +536,48 @@ export class CommunityRepository implements ICommunityRepository {
     const query = 'SELECT * FROM community_post_comments WHERE comment_id = $1';
     const result = await this.db.query(query, [commentId]);
     return result.rows[0] || null;
+  }
+
+  async addCommentLike(commentId: string, userId: string): Promise<void> {
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        'INSERT INTO community_comment_likes (comment_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [commentId, userId]
+      );
+      await client.query(
+        'UPDATE community_post_comments SET likes_count = (SELECT COUNT(*) FROM community_comment_likes WHERE comment_id = $1) WHERE comment_id = $1',
+        [commentId]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async removeCommentLike(commentId: string, userId: string): Promise<void> {
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        'DELETE FROM community_comment_likes WHERE comment_id = $1 AND user_id = $2',
+        [commentId, userId]
+      );
+      await client.query(
+        'UPDATE community_post_comments SET likes_count = (SELECT COUNT(*) FROM community_comment_likes WHERE comment_id = $1) WHERE comment_id = $1',
+        [commentId]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   // ─── Threads ─────────────────────────────────────────────────────────
