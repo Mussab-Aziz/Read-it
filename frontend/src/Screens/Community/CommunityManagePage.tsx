@@ -237,15 +237,6 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
 
             <TouchableOpacity
               style={styles.reportActionBtn}
-              onPress={() => handleReportAction(item, 'reviewed')}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="checkmark-circle-outline" size={isSmall ? 14 : 16} color="#4CAF50" />
-              <Text style={[styles.reportActionText, { color: '#4CAF50' }]}>Reviewed</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.reportActionBtn}
               onPress={() => handleReportAction(item, 'dismissed')}
               activeOpacity={0.7}
             >
