@@ -12,8 +12,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MessageSquarePlus, Search, CheckCheck } from 'lucide-react-native';
-import { messageService, Conversation } from '../../services/messageService';
+import { MessageSquarePlus, Search, CheckCheck, X } from 'lucide-react-native';
+import { messageService, Conversation, MessageRequest } from '../../services/messageService';
 import { useFocusEffect } from '@react-navigation/native';
 
 interface Message {
@@ -32,15 +32,26 @@ const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const isSmallScreen = width < 380;
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [messageRequests, setMessageRequests] = useState<MessageRequest[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadConversations = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
-      const data = await messageService.getConversations();
-      setConversations(data);
+      const conversationsData = await messageService.getConversations();
+      setConversations(conversationsData);
+      
+      // Try to load message requests, but don't fail if it errors
+      try {
+        const requestsData = await messageService.getMessageRequests();
+        setMessageRequests(requestsData);
+      } catch (reqError) {
+        console.warn('Warning: Could not load message requests:', reqError);
+        setMessageRequests([]);
+      }
     } catch (error) {
       console.error('Failed to load conversations:', error);
+      setConversations([]);
     } finally {
       setLoading(false);
     }
@@ -48,15 +59,68 @@ const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
 
   useFocusEffect(
     React.useCallback(() => {
-      loadConversations();
+      loadData();
     }, [])
   );
+
+  const handleAcceptRequest = async (requestId: string, conversationId: string, senderId: string, senderName: string, senderAvatar: string) => {
+    try {
+      await messageService.acceptMessageRequest(requestId);
+      setMessageRequests(messageRequests.filter(req => req.request_id !== requestId));
+      // Navigate to the chat
+      navigation?.navigate('ChatScreen', {
+        conversationId,
+        contactId: senderId,
+        contactName: senderName,
+        contactAvatar: senderAvatar || 'https://i.pravatar.cc/150',
+        lastSeen: 'Last seen recently',
+      });
+    } catch (error) {
+      console.error('Error accepting message request:', error);
+    }
+  };
+
+  const handleRejectRequest = async (requestId: string) => {
+    try {
+      await messageService.rejectMessageRequest(requestId);
+      setMessageRequests(messageRequests.filter(req => req.request_id !== requestId));
+    } catch (error) {
+      console.error('Error rejecting message request:', error);
+    }
+  };
 
   const formatTime = (dateString?: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
+
+  const renderMessageRequestItem = ({ item }: { item: MessageRequest }) => (
+    <View style={styles.messageRequestItem}>
+      <Image 
+        source={{ uri: item.sender_avatar || 'https://i.pravatar.cc/150' }} 
+        style={styles.requestAvatar} 
+      />
+      <View style={styles.requestContent}>
+        <Text style={styles.requestName}>{item.sender_name}</Text>
+        <Text style={styles.requestMessage} numberOfLines={1}>{item.first_message || 'Sent you a message'}</Text>
+      </View>
+      <View style={styles.requestButtons}>
+        <TouchableOpacity 
+          style={styles.acceptBtn}
+          onPress={() => handleAcceptRequest(item.request_id, item.conversation_id, item.sender_id, item.sender_name, item.sender_avatar)}
+        >
+          <CheckCheck size={18} color="#FFF" />
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.rejectBtn}
+          onPress={() => handleRejectRequest(item.request_id)}
+        >
+          <X size={18} color="#FFF" />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 
   const renderMessageItem = ({ item }: { item: Conversation }) => (
     <TouchableOpacity
@@ -108,7 +172,7 @@ const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      {/* Messages List */}
+      {/* Content */}
       {loading ? (
         <ActivityIndicator size="large" color="#F3BD55" style={{ marginTop: 50 }} />
       ) : (
@@ -118,10 +182,27 @@ const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
           keyExtractor={(item) => item.conversation_id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            messageRequests.length > 0 ? (
+              <>
+                <Text style={styles.sectionHeader}>Message Requests</Text>
+                <FlatList
+                  data={messageRequests}
+                  renderItem={renderMessageRequestItem}
+                  keyExtractor={(item) => item.request_id}
+                  scrollEnabled={false}
+                  style={styles.requestsList}
+                />
+                <Text style={styles.sectionHeader}>Messages</Text>
+              </>
+            ) : null
+          }
           ListEmptyComponent={
-            <Text style={{ color: '#E0E0E0', textAlign: 'center', marginTop: 50 }}>
-              No messages yet
-            </Text>
+            messageRequests.length === 0 ? (
+              <Text style={{ color: '#E0E0E0', textAlign: 'center', marginTop: 50 }}>
+                No messages yet
+              </Text>
+            ) : null
           }
         />
       )}
@@ -237,6 +318,70 @@ const getResponsiveStyles = (width: number) => {
       fontSize: isSmall ? 11 : 12,
       fontWeight: '700',
       fontFamily: 'Inter',
+    },
+    sectionHeader: {
+      color: '#999',
+      fontSize: isSmall ? 12 : 14,
+      fontWeight: '600',
+      paddingHorizontal: isSmall ? 12 : 16,
+      paddingVertical: 12,
+      marginTop: 12,
+    },
+    requestsList: {
+      marginBottom: 12,
+    },
+    messageRequestItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: isSmall ? 12 : 16,
+      paddingVertical: isSmall ? 10 : 12,
+      borderBottomWidth: 0.5,
+      borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+      backgroundColor: 'rgba(243, 189, 85, 0.05)',
+    },
+    requestAvatar: {
+      width: isSmall ? 44 : 48,
+      height: isSmall ? 44 : 48,
+      borderRadius: isSmall ? 22 : 24,
+      marginRight: isSmall ? 10 : 12,
+      borderWidth: 2,
+      borderColor: '#F3BD55',
+    },
+    requestContent: {
+      flex: 1,
+    },
+    requestName: {
+      color: '#F3BD55',
+      fontSize: isSmall ? 14 : 15,
+      fontWeight: '600',
+      fontFamily: 'Inter',
+      marginBottom: 2,
+    },
+    requestMessage: {
+      color: '#E0E0E0',
+      fontSize: isSmall ? 12 : 13,
+      fontWeight: '400',
+      fontFamily: 'Inter',
+    },
+    requestButtons: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    acceptBtn: {
+      backgroundColor: '#4CAF50',
+      borderRadius: 20,
+      width: isSmall ? 36 : 40,
+      height: isSmall ? 36 : 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    rejectBtn: {
+      backgroundColor: '#E74C3C',
+      borderRadius: 20,
+      width: isSmall ? 36 : 40,
+      height: isSmall ? 36 : 40,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     fab: {
       position: 'absolute',

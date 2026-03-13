@@ -107,12 +107,42 @@ export class MessageRepository implements IMessageRepository {
     try {
       await client.query('BEGIN');
 
+      // Get the recipient (other participant in conversation)
+      const participantsQuery = `
+        SELECT user_id FROM conversation_participants 
+        WHERE conversation_id = $1 AND user_id != $2
+      `;
+      const participantsRes = await client.query(participantsQuery, [conversationId, senderId]);
+      const recipientId = participantsRes.rows[0]?.user_id;
+
+      if (!recipientId) {
+        throw new Error('Recipient not found in conversation');
+      }
+
+      // Send the message
       const messageQuery = `
         INSERT INTO messages (conversation_id, sender_id, content, is_read, created_at)
         VALUES ($1, $2, $3, FALSE, NOW())
         RETURNING *
       `;
       const msgRes = await client.query(messageQuery, [conversationId, senderId, content]);
+      
+      // Check if this is the first message from this sender to this recipient
+      const messageCountQuery = `
+        SELECT COUNT(*) as count FROM messages 
+        WHERE conversation_id = $1 AND sender_id = $2
+      `;
+      const countRes = await client.query(messageCountQuery, [conversationId, senderId]);
+      
+      // If this is the first message, create a message request for the recipient
+      if (countRes.rows[0].count === 1) {
+        const requestQuery = `
+          INSERT INTO message_requests (conversation_id, sender_id, recipient_id, status)
+          VALUES ($1, $2, $3, 'pending')
+          ON CONFLICT (conversation_id, recipient_id) DO NOTHING
+        `;
+        await client.query(requestQuery, [conversationId, senderId, recipientId]);
+      }
       
       const updateConvQuery = `
         UPDATE conversations 
@@ -162,5 +192,58 @@ export class MessageRepository implements IMessageRepository {
     `;
     const res = await pool.query(query, [userId]);
     return res.rows;
+  }
+
+  async getMessageRequests(userId: string): Promise<Array<{
+    request_id: string;
+    conversation_id: string;
+    sender_id: string;
+    sender_name: string;
+    sender_avatar: string;
+    first_message: string;
+    created_at: string;
+  }>> {
+    const query = `
+      SELECT 
+        mr.request_id,
+        mr.conversation_id,
+        mr.sender_id,
+        u.name as sender_name,
+        u.profile_image_url as sender_avatar,
+        m.content as first_message,
+        mr.created_at
+      FROM message_requests mr
+      JOIN users u ON mr.sender_id = u.user_id
+      LEFT JOIN LATERAL (
+        SELECT content
+        FROM messages m2
+        WHERE m2.conversation_id = mr.conversation_id
+        AND m2.sender_id = mr.sender_id
+        ORDER BY m2.created_at ASC
+        LIMIT 1
+      ) m ON true
+      WHERE mr.recipient_id = $1 AND mr.status = 'pending'
+      ORDER BY mr.created_at DESC
+    `;
+    const res = await pool.query(query, [userId]);
+    return res.rows;
+  }
+
+  async acceptMessageRequest(requestId: string): Promise<void> {
+    const query = `
+      UPDATE message_requests 
+      SET status = 'accepted', updated_at = NOW()
+      WHERE request_id = $1
+    `;
+    await pool.query(query, [requestId]);
+  }
+
+  async rejectMessageRequest(requestId: string): Promise<void> {
+    const query = `
+      UPDATE message_requests 
+      SET status = 'rejected', updated_at = NOW()
+      WHERE request_id = $1
+    `;
+    await pool.query(query, [requestId]);
   }
 }

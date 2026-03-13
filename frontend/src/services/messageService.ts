@@ -27,6 +27,16 @@ export interface ChatMessage {
   created_at: string;
 }
 
+export interface MessageRequest {
+  request_id: string;
+  conversation_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_avatar: string;
+  first_message: string;
+  created_at: string;
+}
+
 // Intercept to add token for local service usage
 const getAuthHeaders = async () => {
   const token = await AsyncStorage.getItem('token');
@@ -100,6 +110,37 @@ export const messageService = {
       return response.data.data;
     } catch (error) {
       console.error('Error fetching suggested users', error);
+      throw error;
+    }
+  },
+
+  getMessageRequests: async (): Promise<MessageRequest[]> => {
+    try {
+      const config = await getAuthHeaders();
+      const response = await axios.get(API_ENDPOINTS.MESSAGES.REQUESTS, config);
+      return response.data.data;
+    } catch (error) {
+      console.error('Error fetching message requests', error);
+      throw error;
+    }
+  },
+
+  acceptMessageRequest: async (requestId: string): Promise<void> => {
+    try {
+      const config = await getAuthHeaders();
+      await axios.post(API_ENDPOINTS.MESSAGES.ACCEPT_REQUEST(requestId), {}, config);
+    } catch (error) {
+      console.error('Error accepting message request', error);
+      throw error;
+    }
+  },
+
+  rejectMessageRequest: async (requestId: string): Promise<void> => {
+    try {
+      const config = await getAuthHeaders();
+      await axios.post(API_ENDPOINTS.MESSAGES.REJECT_REQUEST(requestId), {}, config);
+    } catch (error) {
+      console.error('Error rejecting message request', error);
       throw error;
     }
   }

@@ -35,4 +35,27 @@ export interface IMessageRepository {
    * Get suggested users (past conversation participants)
    */
   getSuggestedUsers(userId: string): Promise<Array<{user_id: string, name: string, profile_image_url: string}>>;
+
+  /**
+   * Get incoming message requests for a user
+   */
+  getMessageRequests(userId: string): Promise<Array<{
+    request_id: string;
+    conversation_id: string;
+    sender_id: string;
+    sender_name: string;
+    sender_avatar: string;
+    first_message: string;
+    created_at: string;
+  }>>;
+
+  /**
+   * Accept a message request
+   */
+  acceptMessageRequest(requestId: string): Promise<void>;
+
+  /**
+   * Reject a message request
+   */
+  rejectMessageRequest(requestId: string): Promise<void>;
 }

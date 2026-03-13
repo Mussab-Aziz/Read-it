@@ -43,4 +43,16 @@ export class MessageService {
     // Get users they've already chatted with
     return await this.messageRepository.getSuggestedUsers(userId);
   }
+
+  async getMessageRequests(userId: string) {
+    return await this.messageRepository.getMessageRequests(userId);
+  }
+
+  async acceptMessageRequest(requestId: string) {
+    return await this.messageRepository.acceptMessageRequest(requestId);
+  }
+
+  async rejectMessageRequest(requestId: string) {
+    return await this.messageRepository.rejectMessageRequest(requestId);
+  }
 }

@@ -10,6 +10,9 @@ router.use(authenticateToken);
 // Get all conversations for current user
 router.get('/conversations', MessageController.getConversations);
 
+// Get message requests for current user
+router.get('/requests', MessageController.getMessageRequests);
+
 // Get suggested users (past conversation participants)
 router.get('/users/suggested', MessageController.getSuggestedUsers);
 
@@ -24,5 +27,11 @@ router.get('/conversations/:conversationId/messages', MessageController.getMessa
 
 // Send message in a conversation
 router.post('/conversations/:conversationId/messages', MessageController.sendMessage);
+
+// Accept message request
+router.post('/requests/:requestId/accept', MessageController.acceptMessageRequest);
+
+// Reject message request
+router.post('/requests/:requestId/reject', MessageController.rejectMessageRequest);
 
 export default router;

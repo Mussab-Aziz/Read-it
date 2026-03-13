@@ -135,11 +135,14 @@ export const API_ENDPOINTS = {
   },
   MESSAGES: {
     CONVERSATIONS: `${API_BASE_URL}/messages/conversations`,
+    REQUESTS: `${API_BASE_URL}/messages/requests`,
     SEARCH_USERS: `${API_BASE_URL}/messages/users/search`,
     SUGGESTED_USERS: `${API_BASE_URL}/messages/users/suggested`,
     GET_OR_CREATE: (userId: string) => `${API_BASE_URL}/messages/conversations/user/${userId}`,
     GET_MESSAGES: (conversationId: string) => `${API_BASE_URL}/messages/conversations/${conversationId}/messages`,
     SEND_MESSAGE: (conversationId: string) => `${API_BASE_URL}/messages/conversations/${conversationId}/messages`,
+    ACCEPT_REQUEST: (requestId: string) => `${API_BASE_URL}/messages/requests/${requestId}/accept`,
+    REJECT_REQUEST: (requestId: string) => `${API_BASE_URL}/messages/requests/${requestId}/reject`,
   },
 };
 

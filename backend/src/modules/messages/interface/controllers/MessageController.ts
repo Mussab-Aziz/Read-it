@@ -78,4 +78,34 @@ export class MessageController {
       res.status(500).json({ success: false, message: error.message });
     }
   }
+
+  static async getMessageRequests(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = (req as any).user.userId;
+      const requests = await messageService.getMessageRequests(userId);
+      res.status(200).json({ success: true, data: requests });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
+  static async acceptMessageRequest(req: Request, res: Response): Promise<void> {
+    try {
+      const { requestId } = req.params;
+      await messageService.acceptMessageRequest(requestId);
+      res.status(200).json({ success: true, message: 'Message request accepted' });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
+  static async rejectMessageRequest(req: Request, res: Response): Promise<void> {
+    try {
+      const { requestId } = req.params;
+      await messageService.rejectMessageRequest(requestId);
+      res.status(200).json({ success: true, message: 'Message request rejected' });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
 }
