@@ -13,7 +13,22 @@ import {
   FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, MoreVertical, Smile, Mic, Paperclip, CheckCheck } from 'lucide-react-native';
+import { ChevronLeft, MoreVertical, Smile, Mic, Paperclip, CheckCheck, Send } from 'lucide-react-native';
+import { messageService } from '../../services/messageService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import jwtDecode from 'jwt-decode';
+import base64 from 'react-native-base64';
+
+// Typescript environment fix for React Native globals
+declare var global: any;
+
+// Polyfill atob/btoa for jwt-decode on React Native
+if (typeof global.atob === 'undefined') {
+  global.atob = base64.decode;
+}
+if (typeof global.btoa === 'undefined') {
+  global.btoa = base64.encode;
+}
 
 interface ChatMessage {
   id: string;
@@ -24,36 +39,81 @@ interface ChatMessage {
 }
 
 const ChatScreen: React.FC<{ navigation?: any; route?: any }> = ({ navigation, route }) => {
-  const contactName = route?.params?.contactName ?? 'Jacob Jones';
-  const contactAvatar = route?.params?.contactAvatar ?? 'https://i.pravatar.cc/150?img=12';
-  const lastSeen = route?.params?.lastSeen ?? 'Last seen 5 minutes ago';
+  const contactName = route?.params?.contactName ?? 'Participant';
+  const contactAvatar = route?.params?.contactAvatar ?? 'https://i.pravatar.cc/150';
+  const lastSeen = route?.params?.lastSeen ?? 'Last seen recently';
+  const passedConversationId = route?.params?.conversationId;
+  const contactId = route?.params?.contactId;
+  
+  const [conversationId, setConversationId] = useState<string | null>(passedConversationId || null);
   const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: '1',
-      text: 'Good morning, thank you for having me. My name is Sarah and I have a background in marketing with a focus on digital strategies.',
-      time: '5:45 PM',
-      isSent: false,
-    },
-    {
-      id: '2',
-      text: 'Good morning, thank you for having me. My name is Sarah and I have a background in marketing with a focus on digital strategies.',
-      time: '5:45 PM',
-      isSent: true,
-      isRead: true,
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [myUserId, setMyUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const initChat = async () => {
+      // Get own user id from token
+      const token = await AsyncStorage.getItem('token');
+      if (token) {
+        const decoded: any = jwtDecode(token);
+        setMyUserId(decoded.userId);
+      }
+
+      // If we don't have conversation_id but we have contactId, fetch/create it
+      let activeConvId = passedConversationId;
+      if (!activeConvId && contactId) {
+        activeConvId = await messageService.startOrGetConversation(contactId);
+        setConversationId(activeConvId);
+      }
+
+      // Load messages
+      if (activeConvId) {
+        loadMessages(activeConvId);
+      }
+    };
+    initChat();
+  }, [passedConversationId, contactId]);
+
+  const loadMessages = async (convId: string) => {
+    try {
+      const data = await messageService.getMessages(convId);
+      // Map to frontend ChatMessage format
+      const mapped = data.map((m: any) => ({
+        id: m.message_id,
+        text: m.content,
+        time: new Date(m.created_at).toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+        isSent: m.sender_id === myUserId,
+        isRead: m.is_read,
+        rawDate: new Date(m.created_at)
+      })).sort((a: any, b: any) => a.rawDate - b.rawDate);
+      
+      setMessages(mapped);
+      
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: false });
+      }, 100);
+    } catch (e) {
+      console.error('Failed to load messages', e);
+    }
+  };
 
   const { width } = useWindowDimensions();
   const flatListRef = useRef<FlatList>(null);
   const styles = getResponsiveStyles(width);
   const isSmallScreen = width < 380;
 
-  const handleSend = () => {
-    if (message.trim()) {
+  const handleSend = async () => {
+    if (message.trim() && conversationId) {
+      const tempMessage = message.trim();
+      setMessage('');
+
+      // Optimistic update
       const newMessage: ChatMessage = {
         id: Date.now().toString(),
-        text: message,
+        text: tempMessage,
         time: new Date().toLocaleTimeString('en-US', {
           hour: 'numeric',
           minute: '2-digit',
@@ -62,12 +122,19 @@ const ChatScreen: React.FC<{ navigation?: any; route?: any }> = ({ navigation, r
         isRead: false,
       };
       setMessages([...messages, newMessage]);
-      setMessage('');
       
-      // Scroll to bottom after sending
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
+
+      // Async send
+      try {
+        await messageService.sendMessage(conversationId, tempMessage);
+        // Could reload to get actual IDs, but for demo optimistic is fine
+      } catch (e) {
+        console.error('Failed to send', e);
+        // handle fail logic here...
+      }
     }
   };
 
@@ -187,12 +254,18 @@ const ChatScreen: React.FC<{ navigation?: any; route?: any }> = ({ navigation, r
             />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.iconButton}>
-            <Paperclip
-              size={isSmallScreen ? 22 : 24}
-              color="#9C9C9C"
-            />
-          </TouchableOpacity>
+          {message.trim().length > 0 ? (
+            <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
+              <Send size={isSmallScreen ? 20 : 22} color="#FFF" />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.iconButton}>
+              <Paperclip
+                size={isSmallScreen ? 22 : 24}
+                color="#9C9C9C"
+              />
+            </TouchableOpacity>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -325,6 +398,16 @@ const getResponsiveStyles = (width: number) => {
     },
     iconButton: {
       padding: isSmall ? 6 : 8,
+    },
+    sendButton: {
+      padding: isSmall ? 6 : 8,
+      backgroundColor: '#E6A741',
+      borderRadius: 20,
+      marginLeft: 4,
+      justifyContent: 'center',
+      alignItems: 'center',
+      width: isSmall ? 36 : 40,
+      height: isSmall ? 36 : 40,
     },
     input: {
       flex: 1,

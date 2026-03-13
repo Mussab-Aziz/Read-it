@@ -610,3 +610,33 @@ BEGIN
     
     RAISE NOTICE 'Successfully seeded database with 12 books (10 free, 2 paid)!';
 END $$;
+
+-- Messaging Module Tables
+
+CREATE TABLE conversations (
+    conversation_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    message_request_status VARCHAR(20) DEFAULT 'normal' CHECK (message_request_status IN ('normal', 'pending', 'accepted', 'rejected')),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE conversation_participants (
+    conversation_id UUID REFERENCES conversations(conversation_id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    joined_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (conversation_id, user_id)
+);
+
+CREATE TABLE messages (
+    message_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    conversation_id UUID REFERENCES conversations(conversation_id) ON DELETE CASCADE,
+    sender_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    content TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Indexes for optimal querying
+CREATE INDEX idx_conversation_participants_user_id ON conversation_participants(user_id);
+CREATE INDEX idx_messages_conversation_id ON messages(conversation_id);
+CREATE INDEX idx_messages_sender_id ON messages(sender_id);

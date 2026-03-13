@@ -133,6 +133,14 @@ export const API_ENDPOINTS = {
     REPORTED_POSTS: (communityId: string) => `${API_BASE_URL}/communities/${communityId}/reports`,
     UPDATE_REPORT: (reportId: string) => `${API_BASE_URL}/communities/reports/${reportId}`,
   },
+  MESSAGES: {
+    CONVERSATIONS: `${API_BASE_URL}/messages/conversations`,
+    SEARCH_USERS: `${API_BASE_URL}/messages/users/search`,
+    SUGGESTED_USERS: `${API_BASE_URL}/messages/users/suggested`,
+    GET_OR_CREATE: (userId: string) => `${API_BASE_URL}/messages/conversations/user/${userId}`,
+    GET_MESSAGES: (conversationId: string) => `${API_BASE_URL}/messages/conversations/${conversationId}/messages`,
+    SEND_MESSAGE: (conversationId: string) => `${API_BASE_URL}/messages/conversations/${conversationId}/messages`,
+  },
 };
 
 export const API_URL = API_BASE_URL.replace('/api', '');

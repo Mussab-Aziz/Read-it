@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,9 +9,12 @@ import {
   useWindowDimensions,
   Image,
   FlatList,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MessageSquarePlus, Search, CheckCheck } from 'lucide-react-native';
+import { messageService, Conversation } from '../../services/messageService';
+import { useFocusEffect } from '@react-navigation/native';
 
 interface Message {
   id: string;
@@ -28,133 +31,65 @@ const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const styles = getResponsiveStyles(width);
   const isSmallScreen = width < 380;
 
-  const messages: Message[] = [
-    {
-      id: '1',
-      name: 'Jacob Jones',
-      message: 'Get ready to rock and roll with us! We...',
-      time: '2:30 PM',
-      avatar: 'https://i.pravatar.cc/150?img=12',
-      unreadCount: 1,
-    },
-    {
-      id: '2',
-      name: 'Robert Fox',
-      message: 'About what we spoke the other time ...',
-      time: '2:30 PM',
-      avatar: 'https://i.pravatar.cc/150?img=13',
-      unreadCount: 1,
-    },
-    {
-      id: '3',
-      name: 'Guy Hawkins',
-      message: 'Just checking up on you',
-      time: '2:30 PM',
-      avatar: 'https://i.pravatar.cc/150?img=33',
-      unreadCount: 1,
-    },
-    {
-      id: '4',
-      name: 'Leslie Alexander',
-      message: 'How are okay in doing this morning?',
-      time: '2:30 PM',
-      avatar: 'https://i.pravatar.cc/150?img=45',
-      unreadCount: 1,
-    },
-    {
-      id: '5',
-      name: 'Jacob Jones',
-      message: 'Are you okay in this difficult times',
-      time: '2:30 PM',
-      avatar: 'https://i.pravatar.cc/150?img=11',
-      isRead: true,
-    },
-    {
-      id: '6',
-      name: 'Albert Flores',
-      message: 'Hi',
-      time: '2:30 PM',
-      avatar: 'https://i.pravatar.cc/150?img=22',
-      isRead: true,
-    },
-    {
-      id: '7',
-      name: 'Ronald Richards',
-      message: 'The date was wonderful!',
-      time: 'Sat',
-      avatar: 'https://i.pravatar.cc/150?img=27',
-    },
-    {
-      id: '8',
-      name: 'Darlene Robertson',
-      message: 'I just got employed in my dream job',
-      time: 'Sat',
-      avatar: 'https://i.pravatar.cc/150?img=47',
-    },
-    {
-      id: '9',
-      name: 'Theresa Webb',
-      message: 'I am sad',
-      time: 'Sat',
-      avatar: 'https://i.pravatar.cc/150?img=20',
-    },
-    {
-      id: '10',
-      name: 'Dianne Russell',
-      message: 'Reminder of our meeting has been sent to...',
-      time: 'Sat',
-      avatar: 'https://i.pravatar.cc/150?img=44',
-    },
-    {
-      id: '11',
-      name: 'Ralph Edwards',
-      message: 'I am hungry',
-      time: 'Sat',
-      avatar: 'https://i.pravatar.cc/150?img=59',
-    },
-    {
-      id: '12',
-      name: 'Jacob Jones',
-      message: 'Are you okay in this difficult times',
-      time: 'Sat',
-      avatar: 'https://i.pravatar.cc/150?img=68',
-    },
-  ];
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const renderMessageItem = ({ item }: { item: Message }) => (
+  const loadConversations = async () => {
+    try {
+      setLoading(true);
+      const data = await messageService.getConversations();
+      setConversations(data);
+    } catch (error) {
+      console.error('Failed to load conversations:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadConversations();
+    }, [])
+  );
+
+  const formatTime = (dateString?: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const renderMessageItem = ({ item }: { item: Conversation }) => (
     <TouchableOpacity
       style={styles.messageItem}
       onPress={() =>
         navigation?.navigate('ChatScreen', {
-          contactName: item.name,
-          contactAvatar: item.avatar,
+          conversationId: item.conversation_id,
+          contactId: item.participant_id,
+          contactName: item.participant_name,
+          contactAvatar: item.participant_avatar || 'https://i.pravatar.cc/150',
           lastSeen: 'Last seen recently',
         })
       }
       activeOpacity={0.7}
     >
-      <Image source={{ uri: item.avatar }} style={styles.avatar} />
+      <Image 
+        source={{ uri: item.participant_avatar || 'https://i.pravatar.cc/150' }} 
+        style={styles.avatar} 
+      />
 
       <View style={styles.messageContent}>
         <View style={styles.messageHeader}>
-          <Text style={styles.name}>{item.name}</Text>
-          {item.isRead && (
-            <CheckCheck
-              size={isSmallScreen ? 14 : 16}
-              color="#F3BD55"
-              style={styles.readIcon}
-            />
-          )}
-          <Text style={styles.time}>{item.time}</Text>
+          <Text style={styles.name}>{item.participant_name}</Text>
+          <Text style={styles.time}>{formatTime(item.last_message_time)}</Text>
         </View>
         <Text style={styles.messageText} numberOfLines={1}>
-          {item.message}
+          {item.last_message || 'Start a conversation'}
         </Text>
       </View>
 
-      {item.unreadCount && item.unreadCount > 0 && (
+      {item.unread_count > 0 && (
         <View style={styles.unreadBadge}>
-          <Text style={styles.unreadText}>{item.unreadCount}</Text>
+          <Text style={styles.unreadText}>{item.unread_count}</Text>
         </View>
       )}
     </TouchableOpacity>
@@ -174,16 +109,28 @@ const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
       </View>
 
       {/* Messages List */}
-      <FlatList
-        data={messages}
-        renderItem={renderMessageItem}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-      />
+      {loading ? (
+        <ActivityIndicator size="large" color="#F3BD55" style={{ marginTop: 50 }} />
+      ) : (
+        <FlatList
+          data={conversations}
+          renderItem={renderMessageItem}
+          keyExtractor={(item) => item.conversation_id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContent}
+          ListEmptyComponent={
+            <Text style={{ color: '#E0E0E0', textAlign: 'center', marginTop: 50 }}>
+              No messages yet
+            </Text>
+          }
+        />
+      )}
 
       {/* Floating Action Button */}
-      <TouchableOpacity style={styles.fab} onPress={() => {}}>
+      <TouchableOpacity 
+        style={styles.fab} 
+        onPress={() => navigation?.navigate('FindUsers')}
+      >
         <MessageSquarePlus
           size={isSmallScreen ? 24 : 28}
           color="#3A3A3A"

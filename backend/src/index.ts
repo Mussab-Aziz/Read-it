@@ -13,6 +13,7 @@ import savedBooksRoutes from './modules/bookshelf/interface/routes/savedBooks.ro
 import shortsRoutes from './modules/shorts/interface/routes/shorts.routes';
 import summaryRoutes from './modules/summaries/interface/routes/summary.routes';
 import communityRoutes from './modules/community/interface/routes/community.routes';
+import messageRoutes from './modules/messages/interface/routes/message.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -53,6 +54,7 @@ app.use('/api/saved-books', savedBooksRoutes);
 app.use('/api/shorts', shortsRoutes);
 app.use('/api/summaries', summaryRoutes);
 app.use('/api/communities', communityRoutes);
+app.use('/api/messages', messageRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

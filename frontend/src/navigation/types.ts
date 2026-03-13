@@ -77,7 +77,14 @@ export type RootStackParamList = {
 
   // Messages
   MessagesHome: undefined;
-  ChatScreen: { contactName?: string; contactAvatar?: string; lastSeen?: string };
+  FindUsers: undefined;
+  ChatScreen: { 
+    conversationId?: string;
+    contactId?: string;
+    contactName?: string; 
+    contactAvatar?: string; 
+    lastSeen?: string; 
+  };
 };
 
 /**

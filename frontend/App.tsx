@@ -46,6 +46,7 @@ import SummaryFeed from './src/Screens/BookSummary/SummaryFeed';
 import CoReaderCreationPage from './src/Screens/CoReading/CoReaderCreationPage';
 import MessagesHome from './src/Screens/Messages/MessagesHome';
 import ChatScreen from './src/Screens/Messages/Chatting';
+import FindUsers from './src/Screens/Messages/FindUsers';
 import CommunityPage from './src/Screens/Community/CommunityPage';
 import CommunitySetUpPage from './src/Screens/Community/CommunitySetUpPage';
 import CommunityFeed from './src/Screens/Community/CommunityFeed';
@@ -103,7 +104,14 @@ export type RootStackParamList = {
   ReadSummaryPage: { summaryId: string };
   CoReaderCreationPage: undefined;
   MessagesHome: undefined;
-  ChatScreen: { contactName?: string; contactAvatar?: string; lastSeen?: string };
+  FindUsers: undefined;
+  ChatScreen: { 
+    conversationId?: string;
+    contactId?: string;
+    contactName?: string; 
+    contactAvatar?: string; 
+    lastSeen?: string; 
+  };
   CommunityPage: undefined;
   CommunitySetUpPage: undefined;
   CommunityFeed: { communityName?: string; bookTitle?: string; chapterTitle?: string };
@@ -192,6 +200,7 @@ export default function App() {
             <Stack.Screen name="ReadSummaryPage" component={ReadSummaryPage} />
             <Stack.Screen name="CoReaderCreationPage" component={CoReaderCreationPage} />
             <Stack.Screen name="MessagesHome" component={MessagesHome} />
+            <Stack.Screen name="FindUsers" component={FindUsers} />
             <Stack.Screen name="ChatScreen" component={ChatScreen} />
             <Stack.Screen
               name="CommunityPage"
