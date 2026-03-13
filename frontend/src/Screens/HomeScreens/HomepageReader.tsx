@@ -160,16 +160,22 @@ function HomeScreen({ navigation }: { navigation: any }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.iconButton}
-          onPress={() => navigation.navigate('CommunityPage')}
-        >
-          <Menu size={24} color="#FDFCF7" />
-        </TouchableOpacity>
+        <View style={styles.headerSide}>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => navigation.navigate('CommunityPage')}
+          >
+            <Menu size={24} color="#FDFCF7" />
+          </TouchableOpacity>
+        </View>
 
-        <Text style={styles.logo}>Read-it</Text>
+        <View style={styles.headerCenter}>
+          <Text style={styles.logo} numberOfLines={1}>
+            Read-it
+          </Text>
+        </View>
 
-        <View style={styles.headerRight}>
+        <View style={[styles.headerSide, styles.headerRight]}>
           <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('ExplorePage')}>
             <Search size={28} color="#FDFCF7" />
           </TouchableOpacity>
@@ -294,16 +300,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    height: 56,
+  },
+  headerSide: {
+    width: 80,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 36,
   },
   logo: {
-    fontSize: 24,
+    fontSize: 28,
+    lineHeight: 34,
     fontWeight: '400',
+    fontFamily: 'adlery-pro.regular',
     color: '#FDFCF7',
-    letterSpacing: 0.72,
+    letterSpacing: 0.84,
+    flexShrink: 1,
+    includeFontPadding: true,
+    textAlign: 'center',
+    paddingHorizontal: 8,
   },
   headerRight: {
     flexDirection: 'row',
+    justifyContent: 'flex-end',
     gap: 8,
   },
   iconButton: {
