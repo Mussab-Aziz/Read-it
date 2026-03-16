@@ -9,6 +9,7 @@ import {
   Dimensions,
   Platform,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { 
   ChevronLeft, 
@@ -18,8 +19,15 @@ import {
   ChevronLeft as ChevronLeftIcon,
 } from 'lucide-react-native';
 import { addFreeBookToLibrary } from '../../services/bookService';
+import bookReaderService from '../../services/bookReaderService';
 
 const { width, height } = Dimensions.get('window');
+
+interface Chapter {
+  chapter_number: number;
+  title: string;
+  id?: string;
+}
 
 interface RouteParams {
   book: {
@@ -62,28 +70,65 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
 
   const { book } = params;
   const [loading, setLoading] = useState(true);
-  const [bookContent, setBookContent] = useState<string>('');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [loadingChapter, setLoadingChapter] = useState(false);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [currentChapter, setCurrentChapter] = useState(1);
+  const [chapterContent, setChapterContent] = useState<string>('');
+  const [chapterTitle, setChapterTitle] = useState<string>('');
   const [fontSize, setFontSize] = useState(16);
+  const [darkMode, setDarkMode] = useState(false);
   
   useEffect(() => {
-    loadBook();
+    initializeBook();
     // Automatically add free books to user's library
     if (book.pricing_type === 'free') {
       addFreeBookToLibrary(book.book_id);
     }
   }, []);
 
-  const loadBook = async () => {
+  const initializeBook = async () => {
     try {
-      // For now, display a message that EPUB reading will be implemented
-      // You'll need to implement EPUB parsing on backend or use a simpler format
-      setBookContent(`Welcome to ${book.title} by ${book.author_name}\n\nThe full EPUB reading experience will be implemented soon. For now, you can view book details here.\n\nThis is a placeholder for the actual book content that will be loaded from the EPUB file at: ${book.manuscript_url}`);
-      setLoading(false);
+      // Load chapters list
+      const chapterList = await bookReaderService.getBookChapters(book.book_id);
+      setChapters(chapterList);
+      
+      // Load first chapter
+      if (chapterList.length > 0) {
+        await loadChapter(1);
+      }
     } catch (error) {
-      console.error('Error loading book:', error);
-      setBookContent('Error loading book content. Please try again.');
+      console.error('Error initializing book:', error);
+      Alert.alert('Error', 'Failed to load book. Please try again.');
+      setChapterContent('Error loading book content. The book format may not be supported.');
+    } finally {
       setLoading(false);
+    }
+  };
+
+  const loadChapter = async (chapterNumber: number) => {
+    try {
+      setLoadingChapter(true);
+      const content = await bookReaderService.getChapterContent(book.book_id, chapterNumber);
+      setChapterContent(content.content || '');
+      setChapterTitle(content.title || `Chapter ${chapterNumber}`);
+      setCurrentChapter(chapterNumber);
+    } catch (error) {
+      console.error('Error loading chapter:', error);
+      Alert.alert('Error', `Failed to load chapter ${chapterNumber}`);
+    } finally {
+      setLoadingChapter(false);
+    }
+  };
+
+  const handlePreviousChapter = () => {
+    if (currentChapter > 1) {
+      loadChapter(currentChapter - 1);
+    }
+  };
+
+  const handleNextChapter = () => {
+    if (currentChapter < chapters.length) {
+      loadChapter(currentChapter + 1);
     }
   };
 
@@ -98,54 +143,81 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
     );
   }
 
+  const contentBgColor = darkMode ? '#1A1A1A' : '#FFF8F0';
+  const contentTextColor = darkMode ? '#E5E5E5' : '#2C2C2C';
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: darkMode ? '#0F0F0F' : '#FFF8F0' }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: darkMode ? '#1A1A1A' : '#F5F5F5' }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <ChevronLeft size={24} color="#FFF" />
+          <ChevronLeft size={24} color={darkMode ? '#FFF' : '#000'} />
         </TouchableOpacity>
         
         <View style={styles.bookInfo}>
-          <Text style={styles.bookTitle} numberOfLines={1}>{book.title}</Text>
-          <Text style={styles.bookAuthor} numberOfLines={1}>{book.author_name}</Text>
+          <Text style={[styles.bookTitle, { color: darkMode ? '#FFF' : '#000' }]} numberOfLines={1}>
+            {book.title}
+          </Text>
+          <Text style={[styles.chapterTitleHeader, { color: darkMode ? '#FDBA36' : '#FF8C00' }]} numberOfLines={1}>
+            {chapterTitle}
+          </Text>
         </View>
 
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.iconButton} onPress={() => setFontSize(prev => Math.min(prev + 2, 24))}>
-            <Type size={24} color="#FFF" />
+            <Type size={24} color={darkMode ? '#FFF' : '#000'} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
-            <Sun size={24} color="#FFF" />
+          <TouchableOpacity style={styles.iconButton} onPress={() => setDarkMode(!darkMode)}>
+            <Sun size={24} color={darkMode ? '#FDBA36' : '#000'} />
           </TouchableOpacity>
         </View>
       </View>
 
       {/* Book Content */}
-      <ScrollView style={styles.contentContainer} contentContainerStyle={styles.contentWrapper}>
-        <Text style={[styles.bookText, { fontSize }]}>
-          {bookContent}
-        </Text>
-      </ScrollView>
+      {loadingChapter ? (
+        <View style={[styles.contentContainer, { backgroundColor: contentBgColor }, styles.centerContent]}>
+          <ActivityIndicator size="large" color="#FDBA36" />
+          <Text style={[styles.loadingText, { color: contentTextColor, marginTop: 12 }]}>
+            Loading chapter...
+          </Text>
+        </View>
+      ) : (
+        <ScrollView 
+          style={[styles.contentContainer, { backgroundColor: contentBgColor }]} 
+          contentContainerStyle={styles.contentWrapper}
+        >
+          <Text style={[styles.bookText, { fontSize, color: contentTextColor }]}>
+            {chapterContent}
+          </Text>
+        </ScrollView>
+      )}
 
       {/* Bottom Navigation */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: darkMode ? '#1F1F1F' : '#F5F5F5' }]}>
         <TouchableOpacity 
           style={styles.navButton}
-          onPress={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+          onPress={handlePreviousChapter}
+          disabled={currentChapter === 1}
         >
-          <ChevronLeftIcon size={20} color="#FFF" />
-          <Text style={styles.navText}>Previous</Text>
+          <ChevronLeftIcon size={20} color={currentChapter === 1 ? '#CCC' : darkMode ? '#FFF' : '#000'} />
+          <Text style={[styles.navText, { color: currentChapter === 1 ? '#CCC' : darkMode ? '#FFF' : '#000' }]}>
+            Prev
+          </Text>
         </TouchableOpacity>
         
-        <Text style={styles.pageNumber}>Page {currentPage}</Text>
+        <Text style={[styles.pageNumber, { color: darkMode ? '#888' : '#666' }]}>
+          {chapters.length > 0 ? `${currentChapter} / ${chapters.length}` : 'No chapters'}
+        </Text>
         
         <TouchableOpacity 
           style={styles.navButton}
-          onPress={() => setCurrentPage(prev => prev + 1)}
+          onPress={handleNextChapter}
+          disabled={currentChapter >= chapters.length}
         >
-          <Text style={styles.navText}>Next</Text>
-          <ChevronRight size={20} color="#FFF" />
+          <Text style={[styles.navText, { color: currentChapter >= chapters.length ? '#CCC' : darkMode ? '#FFF' : '#000' }]}>
+            Next
+          </Text>
+          <ChevronRight size={20} color={currentChapter >= chapters.length ? '#CCC' : darkMode ? '#FFF' : '#000'} />
         </TouchableOpacity>
       </View>
     </SafeAreaView>

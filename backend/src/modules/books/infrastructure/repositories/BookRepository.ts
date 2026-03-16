@@ -205,4 +205,17 @@ export class BookRepository implements IBookRepository {
     `;
     await this.db.query(query, [bookId]);
   }
+
+  async getUserBookAccess(userId: string, bookId: string): Promise<boolean> {
+    // Check if book is free or if user has purchased/acquired it
+    const query = `
+      SELECT 1 FROM books b
+      LEFT JOIN user_library ul ON b.book_id = ul.book_id AND ul.user_id = $1
+      WHERE b.book_id = $2
+      AND (b.pricing_type = 'free' OR ul.library_id IS NOT NULL)
+      LIMIT 1
+    `;
+    const result = await this.db.query(query, [userId, bookId]);
+    return result.rows.length > 0;
+  }
 }

@@ -13,7 +13,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Search, Pencil, BookOpen } from 'lucide-react-native';
+import { ArrowLeft, Search, Pencil, BookOpen, Trash2 } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../../config/api';
 
@@ -88,6 +88,50 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
       book.author_name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleDeleteBook = async (bookId: string, bookTitle: string) => {
+    Alert.alert(
+      'Delete Book',
+      `Are you sure you want to delete "${bookTitle}"? This action cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const token = await AsyncStorage.getItem('token');
+              if (!token) {
+                Alert.alert('Error', 'Please login to delete books');
+                return;
+              }
+
+              const response = await fetch(API_ENDPOINTS.BOOKS.GET_BY_ID(bookId), {
+                method: 'DELETE',
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json',
+                },
+              });
+
+              const result = await response.json();
+
+              if (response.ok && result.status === 'success') {
+                Alert.alert('Success', `"${bookTitle}" deleted successfully`);
+                // Refresh the list after deletion
+                fetchMyBooks();
+              } else {
+                Alert.alert('Error', result.message || 'Failed to delete book');
+              }
+            } catch (error) {
+              console.error('Delete book error:', error);
+              Alert.alert('Error', 'Failed to delete book');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const renderBookItem = ({ item }: { item: UploadedBook }) => {
     const imageUrl = item.cover_image_url 
       ? `http://10.0.2.2:3000${item.cover_image_url}`
@@ -122,16 +166,29 @@ const MyUploads = ({ navigation }: { navigation: any }) => {
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={getResponsiveStyles(width).editButton}
-          onPress={() => navigation.navigate('EditBook', { bookId: item.book_id })}
-        >
-          <Pencil
-            size={isSmallScreen ? 16 : 18}
-            color="#272828"
-            strokeWidth={2}
-          />
-        </TouchableOpacity>
+        <View style={getResponsiveStyles(width).buttonsContainer}>
+          <TouchableOpacity
+            style={getResponsiveStyles(width).editButton}
+            onPress={() => navigation.navigate('EditBook', { bookId: item.book_id })}
+          >
+            <Pencil
+              size={isSmallScreen ? 16 : 18}
+              color="#272828"
+              strokeWidth={2}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={getResponsiveStyles(width).deleteButton}
+            onPress={() => handleDeleteBook(item.book_id, item.title)}
+          >
+            <Trash2
+              size={isSmallScreen ? 16 : 18}
+              color="#E74C3C"
+              strokeWidth={2}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
     );
@@ -261,6 +318,7 @@ const getResponsiveStyles = (width: number) => {
       backgroundColor: '#FDFCF7',
       borderRadius: 5,
       padding: isSmall ? 10 : 12,
+      justifyContent: 'space-between',
     },
     bookImage: {
       width: isSmall ? 55 : 67,
@@ -292,7 +350,20 @@ const getResponsiveStyles = (width: number) => {
       fontWeight: '700',
       letterSpacing: 0.48,
     },
+    buttonsContainer: {
+      flexDirection: 'row',
+      gap: isSmall ? 6 : 8,
+      alignItems: 'flex-start',
+    },
     editButton: {
+      width: isSmall ? 28 : 32,
+      height: isSmall ? 28 : 32,
+      borderRadius: 4,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: 'transparent',
+    },
+    deleteButton: {
       width: isSmall ? 28 : 32,
       height: isSmall ? 28 : 32,
       borderRadius: 4,
