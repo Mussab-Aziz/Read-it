@@ -19,7 +19,6 @@
     "dotenv": "^17.2.3",
     "epub2": "^3.0.2",
     "express": "^5.2.1",
-    "google-auth-library": "^10.5.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "nodemailer": "^7.0.11",

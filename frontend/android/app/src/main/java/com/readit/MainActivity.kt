@@ -1,5 +1,6 @@
 package com.readit
 
+import android.content.Intent
 import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
@@ -27,5 +28,23 @@ class MainActivity : ReactActivity() {
    */
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
+    // Set activity reference for ImagePickerModule
+    ImagePickerModule.setCurrentActivity(this)
+  }
+
+  override fun onDestroy() {
+    super.onDestroy()
+    // Clear activity reference
+    ImagePickerModule.setCurrentActivity(null)
+  }
+
+  /**
+   * Handle activity results and delegate to native modules
+   */
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    
+    // Delegate to ImagePickerModule
+    ImagePickerModule.handleActivityResult(requestCode, resultCode, data)
   }
 }

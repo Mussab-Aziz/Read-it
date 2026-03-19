@@ -14,9 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import authService, { IncompleteProfileResponse } from '../../services/authService';
+import authService from '../../services/authService';
 import TermsBottomSheet from '../../components/TermsBottomSheet';
-import socialAuthHelper from '../../utils/socialAuthHelper';
 
 const colors = {
   bg: '#3A3A3A',
@@ -179,76 +178,7 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
     }
   };
 
-  const handleSocialSignup = async () => {
-    // Validate pen name before proceeding for authors
-    if (!penName.trim()) {
-      Alert.alert('Required', 'Please enter your pen name before using social sign-in');
-      return;
-    }
 
-    if (penName.trim().length < 2) {
-      Alert.alert('Invalid', 'Pen name must be at least 2 characters');
-      return;
-    }
-
-    try {
-      setLoading(true);
-      
-      const authInfo = await socialAuthHelper.signInWithGoogle();
-      if (!authInfo) {
-        setLoading(false);
-        return; // User cancelled
-      }
-      const token = authInfo.idToken;
-      
-      // Call backend social auth endpoint with pen name
-      const result = await authService.socialAuth({
-        provider: 'google',
-        idToken: token,
-        role: 'author',
-        penName: penName,
-      });
-      
-      // Check if profile is incomplete
-      if ('status' in result && result.status === 'INCOMPLETE_PROFILE') {
-        const incompleteResult = result as IncompleteProfileResponse;
-        navigation.navigate('CompleteProfile', {
-          tempUserId: incompleteResult.data.tempUserId,
-          missingFields: incompleteResult.data.missingFields,
-          userData: incompleteResult.data.userData,
-          role: 'author',
-        });
-      } else {
-        // Complete profile - check if user is new or existing
-        const successResult = result as AuthResponse;
-        
-        // Check if user has genre preferences (existing user vs new user)
-        try {
-          const userGenres = await authService.getUserGenrePreferences();
-          if (userGenres && userGenres.length > 0) {
-            // Existing user with genres - go to home
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'HomepageAuthor' as never }],
-            });
-          } else {
-            // New user without genres - go to genre preferences
-            navigation.navigate('GenrePreferences');
-          }
-        } catch (error) {
-          // If we can't get genres, assume new user
-          navigation.navigate('GenrePreferences');
-        }
-      }
-    } catch (error: any) {
-      Alert.alert(
-        'Authentication Failed',
-        error?.message || 'An error occurred during Google sign-in'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -443,17 +373,7 @@ export default function SignupForAuthor({ navigation }: SignupForAuthorProps) {
             )}
           </TouchableOpacity>
 
-          {/* Social Sign Up */}
-          <Text style={styles.socialText}>Sign Up with</Text>
-          <View style={styles.socialButtons}>
-            <TouchableOpacity
-              style={styles.socialButton}
-              onPress={() => handleSocialSignup()}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="logo-google" size={24} color={colors.black} />
-            </TouchableOpacity>
-          </View>
+
         </ScrollView>
       </KeyboardAvoidingView>
 
