@@ -25,6 +25,7 @@ Digital platform connecting readers with authors. Features book discovery, secur
 - 🔔 **Notifications** - Real-time updates for purchases and activities
 - 🎨 **Genre Preferences** - Personalized content recommendations
 - 📊 **Analytics Ready** - Built for future analytics integration
+- 🎧 **Audiobooks** - Listen to books with built-in audio player
 
 ---
 
