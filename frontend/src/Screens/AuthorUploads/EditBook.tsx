@@ -56,6 +56,7 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
   const { pickImage } = useImagePickerNative();
   
   const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookTitle, setBookTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [description, setDescription] = useState('');
@@ -245,6 +246,8 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
       return;
     }
 
+    setIsSubmitting(true);
+
     try {
       // Get auth token
       const token = await AsyncStorage.getItem('token');
@@ -337,6 +340,8 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
     } catch (error: any) {
       console.error('Upload error:', error);
       Alert.alert('Error', error.message || 'Failed to upload book');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -531,11 +536,16 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
 
         {/* Submit Button */}
         <TouchableOpacity
-          style={styles.submitButton}
+          style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
           onPress={handleSubmit}
           activeOpacity={0.8}
+          disabled={isSubmitting}
         >
-          <Text style={styles.submitButtonText}>Submit</Text>
+          {isSubmitting ? (
+            <ActivityIndicator color="#ffffff" size="small" />
+          ) : (
+            <Text style={styles.submitButtonText}>Submit</Text>
+          )}
         </TouchableOpacity>
 
         <View style={{ height: 80 }} />
@@ -931,6 +941,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#3A3A3A',
+  },
+  submitButtonDisabled: {
+    backgroundColor: '#ccc',
+    opacity: 0.6,
   },
   loadingContainer: {
     flex: 1,

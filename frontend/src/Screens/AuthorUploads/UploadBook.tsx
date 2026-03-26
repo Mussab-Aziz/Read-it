@@ -11,6 +11,7 @@ import {
   Image,
   Platform,
   PermissionsAndroid,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomNav from '../../components/BottomNav';
@@ -70,6 +71,9 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
   const [bookTitleError, setBookTitleError] = useState('');
   const [authorNameError, setAuthorNameError] = useState('');
   const [sellingPriceError, setSellingPriceError] = useState('');
+
+  // Loading state
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Calculate platform fee as 20% of selling price
   const calculatePlatformFee = (price: string) => {
@@ -213,6 +217,8 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
       return;
     }
 
+    setIsSubmitting(true);
+
     try {
       // Get auth token
       const token = await AsyncStorage.getItem('token');
@@ -304,12 +310,16 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
             setBookCover(null);
             setManuscriptFile(null);
             setPricingType('paid');
+            // Navigate to MyUploads to see the newly uploaded book
+            navigation.navigate('MyUploads' as any);
           },
         },
       ]);
     } catch (error: any) {
       console.error('Upload error:', error);
       Alert.alert('Error', error.message || 'Failed to upload book');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -512,11 +522,16 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
 
         {/* Submit Button */}
         <TouchableOpacity
-          style={styles.submitButton}
+          style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
           onPress={handleSubmit}
           activeOpacity={0.8}
+          disabled={isSubmitting}
         >
-          <Text style={styles.submitButtonText}>Submit</Text>
+          {isSubmitting ? (
+            <ActivityIndicator color="#ffffff" size="small" />
+          ) : (
+            <Text style={styles.submitButtonText}>Submit</Text>
+          )}
         </TouchableOpacity>
 
         <View style={{ height: 80 }} />
@@ -929,6 +944,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
     marginBottom: 16,
+  },
+  submitButtonDisabled: {
+    backgroundColor: '#cccccc',
+    opacity: 0.6,
   },
   submitButtonText: {
     fontSize: 18,

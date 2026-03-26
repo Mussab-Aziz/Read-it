@@ -11,6 +11,7 @@ import {
   Platform,
   PermissionsAndroid,
   useWindowDimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, X } from 'lucide-react-native';
@@ -191,7 +192,8 @@ const UploadBookReader: React.FC<UploadBookReaderProps> = ({ navigation }) => {
         {
           text: 'OK',
           onPress: () => {
-            navigation.goBack();
+            // Navigate to MyUploads to see the newly uploaded book
+            navigation.navigate('MyUploads' as any);
           },
         },
       ]);
@@ -278,9 +280,11 @@ const UploadBookReader: React.FC<UploadBookReaderProps> = ({ navigation }) => {
           onPress={handleSubmit}
           disabled={uploading}
         >
-          <Text style={styles.submitButtonText}>
-            {uploading ? 'Uploading...' : 'Upload Book'}
-          </Text>
+          {uploading ? (
+            <ActivityIndicator color="#ffffff" size="small" />
+          ) : (
+            <Text style={styles.submitButtonText}>Upload Book</Text>
+          )}
         </TouchableOpacity>
 
         <View style={{ height: 40 }} />
