@@ -33,7 +33,8 @@ Digital platform connecting readers with authors. Features book discovery, secur
 
 **Frontend:** React Native 0.82, TypeScript, React Navigation, Stripe SDK, AsyncStorage  
 **Backend:** Node.js, Express, TypeScript, PostgreSQL, Stripe API, JWT, Nodemailer  
-**Architecture:** Clean Architecture with domain-driven design
+**Architecture:** Clean Architecture with domain-driven design  
+**DevOps:** Git, GitHub Actions (CI), environment-based config
 
 ---
 
