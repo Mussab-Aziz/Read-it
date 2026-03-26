@@ -15,12 +15,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, User, Camera } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { useImagePickerNative } from '../../../hooks/useImagePickerNative';
 import { API_ENDPOINTS } from '../../../config/api';
 
 export default function EditProfile({ navigation }: { navigation: any }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  
+  // Use native image picker hook
+  const { pickImage } = useImagePickerNative();
+  
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<any>(null);
   const [formData, setFormData] = useState({
@@ -34,46 +38,20 @@ export default function EditProfile({ navigation }: { navigation: any }) {
     loadUserData();
   }, []);
 
-  const selectImage = () => {
-    // Small delay to ensure activity is ready
-    setTimeout(async () => {
-      try {
-        const result = await launchImageLibrary({
-          mediaType: 'photo',
-          quality: 0.8,
-          maxWidth: 500,
-          maxHeight: 500,
-          selectionLimit: 1,
-          includeBase64: false,
-          presentationStyle: 'fullScreen',
-        });
+  const selectImage = async () => {
+    try {
+      const result = await pickImage();
 
-        if (result.didCancel) {
-          console.log('User cancelled image picker');
-          return;
-        }
-        
-        if (result.errorCode) {
-          console.error('Image picker error:', result.errorCode, result.errorMessage);
-          // Don't show alert immediately - schedule it
-          setTimeout(() => {
-            Alert.alert('Error', result.errorMessage || 'Failed to pick image');
-          }, 100);
-          return;
-        }
-        
-        if (result.assets && result.assets[0]) {
-          setSelectedImage(result.assets[0]);
-          setProfileImage(result.assets[0].uri || null);
-          console.log('Image selected successfully');
-        }
-      } catch (error: any) {
-        console.error('Error launching image picker:', error);
-        setTimeout(() => {
-          Alert.alert('Error', 'Failed to open image picker. Please try again.');
-        }, 100);
+      if (result) {
+        // Successfully picked image
+        setProfileImage(result.uri);
+        console.log('Image selected successfully');
       }
-    }, 100);
+      // If result is null, user cancelled - no action needed
+    } catch (error: any) {
+      console.error('Error picking image:', error);
+      Alert.alert('Error', 'Failed to pick image. Please try again.');
+    }
   };
 
   const loadUserData = async () => {

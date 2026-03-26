@@ -20,30 +20,39 @@ export const useImagePickerNative = () => {
   const pickImage = useCallback(
     async (): Promise<ImagePickerResult | null> => {
       try {
+        console.log('[ImagePicker] pickImage called, Platform:', Platform.OS);
+        
         if (Platform.OS !== 'android') {
           throw new Error('Native ImagePickerModule is only available on Android');
         }
 
+        console.log('[ImagePicker] Android platform detected. ImagePickerModule:', !!ImagePickerModule);
+        
         if (!ImagePickerModule) {
           throw new Error('ImagePickerModule is not available. Ensure you have built the Android app.');
         }
 
+        console.log('[ImagePicker] Calling native ImagePickerModule.pickImage()');
         // Call the native module
         const result: ImagePickerResult = await ImagePickerModule.pickImage({});
         
+        console.log('[ImagePicker] Result received:', result);
         return result;
       } catch (error: any) {
+        console.log('[ImagePicker] Error caught:', error);
         const errorCode = error?.code || 'UNKNOWN';
         const errorMessage = error?.message || 'Failed to pick image';
+
+        console.log('[ImagePicker] Error code:', errorCode, 'Message:', errorMessage);
 
         // Handle specific error codes
         switch (errorCode) {
           case 'E_PICKER_CANCELLED':
-            console.log('User cancelled image picking');
+            console.log('[ImagePicker] User cancelled image picking');
             return null;
 
           case 'E_PICKER_UNAVAILABLE':
-            console.error('No image picker available on this device');
+            console.error('[ImagePicker] No image picker available on this device');
             Alert.alert(
               'Image Picker Not Available',
               'Your device does not have a compatible image picker. Please update your system or contact support.'
@@ -51,7 +60,7 @@ export const useImagePickerNative = () => {
             break;
 
           case 'NO_ACTIVITY':
-            console.error('No activity found for image picker');
+            console.error('[ImagePicker] No activity found for image picker');
             Alert.alert(
               'Error',
               'Failed to open image picker. Please try again.'
@@ -60,12 +69,12 @@ export const useImagePickerNative = () => {
 
           case 'E_NO_IMAGE_SELECTED':
           case 'E_RESULT_PARSE_ERROR':
-            console.error('Image picker error:', errorMessage);
+            console.error('[ImagePicker] Image picker error:', errorMessage);
             Alert.alert('Error', 'Failed to select image. Please try again.');
             break;
 
           default:
-            console.error('Image picker error:', errorMessage);
+            console.error('[ImagePicker] Image picker error:', errorMessage);
             Alert.alert('Error', `Image picker error: ${errorMessage}`);
         }
 

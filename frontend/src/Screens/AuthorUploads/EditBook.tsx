@@ -18,7 +18,8 @@ import BottomNav from '../../components/BottomNav';
 import UploadOptionsModal from '../../components/UploadOptionsModal';
 import Icon from '../../components/Icon';
 import { colors } from '../../theme';
-import { launchImageLibrary, ImageLibraryOptions, Asset } from 'react-native-image-picker';
+import { Asset } from 'react-native-image-picker';
+import { useImagePickerNative } from '../../hooks/useImagePickerNative';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../../config/api';
 import FilePicker from '../../components/FilePicker';
@@ -50,6 +51,10 @@ interface EditBookPageProps {
 
 const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
   const { bookId } = route.params;
+  
+  // Use native image picker hook
+  const { pickImage } = useImagePickerNative();
+  
   const [loading, setLoading] = useState(true);
   const [bookTitle, setBookTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
@@ -185,22 +190,14 @@ const EditBookPage: React.FC<EditBookPageProps> = ({ route, navigation }) => {
       return;
     }
 
-    const options: ImageLibraryOptions = {
-      mediaType: 'photo',
-      quality: 0.8,
-      selectionLimit: 1,
-    };
-
     try {
-      const result = await launchImageLibrary(options);
+      const result = await pickImage();
       
-      if (result.didCancel) {
-        console.log('User cancelled image picker');
-      } else if (result.errorCode) {
-        Alert.alert('Error', 'Failed to pick image: ' + result.errorMessage);
-      } else if (result.assets && result.assets[0]) {
-        setBookCover(result.assets[0].uri || null);
+      if (result) {
+        // Successfully picked image
+        setBookCover(result.uri);
       }
+      // If result is null, user cancelled - no action needed
     } catch (error) {
       console.error('Image picker error:', error);
       Alert.alert('Error', 'Failed to open image picker');

@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, X } from 'lucide-react-native';
 import Icon from '../../components/Icon';
 import { colors } from '../../theme';
-import { launchImageLibrary, ImageLibraryOptions } from 'react-native-image-picker';
+import { useImagePickerNative } from '../../hooks/useImagePickerNative';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_ENDPOINTS } from '../../config/api';
 import FilePicker from '../../components/FilePicker';
@@ -32,6 +32,9 @@ const UploadBookReader: React.FC<UploadBookReaderProps> = ({ navigation }) => {
   const [manuscriptFile, setManuscriptFile] = useState<{name: string; uri: string; type?: string; data?: string} | null>(null);
   const [showFilePicker, setShowFilePicker] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  // Use native image picker hook
+  const { pickImage } = useImagePickerNative();
 
   const { width } = useWindowDimensions();
   const isSmallScreen = width < 380;
@@ -80,21 +83,18 @@ const UploadBookReader: React.FC<UploadBookReaderProps> = ({ navigation }) => {
       return;
     }
 
-    const options: ImageLibraryOptions = {
-      mediaType: 'photo',
-      quality: 0.8,
-      selectionLimit: 1,
-    };
-
-    launchImageLibrary(options, (response) => {
-      if (response.didCancel) {
-        console.log('User cancelled image picker');
-      } else if (response.errorCode) {
-        Alert.alert('Error', response.errorMessage || 'Failed to pick image');
-      } else if (response.assets && response.assets[0]) {
-        setBookCover(response.assets[0].uri || null);
+    try {
+      const result = await pickImage();
+      
+      if (result) {
+        // Successfully picked image
+        setBookCover(result.uri);
       }
-    });
+      // If result is null, user cancelled - no action needed
+    } catch (error) {
+      console.error('Image picker error:', error);
+      Alert.alert('Error', 'Failed to pick image');
+    }
   };
 
   const handleManuscriptPicked = (file: {name: string; uri: string; type: string; data: string}) => {
