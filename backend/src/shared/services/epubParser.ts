@@ -14,6 +14,53 @@ export interface ChapterContent {
 }
 
 /**
+ * Strip HTML tags and decode HTML entities from text
+ */
+function stripHtmlAndDecode(html: string): string {
+  if (!html) return '';
+  
+  // Decode HTML entities
+  let text = html
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#39;/g, "'")
+    .replace(/&#34;/g, '"')
+    .replace(/&#x27;/g, "'")
+    .replace(/&#x2F;/g, '/');
+
+  // Remove CSS and script tags
+  text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
+  text = text.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
+  
+  // Remove HTML comments
+  text = text.replace(/<!--[\s\S]*?-->/g, '');
+  
+  // Add newlines before block elements
+  text = text.replace(/<\/(p|div|h[1-6]|blockquote|section|article)>/gi, '\n');
+  text = text.replace(/<(p|div|h[1-6]|blockquote|section|article|li|dd|dt)[^>]*>/gi, '\n');
+  text = text.replace(/<br\s*\/?>/gi, '\n');
+  text = text.replace(/<hr\s*\/?>/gi, '\n---\n');
+  
+  // Remove all other HTML tags
+  text = text.replace(/<[^>]+>/g, '');
+  
+  // Decode remaining entities
+  text = text.replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(parseInt(dec, 10)));
+  text = text.replace(/&#x([0-9a-f]+);/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16)));
+  
+  // Clean up whitespace
+  text = text.replace(/\n\s*\n\s*\n/g, '\n\n'); // Remove multiple blank lines
+  text = text.replace(/[ \t]+/g, ' '); // Remove excess spaces in lines
+  text = text.trim();
+  
+  return text;
+}
+
+/**
  * Extract chapter list from an epub file.
  * Returns an array of chapter titles in order.
  */
@@ -69,10 +116,12 @@ export function getChapterContent(manuscriptPath: string, chapterNumber: number)
         if (err) {
           reject(err);
         } else {
+          // Strip HTML tags and clean content
+          const cleanContent = stripHtmlAndDecode(text || '');
           resolve({
             chapter_number: chapterNumber,
             title: chapter.title || `Chapter ${chapterNumber}`,
-            content: text || '',
+            content: cleanContent,
           });
         }
       });

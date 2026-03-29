@@ -5,12 +5,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Dimensions,
   Platform,
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
   ChevronLeft, 
   Type, 
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react-native';
 import { addFreeBookToLibrary } from '../../services/bookService';
 import bookReaderService from '../../services/bookReaderService';
+import { sanitizeContent } from '../../utils/htmlSanitizer';
 
 const { width, height } = Dimensions.get('window');
 
@@ -88,16 +89,23 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
 
   const initializeBook = async () => {
     try {
+      console.log('📖 Initializing book:', book.title, '- Book ID:', book.book_id);
       // Load chapters list
+      console.log('📚 Fetching chapters...');
       const chapterList = await bookReaderService.getBookChapters(book.book_id);
+      console.log('✅ Loaded', chapterList.length, 'chapters');
       setChapters(chapterList);
       
       // Load first chapter
       if (chapterList.length > 0) {
+        console.log('📖 Loading first chapter...');
         await loadChapter(1);
+      } else {
+        console.warn('⚠️ No chapters found in book');
+        setChapterContent('No chapters found in this book.');
       }
     } catch (error) {
-      console.error('Error initializing book:', error);
+      console.error('❌ Error initializing book:', error);
       Alert.alert('Error', 'Failed to load book. Please try again.');
       setChapterContent('Error loading book content. The book format may not be supported.');
     } finally {
@@ -108,12 +116,19 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
   const loadChapter = async (chapterNumber: number) => {
     try {
       setLoadingChapter(true);
+      console.log('📖 Loading chapter', chapterNumber, 'for book:', book.book_id);
       const content = await bookReaderService.getChapterContent(book.book_id, chapterNumber);
-      setChapterContent(content.content || '');
+      console.log('✅ Loaded chapter content, length:', content.content?.length || 0, 'characters');
+      
+      // Sanitize content to remove any HTML tags
+      const cleanContent = sanitizeContent(content.content || '');
+      console.log('🧹 Sanitized content, length:', cleanContent.length, 'characters');
+      
+      setChapterContent(cleanContent);
       setChapterTitle(content.title || `Chapter ${chapterNumber}`);
       setCurrentChapter(chapterNumber);
     } catch (error) {
-      console.error('Error loading chapter:', error);
+      console.error('❌ Error loading chapter:', error);
       Alert.alert('Error', `Failed to load chapter ${chapterNumber}`);
     } finally {
       setLoadingChapter(false);
