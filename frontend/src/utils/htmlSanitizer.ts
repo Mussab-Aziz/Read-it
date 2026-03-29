@@ -44,8 +44,10 @@ export function stripHtmlTags(html: string): string {
   text = text.replace(/&#x([0-9a-f]+);/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16)));
 
   // Clean up whitespace
-  text = text.replace(/\n\s*\n\s*\n/g, '\n\n'); // Remove multiple blank lines
+  text = text.replace(/\n\s*\n(\s*\n)+/g, '\n\n'); // Collapse 3+ blank lines to 2
   text = text.replace(/[ \t]+/g, ' '); // Remove excess spaces in lines
+  text = text.split('\n').map(line => line.trim()).join('\n'); // Trim each line
+  text = text.replace(/\n\s*\n\s*\n/g, '\n\n'); // Final pass: ensure max 2 consecutive newlines
   text = text.trim();
 
   return text;

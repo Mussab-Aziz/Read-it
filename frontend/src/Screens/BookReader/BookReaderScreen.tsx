@@ -13,10 +13,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
   ChevronLeft, 
-  Type, 
   Sun,
   ChevronRight,
   ChevronLeft as ChevronLeftIcon,
+  Type,
 } from 'lucide-react-native';
 import { addFreeBookToLibrary } from '../../services/bookService';
 import bookReaderService from '../../services/bookReaderService';
@@ -76,8 +76,13 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
   const [currentChapter, setCurrentChapter] = useState(1);
   const [chapterContent, setChapterContent] = useState<string>('');
   const [chapterTitle, setChapterTitle] = useState<string>('');
-  const [fontSize, setFontSize] = useState(16);
-  const [darkMode, setDarkMode] = useState(false);
+  const [fontSize, setFontSize] = useState(18);
+  const [darkMode, setDarkMode] = useState(true);
+  const [showFontSizeMenu, setShowFontSizeMenu] = useState(false);
+
+  const changeFontSize = (size: number) => {
+    setFontSize(size);
+  };
   
   useEffect(() => {
     initializeBook();
@@ -164,29 +169,86 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: darkMode ? '#0F0F0F' : '#FFF8F0' }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: darkMode ? '#1A1A1A' : '#F5F5F5' }]}>
+      <View style={[styles.header, { backgroundColor: darkMode ? '#1A1A1A' : '#FAFAFA' }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <ChevronLeft size={24} color={darkMode ? '#FFF' : '#000'} />
+          <ChevronLeft size={24} color={darkMode ? '#FFF' : '#2C2C2C'} />
         </TouchableOpacity>
         
-        <View style={styles.bookInfo}>
-          <Text style={[styles.bookTitle, { color: darkMode ? '#FFF' : '#000' }]} numberOfLines={1}>
+        <View style={styles.centerHeaderContent}>
+          <Text style={[styles.bookTitleHeader, { color: darkMode ? '#FFF' : '#2C2C2C' }]} numberOfLines={1}>
             {book.title}
           </Text>
-          <Text style={[styles.chapterTitleHeader, { color: darkMode ? '#FDBA36' : '#FF8C00' }]} numberOfLines={1}>
+          <Text style={[styles.chapterNameHeader, { color: '#FDBA36' }]} numberOfLines={1}>
             {chapterTitle}
           </Text>
         </View>
 
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.iconButton} onPress={() => setFontSize(prev => Math.min(prev + 2, 24))}>
-            <Type size={24} color={darkMode ? '#FFF' : '#000'} />
+        <View style={styles.headerRightControls}>
+          <TouchableOpacity 
+            style={styles.headerIconButton}
+            onPress={() => setShowFontSizeMenu(!showFontSizeMenu)}
+          >
+            <Type size={24} color={darkMode ? '#FFF' : '#2C2C2C'} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton} onPress={() => setDarkMode(!darkMode)}>
-            <Sun size={24} color={darkMode ? '#FDBA36' : '#000'} />
+          
+          <TouchableOpacity 
+            style={styles.headerIconButton}
+            onPress={() => setDarkMode(!darkMode)}
+          >
+            <Sun size={24} color={darkMode ? '#FDBA36' : '#444'} />
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Font Size Menu with Horizontal Scroll */}
+      {showFontSizeMenu && (
+        <View style={[styles.fontSizeMenuContainer, { backgroundColor: darkMode ? '#252525' : '#F5F5F5' }]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            bounces={true}
+            scrollEventThrottle={16}
+            contentContainerStyle={styles.fontSizeMenuScroll}
+          >
+            {[16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40].map((size) => (
+              <TouchableOpacity
+                key={size}
+                style={[
+                  styles.fontSizeOption,
+                  fontSize === size && styles.fontSizeOptionActive,
+                ]}
+                onPress={() => changeFontSize(size)}
+              >
+                <Text
+                  style={[
+                    styles.fontSizeOptionText,
+                    { fontSize: size },
+                    {
+                      color: fontSize === size 
+                        ? '#FDBA36' 
+                        : darkMode ? '#E5E5E5' : '#2C2C2C',
+                    },
+                  ]}
+                >
+                  Aa
+                </Text>
+                <Text
+                  style={[
+                    styles.fontSizeLabel,
+                    {
+                      color: fontSize === size 
+                        ? '#FDBA36' 
+                        : darkMode ? '#999' : '#666',
+                    },
+                  ]}
+                >
+                  {size}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       {/* Book Content */}
       {loadingChapter ? (
@@ -201,7 +263,7 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
           style={[styles.contentContainer, { backgroundColor: contentBgColor }]} 
           contentContainerStyle={styles.contentWrapper}
         >
-          <Text style={[styles.bookText, { fontSize, color: contentTextColor }]}>
+          <Text style={[styles.bookText, { fontSize, lineHeight: fontSize * 1.6, color: contentTextColor }]}>
             {chapterContent}
           </Text>
         </ScrollView>
@@ -259,54 +321,73 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
     backgroundColor: '#1A1A1A',
     borderBottomWidth: 1,
-    borderBottomColor: '#252525',
+    borderBottomColor: '#2A2A2A',
     zIndex: 10,
   },
   backButton: {
-    padding: 4,
-    marginRight: 8,
+    padding: 8,
+    marginRight: 12,
   },
-  headerTitle: {
+  centerHeaderContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bookTitleHeader: {
     color: '#FFF',
-    fontSize: 18,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: 0.3,
+  },
+  chapterNameHeader: {
+    color: '#FDBA36',
+    fontSize: 13,
+    marginTop: 4,
+    textAlign: 'center',
     fontWeight: '600',
   },
-  bookInfo: {
-    flex: 1,
-    alignItems: 'flex-start',
-    marginRight: 8,
-  },
-  bookTitle: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '600',
-    opacity: 0.9,
-  },
-  bookAuthor: {
-    color: '#FDBA36', 
-    fontSize: 12,
-    marginTop: 2,
-  },
-  headerInfo: {
-    flex: 1,
-    alignItems: 'flex-start',
-    marginRight: 8,
-  },
-  chapterTitleHeader: {
-    color: '#FDBA36', 
-    fontSize: 12,
-    marginTop: 2,
-  },
-  headerActions: {
+  headerRightControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 12,
+    marginLeft: 12,
   },
-  iconButton: {
-    padding: 4,
+  headerIconButton: {
+    padding: 8,
+    borderRadius: 8,
+  },
+
+  // Font Size Menu
+  fontSizeMenuContainer: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#333',
+  },
+  fontSizeMenuScroll: {
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  fontSizeOption: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  fontSizeOptionActive: {
+    backgroundColor: 'rgba(253, 186, 54, 0.2)',
+  },
+  fontSizeOptionText: {
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  fontSizeLabel: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   
   // Reader Container
@@ -319,9 +400,10 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   bookText: {
-    color: '#2C2C2C',
-    lineHeight: 28,
-    textAlign: 'justify',
+    color: '#2A2A2A',
+    textAlign: 'left',
+    letterSpacing: 0.3,
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
   },
 
   // Footer Styles
@@ -330,24 +412,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: '#1F1F1F',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    paddingBottom: Platform.OS === 'ios' ? 30 : 16,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+    paddingBottom: Platform.OS === 'ios' ? 30 : 18,
     borderTopWidth: 1,
     borderTopColor: '#333',
   },
   navButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
   },
   navText: {
     color: '#FFF',
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 16,
+    fontWeight: '700',
   },
   pageNumber: {
-    color: '#888',
-    fontSize: 14,
+    color: '#AAA',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });
