@@ -331,8 +331,9 @@ cd frontend && npm start
 
 **Backend connection issues:**
 - Verify PostgreSQL is running
-- Check `.env` credentials
+- Check `.env` credentials match your local setup
 - For Android emulator, use `http://10.0.2.2:3000/api`
+- Ensure port 3000 is not blocked by a firewall
 
 **Native module errors:**
 ```bash
