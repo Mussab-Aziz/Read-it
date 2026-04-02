@@ -348,6 +348,11 @@ cd ../.. && npm run android
 npx react-native start --reset-cache
 ```
 
+**iOS pod issues:**
+```bash
+cd frontend/ios && pod install
+```
+
 ---
 
 ## License
