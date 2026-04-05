@@ -54,5 +54,3 @@ export interface SavePaymentMethodDTO {
   cvv: string; // Will not be stored
   is_default: boolean;
 }
-  is_default: boolean;
-}

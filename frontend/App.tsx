@@ -39,7 +39,7 @@ import CreateSummary from './src/Screens/BookSummary/CreateSummaryPage';
 import CreateShortScreen from './src/Screens/Shorts/ShortsCreationPage';
 import ShortsView from './src/Screens/Shorts/ShortsFeed';
 import AddAudioBook from './src/Screens/AudioBooks/AudioBookUpload';
-import AudioBooksView from './src/Screens/AudioBooks/AudioBooksView';
+import AudioBooksView from './src/Screens/AudioBooks/AudioBooksListen';
 import ReadSummaryPage from './src/Screens/BookSummary/ReadSummary';
 import SummaryFeed from './src/Screens/BookSummary/SummaryFeed';
 import CoReaderCreationPage from './src/Screens/CoReading/CoReaderCreationPage';
