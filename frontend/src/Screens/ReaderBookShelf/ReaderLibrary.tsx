@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
-import { ArrowLeft, BookOpen, Download, Heart, X, ShoppingCart } from 'lucide-react-native';
+import { ArrowLeft, BookOpen, Download, Heart, X, ShoppingCart, Users } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { addToCart } from '../../features/cart/api/cartApi';
 import { API_ENDPOINTS } from '../../config/api';
@@ -798,7 +798,12 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
           <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Books</Text>
-        <View style={{ width: 28 }} />
+        <TouchableOpacity 
+          style={styles.coReadingButton} 
+          onPress={() => navigation.navigate('CoReadingSessionsList')}
+        >
+          <Users size={26} color="#F3BD55" strokeWidth={2} />
+        </TouchableOpacity>
       </View>
 
       {/* Tabs */}
@@ -887,6 +892,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
+    padding: 4,
+  },
+  coReadingButton: {
     padding: 4,
   },
   headerTitle: {

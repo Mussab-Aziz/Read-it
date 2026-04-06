@@ -698,7 +698,6 @@ CREATE INDEX idx_audiobook_downloads_completed ON audiobook_downloads(completed)
 CREATE INDEX idx_audiobook_reviews_audiobook_id ON audiobook_reviews(audiobook_id);
 CREATE INDEX idx_audiobook_reviews_user_id ON audiobook_reviews(user_id);
 CREATE INDEX idx_audiobook_reviews_rating ON audiobook_reviews(rating DESC);
-END $$;
 
 -- Messaging Module Tables
 

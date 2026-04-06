@@ -7,43 +7,89 @@ import {
   TouchableOpacity,
   StatusBar,
   Dimensions,
+  FlatList,
+  Modal,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme/colors';
 
-// FIX: Resolves the "Cannot find name 'width'" error from your screenshot
 const { width } = Dimensions.get('window');
 
 interface SelectionBoxProps {
   label: string;
   subLabel: string;
   icon: string;
+  onPress: () => void;
 }
 
-const CreateCoReadingPage: React.FC = () => {
+interface Book {
+  book_id: string;
+  title: string;
+  author_name: string;
+  cover_image_url?: string;
+}
+
+interface Friend {
+  user_id: string;
+  name: string;
+  profile_image_url?: string;
+}
+
+const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
   const [sessionName, setSessionName] = useState('');
+  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  const [selectedFriends, setSelectedFriends] = useState<Friend[]>([]);
+  const [showBookModal, setShowBookModal] = useState(false);
+  const [showFriendModal, setShowFriendModal] = useState(false);
+
+  // Mock data - Replace with actual API calls
+  const mockBooks: Book[] = [
+    { book_id: '1', title: 'Atomic Habits', author_name: 'James Clear' },
+    { book_id: '2', title: 'Rich Dad Poor Dad', author_name: 'Robert Kiyosaki' },
+    { book_id: '3', title: 'Deep Work', author_name: 'Cal Newport' },
+  ];
+
+  const mockFriends: Friend[] = [
+    { user_id: '1', name: 'John Doe' },
+    { user_id: '2', name: 'Jane Smith' },
+    { user_id: '3', name: 'Mike Johnson' },
+  ];
+
+  const handleLaunchSession = () => {
+    if (!sessionName || !selectedBook || selectedFriends.length === 0) {
+      alert('Please fill all fields');
+      return;
+    }
+    // Navigate to co-reading environment
+    navigation.navigate('ActiveCoReadingSession', {
+      sessionName,
+      book: selectedBook,
+      friends: selectedFriends,
+    });
+  };
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#222" />
+        <StatusBar barStyle="light-content" backgroundColor={colors.background.tertiary} />
 
         {/* --- Header --- */}
         <View style={styles.header}>
-          <TouchableOpacity>
-            <Icon name="chevron-left" size={30} color="#FFF" />
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Icon name="chevron-left" size={30} color={colors.text.primary} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Create Co-Reading Page</Text>
-          <View style={{ width: 30 }} /> {/* Spacer for centering */}
+          <Text style={styles.headerTitle}>Create Co-Reading Session</Text>
+          <View style={{ width: 30 }} />
         </View>
 
         <View style={styles.content}>
           {/* 1. Session Name Input */}
-          <Text style={styles.inputLabel}>Enter Session Name</Text>
+          <Text style={styles.inputLabel}>Session Name</Text>
           <TextInput
             style={styles.textInput}
-            placeholder="Enter session name"
-            placeholderTextColor="#666"
+            placeholder="Enter session name (e.g., 'Evening Book Club')"
+            placeholderTextColor={colors.text.tertiary}
             value={sessionName}
             onChangeText={setSessionName}
           />
@@ -51,49 +97,148 @@ const CreateCoReadingPage: React.FC = () => {
           {/* 2. Select a Book */}
           <Text style={styles.sectionStep}>1. Select a Book</Text>
           <SelectionBox 
-            label="Choose Book" 
-            subLabel="Pick A Book From Library" 
+            label={selectedBook ? selectedBook.title : "Choose Book"}
+            subLabel={selectedBook ? selectedBook.author_name : "Pick A Book From Library"} 
             icon="book-outline" 
+            onPress={() => setShowBookModal(true)}
           />
 
           {/* 3. Select Co-Readers */}
           <Text style={styles.sectionStep}>2. Select Co-Readers</Text>
           <SelectionBox 
-            label="Choose Friend" 
-            subLabel="Pick A Friend from Friend List" 
-            icon="account-outline" 
+            label={selectedFriends.length > 0 ? `${selectedFriends.length} Friend(s) Selected` : "Choose Friends"}
+            subLabel="Pick Friends from Friend List" 
+            icon="account-multiple-outline" 
+            onPress={() => setShowFriendModal(true)}
           />
+
+          {/* Selected Friends Display */}
+          {selectedFriends.length > 0 && (
+            <View style={styles.selectedFriendsContainer}>
+              {selectedFriends.map((friend) => (
+                <View key={friend.user_id} style={styles.friendChip}>
+                  <Text style={styles.friendChipText}>{friend.name}</Text>
+                  <TouchableOpacity
+                    onPress={() => setSelectedFriends(selectedFriends.filter(f => f.user_id !== friend.user_id))}
+                  >
+                    <Icon name="close-circle" size={18} color={colors.text.tertiary} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
 
         {/* --- Launch Button --- */}
         <View style={styles.footer}>
-          <TouchableOpacity style={styles.launchButton}>
-            <Text style={styles.launchButtonText}>launch Seasion</Text>
+          <TouchableOpacity 
+            style={[styles.launchButton, (!sessionName || !selectedBook || selectedFriends.length === 0) && styles.launchButtonDisabled]}
+            onPress={handleLaunchSession}
+            disabled={!sessionName || !selectedBook || selectedFriends.length === 0}
+          >
+            <Text style={styles.launchButtonText}>Launch Session</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Book Selection Modal */}
+        <Modal visible={showBookModal} transparent animationType="slide">
+          <View style={styles.modalContainer}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Select Book</Text>
+                <TouchableOpacity onPress={() => setShowBookModal(false)}>
+                  <Icon name="close" size={24} color={colors.text.primary} />
+                </TouchableOpacity>
+              </View>
+              <FlatList
+                data={mockBooks}
+                keyExtractor={(item) => item.book_id}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={styles.modalItem}
+                    onPress={() => {
+                      setSelectedBook(item);
+                      setShowBookModal(false);
+                    }}
+                  >
+                    <Icon name="book" size={24} color={colors.primary} />
+                    <View style={styles.modalItemText}>
+                      <Text style={styles.modalItemTitle}>{item.title}</Text>
+                      <Text style={styles.modalItemSubtitle}>{item.author_name}</Text>
+                    </View>
+                    {selectedBook?.book_id === item.book_id && (
+                      <Icon name="check-circle" size={24} color={colors.primary} />
+                    )}
+                  </TouchableOpacity>
+                )}
+              />
+            </View>
+          </View>
+        </Modal>
+
+        {/* Friend Selection Modal */}
+        <Modal visible={showFriendModal} transparent animationType="slide">
+          <View style={styles.modalContainer}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Select Friends</Text>
+                <TouchableOpacity onPress={() => setShowFriendModal(false)}>
+                  <Icon name="close" size={24} color={colors.text.primary} />
+                </TouchableOpacity>
+              </View>
+              <FlatList
+                data={mockFriends}
+                keyExtractor={(item) => item.user_id}
+                renderItem={({ item }) => {
+                  const isSelected = selectedFriends.some(f => f.user_id === item.user_id);
+                  return (
+                    <TouchableOpacity
+                      style={styles.modalItem}
+                      onPress={() => {
+                        if (isSelected) {
+                          setSelectedFriends(selectedFriends.filter(f => f.user_id !== item.user_id));
+                        } else {
+                          setSelectedFriends([...selectedFriends, item]);
+                        }
+                      }}
+                    >
+                      <Icon name="account-circle" size={24} color={colors.primary} />
+                      <View style={styles.modalItemText}>
+                        <Text style={styles.modalItemTitle}>{item.name}</Text>
+                      </View>
+                      {isSelected && (
+                        <Icon name="check-circle" size={24} color={colors.primary} />
+                      )}
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
     </SafeAreaProvider>
   );
 };
 
-// Reusable Selection Component matching your UI design
-const SelectionBox: React.FC<SelectionBoxProps> = ({ label, subLabel, icon }) => (
-  <TouchableOpacity style={styles.selectionCard}>
+// Reusable Selection Component
+const SelectionBox: React.FC<SelectionBoxProps> = ({ label, subLabel, icon, onPress }) => (
+  <TouchableOpacity style={styles.selectionCard} onPress={onPress}>
     <View style={styles.iconBackground}>
-      <Icon name={icon} size={30} color="#FFD700" />
+      <Icon name={icon} size={30} color={colors.primary} />
     </View>
     <View style={styles.selectionTextContainer}>
       <Text style={styles.selectionLabel}>{label}</Text>
       <Text style={styles.selectionSubLabel}>{subLabel}</Text>
     </View>
-    <Icon name="chevron-right" size={24} color="#FFF" />
+    <Icon name="chevron-right" size={24} color={colors.text.primary} />
   </TouchableOpacity>
 );
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#2D2B2B', // Dark theme matching your screenshot
+    backgroundColor: colors.background.primary,
   },
   header: {
     flexDirection: 'row',
@@ -101,83 +246,168 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 15,
     height: 60,
+    backgroundColor: colors.background.secondary,
   },
   headerTitle: {
-    color: '#FFF',
+    color: colors.text.primary,
     fontSize: 18,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   content: {
-    paddingHorizontal: 25,
+    paddingHorizontal: 20,
     paddingTop: 20,
   },
   inputLabel: {
-    color: '#AAA',
-    fontSize: 16,
-    marginBottom: 10,
+    color: colors.text.secondary,
+    fontSize: 14,
+    marginBottom: 8,
+    fontWeight: '500',
   },
   textInput: {
-    backgroundColor: '#333',
+    backgroundColor: colors.background.secondary,
     borderRadius: 12,
     paddingHorizontal: 15,
-    paddingVertical: 12,
-    color: '#FFF',
-    borderWidth: 1,
-    borderColor: '#FFD700',
-    marginBottom: 30,
+    paddingVertical: 14,
+    color: colors.text.primary,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    marginBottom: 24,
+    fontSize: 15,
   },
   sectionStep: {
-    color: '#888',
-    fontSize: 16,
-    marginBottom: 15,
+    color: colors.text.tertiary,
+    fontSize: 15,
+    marginBottom: 12,
+    fontWeight: '500',
   },
   selectionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#333',
-    padding: 15,
-    borderRadius: 15,
+    backgroundColor: colors.background.secondary,
+    padding: 16,
+    borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#FFD700',
-    marginBottom: 30,
-    width: '100%',
+    borderColor: colors.primary,
+    marginBottom: 20,
   },
   iconBackground: {
-    backgroundColor: 'rgba(255, 215, 0, 0.1)',
-    padding: 10,
+    backgroundColor: `${colors.primary}20`,
+    padding: 12,
     borderRadius: 10,
   },
   selectionTextContainer: {
     flex: 1,
-    marginLeft: 15,
+    marginLeft: 14,
   },
   selectionLabel: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: 'bold',
+    color: colors.text.primary,
+    fontSize: 16,
+    fontWeight: '600',
   },
   selectionSubLabel: {
-    color: '#AAA',
-    fontSize: 12,
+    color: colors.text.tertiary,
+    fontSize: 13,
     marginTop: 2,
+  },
+  selectedFriendsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: -10,
+    marginBottom: 10,
+  },
+  friendChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background.secondary,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginRight: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  friendChipText: {
+    color: colors.text.primary,
+    fontSize: 13,
+    marginRight: 6,
   },
   footer: {
     flex: 1,
     justifyContent: 'flex-end',
     alignItems: 'center',
-    paddingBottom: 40,
+    paddingBottom: 30,
+    paddingHorizontal: 20,
   },
   launchButton: {
-    backgroundColor: '#F3C15F',
-    width: width * 0.85, // Correctly using the width constant
-    paddingVertical: 15,
-    borderRadius: 15,
+    backgroundColor: colors.primary,
+    width: '100%',
+    paddingVertical: 16,
+    borderRadius: 12,
     alignItems: 'center',
+    elevation: 4,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  launchButtonDisabled: {
+    backgroundColor: colors.button.disabled,
+    elevation: 0,
+    shadowOpacity: 0,
   },
   launchButtonText: {
-    color: '#000',
-    fontWeight: 'bold',
-    fontSize: 18,
+    color: colors.text.dark,
+    fontWeight: '700',
+    fontSize: 17,
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: colors.background.secondary,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 20,
+    maxHeight: '70%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.primary,
+  },
+  modalTitle: {
+    color: colors.text.primary,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  modalItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: `${colors.border.primary}50`,
+  },
+  modalItemText: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  modalItemTitle: {
+    color: colors.text.primary,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  modalItemSubtitle: {
+    color: colors.text.tertiary,
+    fontSize: 13,
+    marginTop: 2,
   },
 });
 

@@ -43,6 +43,8 @@ import AudioBooksView from './src/Screens/AudioBooks/AudioBooksListen';
 import ReadSummaryPage from './src/Screens/BookSummary/ReadSummary';
 import SummaryFeed from './src/Screens/BookSummary/SummaryFeed';
 import CoReaderCreationPage from './src/Screens/CoReading/CoReaderCreationPage';
+import ActiveCoReadingSession from './src/Screens/CoReading/ActiveCoReadingSession';
+import CoReadingSessionsList from './src/Screens/CoReading/CoReadingSessionsList';
 import MessagesHome from './src/Screens/Messages/MessagesHome';
 import ChatScreen from './src/Screens/Messages/Chatting';
 import FindUsers from './src/Screens/Messages/FindUsers';
@@ -92,6 +94,12 @@ export type RootStackParamList = {
   SummaryFeed: undefined;
   ReadSummaryPage: { summaryId: string };
   CoReaderCreationPage: undefined;
+  ActiveCoReadingSession: {
+    sessionName: string;
+    book: { title: string; author_name: string };
+    friends?: any[];
+  };
+  CoReadingSessionsList: undefined;
   MessagesHome: undefined;
   FindUsers: undefined;
   ChatScreen: { 
@@ -178,6 +186,8 @@ export default function App() {
             <Stack.Screen name="SummaryFeed" component={SummaryFeed} />
             <Stack.Screen name="ReadSummaryPage" component={ReadSummaryPage} />
             <Stack.Screen name="CoReaderCreationPage" component={CoReaderCreationPage} />
+            <Stack.Screen name="ActiveCoReadingSession" component={ActiveCoReadingSession} />
+            <Stack.Screen name="CoReadingSessionsList" component={CoReadingSessionsList} />
             <Stack.Screen name="MessagesHome" component={MessagesHome} />
             <Stack.Screen name="FindUsers" component={FindUsers} />
             <Stack.Screen name="ChatScreen" component={ChatScreen} />
