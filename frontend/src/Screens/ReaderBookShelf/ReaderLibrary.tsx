@@ -425,9 +425,21 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
 
   const handleReadBook = async (bookId: string) => {
     try {
+      console.log('📖 handleReadBook called with bookId:', bookId);
       const token = await AsyncStorage.getItem('token');
-      if (!token) return;
+      if (!token) {
+        console.log('❌ No token found');
+        return;
+      }
 
+      // Show loading message
+      setToastMessage('Opening book...');
+      setToastType('success');
+      setShowViewCartAction(false);
+      setToastVisible(true);
+
+      // Check access and get manuscript URL
+      console.log('🔍 Checking book access...');
       const response = await fetch(API_ENDPOINTS.LIBRARY.CHECK_ACCESS(bookId), {
         method: 'GET',
         headers: {
@@ -437,23 +449,47 @@ export default function ReaderLibrary({ navigation }: { navigation: any }) {
       });
 
       const data = await response.json();
+      console.log('✅ Access check response:', data);
 
       if (data.status === 'success' && data.data.has_access) {
-        // Navigate to reading view with manuscript URL
-        setToastMessage('Opening book...');
-        setToastType('success');
-        setShowViewCartAction(false);
-        setToastVisible(true);
-        // TODO: Navigate to reader view
-        // navigation.navigate('BookReader', { manuscriptUrl: data.data.manuscript_url, bookId });
+        // Find the book in the library to get full details
+        const book = books.find(b => b.book_id === bookId);
+        console.log('📚 Found book in library:', book);
+        
+        if (book) {
+          // Navigate to reader view with full book object
+          console.log('🚀 Navigating to BookReaderScreen with book:', {
+            book_id: book.book_id,
+            title: book.title,
+            author_name: book.author_name,
+            manuscript_url: data.data.manuscript_url,
+          });
+          navigation.navigate('BookReaderScreen', { 
+            book: {
+              book_id: book.book_id,
+              title: book.title,
+              author_name: book.author_name,
+              manuscript_url: data.data.manuscript_url,
+              cover_image_url: book.cover_image_url,
+              pricing_type: book.pricing_type,
+            }
+          });
+        } else {
+          console.log('❌ Book not found in library. Available books:', books.map(b => ({ id: b.book_id, title: b.title })));
+          setToastMessage('Book not found in library');
+          setToastType('error');
+          setShowViewCartAction(false);
+          setToastVisible(true);
+        }
       } else {
+        console.log('❌ Access denied or error in response');
         setToastMessage('You do not have access to this book');
         setToastType('error');
         setShowViewCartAction(false);
         setToastVisible(true);
       }
     } catch (error) {
-      console.error('Error checking access:', error);
+      console.error('❌ Error checking access:', error);
       setToastMessage('Failed to open book. Please try again.');
       setToastType('error');
       setShowViewCartAction(false);

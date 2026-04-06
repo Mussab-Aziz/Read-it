@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, memo, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -12,6 +12,7 @@ import {
   FlatList,
   Image,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -25,6 +26,7 @@ import {
   Music,
   FileAudio,
   Trash2,
+  AlertCircle,
 } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -38,6 +40,27 @@ import { moderateScale } from '../../utils/responsive';
 import { Header } from '../../components';
 import { API_ENDPOINTS } from '../../config/api';
 import { getBookCoverUrl, type Book } from '../../services/bookService';
+import { audiobookService } from '../../services/audiobookService';
+import FilePicker from '../../components/FilePicker';
+
+// ────────────────────────────────────────────────────────────
+// Audio Format Constants
+// ────────────────────────────────────────────────────────────
+
+const VALID_AUDIO_EXTENSIONS = ['.mp3', '.wav', '.flac', '.ogg', '.aac', '.m4a', '.mp4', '.webm'];
+const VALID_AUDIO_MIME_TYPES = [
+  'audio/mpeg',     // .mp3
+  'audio/wav',      // .wav
+  'audio/x-wav',    // .wav (alternative)
+  'audio/flac',     // .flac
+  'audio/ogg',      // .ogg
+  'audio/aac',      // .aac
+  'audio/mp4',      // .m4a, .mp4
+  'audio/x-m4a',    // .m4a (alternative)
+  'audio/webm',     // .webm
+  'application/octet-stream', // fallback for unknown types
+];
+const MAX_AUDIO_FILE_SIZE = 500 * 1024 * 1024; // 500MB
 
 // ────────────────────────────────────────────────────────────
 // Types
@@ -47,13 +70,84 @@ interface AudioFile {
   name: string;
   uri: string;
   size?: number;
+  type?: string;
+  // Don't store base64 data in state - causes memory leaks
+  // Use URI directly for file operations
 }
+
+// ────────────────────────────────────────────────────────────
+// Audio File Validation
+// ────────────────────────────────────────────────────────────
+
+const validateAudioFile = (file: AudioFile): { valid: boolean; error?: string } => {
+  // Check if file exists
+  if (!file || !file.name) {
+    return { valid: false, error: 'No file selected' };
+  }
+
+  // Check file extension
+  const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+  if (!VALID_AUDIO_EXTENSIONS.includes(ext)) {
+    return {
+      valid: false,
+      error: `Invalid audio format: ${ext}\n\nSupported formats: ${VALID_AUDIO_EXTENSIONS.join(', ')}`,
+    };
+  }
+
+  return { valid: true };
+};
+
+// ────────────────────────────────────────────────────────────
+// Memoized Book Item Component (prevents unnecessary re-renders)
+// ────────────────────────────────────────────────────────────
+
+interface BookItemProps {
+  item: Book;
+  isLinked: boolean;
+  onSelect: (book: Book) => void;
+}
+
+const BookItem = memo(({ item, isLinked, onSelect }: BookItemProps) => (
+  <TouchableOpacity
+    style={[styles.bookItem, isLinked && styles.bookItemLinked]}
+    activeOpacity={0.7}
+    onPress={() => onSelect(item)}
+  >
+    <Image
+      source={{ uri: getBookCoverUrl(item.cover_image_url) }}
+      style={styles.bookItemCover}
+      onError={(error) => console.warn('Image load error:', error)}
+    />
+    <View style={styles.bookItemInfo}>
+      <Text style={styles.bookItemTitle} numberOfLines={1}>
+        {item.title}
+      </Text>
+      <Text style={styles.bookItemAuthor} numberOfLines={1}>
+        {item.author_name}
+      </Text>
+      <Text style={styles.bookItemMeta}>
+        {item.pricing_type === 'free' ? 'Free' : `$${item.selling_price}`}
+        {item.pages ? `  •  ${item.pages} pages` : ''}
+      </Text>
+    </View>
+    {isLinked && (
+      <View style={styles.bookItemCheck}>
+        <Check size={moderateScale(16)} color={colors.black} strokeWidth={3} />
+      </View>
+    )}
+  </TouchableOpacity>
+));
+
+BookItem.displayName = 'BookItem';
 
 // ────────────────────────────────────────────────────────────
 // Main Component
 // ────────────────────────────────────────────────────────────
 
 const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
+  // Track if component is still mounted to prevent state updates after unmount
+  const isMountedRef = useRef(true);
+
   // --- Linked ebook state ---
   const [linkedBook, setLinkedBook] = useState<Book | null>(null);
   const [showBookPicker, setShowBookPicker] = useState(false);
@@ -63,11 +157,27 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
 
   // --- Audio file state ---
   const [audioFile, setAudioFile] = useState<AudioFile | null>(null);
+  const [showFilePicker, setShowFilePicker] = useState(false);
+
+  // --- Metadata state ---
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [narratorName, setNarratorName] = useState('');
+  const [pricingType, setPricingType] = useState<'free' | 'paid'>('free');
+  const [sellingPrice, setSellingPrice] = useState('');
+
+  // --- UI state ---
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
 
 
   // --- Fetch user's own books ---
   const fetchMyBooks = useCallback(async () => {
+    // Create abort controller for cleanup
+    const abortController = new AbortController();
+    
     setLoadingBooks(true);
     try {
       const token = await AsyncStorage.getItem('token');
@@ -77,52 +187,207 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
+        signal: abortController.signal,
       });
       const data = await response.json();
       if (data.status === 'success' && data.data?.books) {
         setMyBooks(data.data.books);
       }
-    } catch (error) {
-      console.error('Failed to fetch books:', error);
+    } catch (error: any) {
+      // Don't log abort errors - they're expected during cleanup
+      if (error.name !== 'AbortError') {
+        console.error('Failed to fetch books:', error);
+      }
     } finally {
       setLoadingBooks(false);
     }
+
+    // Store abort controller for cleanup
+    return () => abortController.abort();
   }, []);
 
   useEffect(() => {
-    fetchMyBooks();
-  }, [fetchMyBooks]);
+    let cleanup: (() => void) | undefined;
+    
+    const initBooks = async () => {
+      cleanup = await fetchMyBooks();
+    };
+    
+    initBooks();
 
-  // --- Filtered books for search ---
-  const filteredBooks = myBooks.filter((b) => {
-    const q = bookSearchQuery.toLowerCase();
-    return (
-      b.title.toLowerCase().includes(q) ||
-      b.author_name.toLowerCase().includes(q)
-    );
-  });
+    // Cleanup on unmount
+    return () => {
+      cleanup?.();
+    };
+  }, []);
 
-  const handleSelectBook = (book: Book) => {
+  // Cleanup on unmount - prevent state updates after unmount
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // --- Filtered books for search (memoized) ---
+  const filteredBooks = useMemo(() => {
+    return myBooks.filter((b) => {
+      const q = bookSearchQuery.toLowerCase();
+      return (
+        b.title.toLowerCase().includes(q) ||
+        b.author_name.toLowerCase().includes(q)
+      );
+    });
+  }, [myBooks, bookSearchQuery]);
+
+  const handleSelectBook = useCallback((book: Book) => {
     setLinkedBook(book);
     setShowBookPicker(false);
     setBookSearchQuery('');
+    
+    // Auto-sync audiobook pricing with ebook pricing
+    if (book.pricing_type === 'free') {
+      setPricingType('free');
+      setSellingPrice('');
+    } else {
+      setPricingType('paid');
+      setSellingPrice(book.selling_price?.toString() || '');
+    }
+  }, []);
+
+  const handleRemoveLink = () => {
+    setLinkedBook(null);
+    // Reset pricing when book is unlinked
+    setPricingType('free');
+    setSellingPrice('');
   };
 
-  const handleRemoveLink = () => setLinkedBook(null);
-
-  // TODO: integrate a real file picker (e.g. react-native-document-picker)
+  // Open file picker for audio files
   const handlePickAudioFile = () => {
-    // Placeholder — replace with actual document picker call
-    setAudioFile({
-      name: 'audiobook-sample.mp3',
-      uri: 'file:///placeholder',
-      size: 45_200_000,
-    });
+    setShowFilePicker(true);
   };
 
-  const handleRemoveAudioFile = () => setAudioFile(null);
+  // Handle selected audio file from FilePicker
+  const handleAudioFilePicked = (file: { name: string; uri: string; type: string; data: string }) => {
+    // Return early if component unmounted
+    if (!isMountedRef.current) return;
 
-  const canSubmit = !!linkedBook && !!audioFile;
+    try {
+      console.log('Audio file picked:', file.name, file.type);
+      
+      // Validate file extension and type only - don't store base64 data
+      const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+      if (!VALID_AUDIO_EXTENSIONS.includes(ext)) {
+        if (isMountedRef.current) {
+          Alert.alert('Invalid Audio File', `Unsupported format: ${ext}\n\nSupported: ${VALID_AUDIO_EXTENSIONS.join(', ')}`);
+        }
+        return;
+      }
+      
+      if (file.type && !VALID_AUDIO_MIME_TYPES.includes(file.type)) {
+        console.warn(`Unexpected MIME type: ${file.type}`);
+      }
+      
+      // Store only URI and metadata - NOT base64 data
+      const audioFileData: AudioFile = {
+        name: file.name,
+        uri: file.uri,
+        type: file.type || 'audio/mpeg',
+        // Don't store data - it causes memory leaks for large files
+      };
+      
+      if (isMountedRef.current) {
+        setAudioFile(audioFileData);
+        setError(null);
+        Alert.alert('✓ Success', `Audio file selected!\n\n${file.name}`);
+      }
+    } catch (error) {
+      console.error('Error in handleAudioFilePicked:', error);
+      if (isMountedRef.current) {
+        Alert.alert('Error', 'Failed to process audio file. Please try again.');
+      }
+    }
+  };
+
+  const handleRemoveAudioFile = () => {
+    setAudioFile(null);
+    setError(null);
+  };
+
+  // Submit audiobook upload
+  const handleSubmit = async () => {
+    if (!linkedBook || !audioFile) {
+      if (isMountedRef.current) {
+        setError('Please select a book and audio file');
+      }
+      return;
+    }
+
+    if (!isMountedRef.current) return;
+    
+    setIsUploading(true);
+    setError(null);
+    setUploadProgress(0);
+
+    try {
+      // Validate metadata
+      const uploadMetadata = {
+        title: linkedBook.title,
+        narrator_name: narratorName.trim() || 'Unknown Narrator',
+        description: description.trim() || linkedBook.description || '',
+        pricing_type: pricingType,
+        selling_price:
+          pricingType === 'paid' && sellingPrice
+            ? parseFloat(sellingPrice)
+            : 0,
+      };
+
+      // Call backend upload service
+      const response = await audiobookService.uploadAudiobook(
+        linkedBook.book_id,
+        audioFile,
+        uploadMetadata
+      );
+
+      if (response && isMountedRef.current) {
+        // Only update state if component is still mounted
+        // Reset form on success
+        setLinkedBook(null);
+        setAudioFile(null);
+        setTitle('');
+        setDescription('');
+        setNarratorName('');
+        setPricingType('free');
+        setSellingPrice('');
+
+        // Show success message and navigate back
+        Alert.alert(
+          'Success',
+          'Audiobook uploaded successfully!',
+          [
+            {
+              text: 'OK',
+              onPress: () => navigation?.goBack(),
+            },
+          ]
+        );
+      }
+    } catch (err: any) {
+      console.error('Upload error:', err);
+      if (isMountedRef.current) {
+        setError(err.message || 'Failed to upload audiobook. Please try again.');
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsUploading(false);
+        setUploadProgress(0);
+      }
+    }
+  };
+
+  const canSubmit = !!linkedBook && !!audioFile && narratorName.trim().length > 0;
+  
+  // Pricing is locked to the linked ebook's pricing
+  const pricingLocked = !!linkedBook;
 
   // ──────────────────────────────────────────────────────────
   // Render
@@ -156,6 +421,7 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
             <Image
               source={{ uri: getBookCoverUrl(linkedBook.cover_image_url) }}
               style={styles.linkedBookCover}
+              onError={(error) => console.warn('Linked book image error:', error)}
             />
             <View style={styles.linkedBookInfo}>
               <Text style={styles.linkedBookTitle} numberOfLines={2}>
@@ -249,15 +515,162 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
           )}
         </View>
 
+        {/* ─── Metadata Section ─── */}
+        {audioFile && (
+          <View style={styles.metadataSection}>
+            <Text style={styles.sectionTitle}>
+              Audiobook Details<Text style={styles.requiredStar}> *</Text>
+            </Text>
+
+            {/* Narrator Name */}
+            <View style={styles.formGroup}>
+              <Text style={styles.formLabel}>Narrator Name</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Enter narrator name"
+                placeholderTextColor={colors.text.tertiary}
+                value={narratorName}
+                onChangeText={setNarratorName}
+                editable={!isUploading}
+              />
+            </View>
+
+            {/* Description */}
+            <View style={styles.formGroup}>
+              <Text style={styles.formLabel}>Description (Optional)</Text>
+              <TextInput
+                style={[styles.textInput, styles.textAreaInput]}
+                placeholder="Add details about this audio version..."
+                placeholderTextColor={colors.text.tertiary}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                numberOfLines={3}
+                editable={!isUploading}
+              />
+            </View>
+
+            {/* Pricing - Configure Audiobook Pricing */}
+            {linkedBook && (
+            <View style={styles.formGroup}>
+              <View style={styles.pricingHeader}>
+                <Text style={styles.formLabel}>Audiobook Pricing</Text>
+              </View>
+              
+              <View style={styles.pricingInfo}>
+                <Text style={styles.pricingInfoLabel}>Linked Ebook Price:</Text>
+                <Text style={styles.pricingInfoValue}>
+                  {linkedBook?.pricing_type === 'free' 
+                    ? 'Free' 
+                    : `$${linkedBook?.selling_price}`}
+                </Text>
+              </View>
+              
+              <Text style={styles.pricingNote}>
+                Choose whether to include the audiobook free with the ebook, or create a paid audiobook bundle.
+              </Text>
+              
+              <View style={styles.pricingOptions}>
+                <TouchableOpacity
+                  style={[
+                    styles.priceOption,
+                    pricingType === 'free' && styles.priceOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setPricingType('free');
+                    setSellingPrice('');
+                  }}
+                  disabled={isUploading}
+                >
+                  <View style={styles.radioButton}>
+                    {pricingType === 'free' && <View style={styles.radioButtonDot} />}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.priceOptionText}>Free Audiobook</Text>
+                    <Text style={styles.priceOptionSubtext}>Included with ebook purchase</Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.priceOption,
+                    pricingType === 'paid' && styles.priceOptionSelected,
+                  ]}
+                  onPress={() => setPricingType('paid')}
+                  disabled={isUploading}
+                >
+                  <View style={styles.radioButton}>
+                    {pricingType === 'paid' && <View style={styles.radioButtonDot} />}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.priceOptionText}>Paid Audiobook</Text>
+                    <Text style={styles.priceOptionSubtext}>Create bundle package</Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
+
+              {pricingType === 'paid' && (
+                <View style={styles.priceInputContainer}>
+                  <Text style={styles.priceInputLabel}>Audiobook Price</Text>
+                  <View style={styles.priceInputWrapper}>
+                    <Text style={styles.currencySymbol}>$</Text>
+                    <TextInput
+                      style={[styles.textInput, styles.priceInput]}
+                      placeholder="0.00"
+                      placeholderTextColor={colors.text.tertiary}
+                      value={sellingPrice}
+                      onChangeText={setSellingPrice}
+                      keyboardType="decimal-pad"
+                      editable={!isUploading}
+                    />
+                  </View>
+                  <Text style={styles.bundleInfo}>
+                    A package will be created: "Ebook + Audiobook" for ${String(linkedBook?.selling_price || '0')} + ${sellingPrice || '0'} = ${linkedBook?.pricing_type === 'free' ? (parseFloat(sellingPrice) || 0).toFixed(2) : (parseFloat(String(linkedBook?.selling_price || '0')) + parseFloat(sellingPrice || '0')).toFixed(2)}
+                  </Text>
+                </View>
+              )}
+            </View>
+            )}
+
+          </View>
+        )}
+
+        {/* ─── Error Message ─── */}
+        {error && (
+          <View style={styles.errorBanner}>
+            <AlertCircle size={moderateScale(18)} color={colors.status.error} />
+            <Text style={styles.errorText}>{error}</Text>
+            <TouchableOpacity
+              onPress={() => setError(null)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <X size={moderateScale(18)} color={colors.status.error} />
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* ─── Submit ─── */}
         <TouchableOpacity
-          style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
-          activeOpacity={canSubmit ? 0.85 : 1}
-          disabled={!canSubmit}
+          style={[
+            styles.submitButton,
+            (!canSubmit || isUploading) && styles.submitButtonDisabled,
+          ]}
+          activeOpacity={canSubmit && !isUploading ? 0.85 : 1}
+          disabled={!canSubmit || isUploading}
+          onPress={handleSubmit}
         >
-          <Text style={[styles.submitText, !canSubmit && styles.submitTextDisabled]}>
-            Submit
-          </Text>
+          {isUploading ? (
+            <>
+              <ActivityIndicator size="small" color={colors.black} />
+              <Text style={styles.submitText}>
+                Uploading... {uploadProgress > 0 && `${uploadProgress}%`}
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.submitText, !canSubmit && styles.submitTextDisabled]}>
+              Upload Audiobook
+            </Text>
+          )}
         </TouchableOpacity>
 
         <View style={{ height: spacing['3xl'] }} />
@@ -330,43 +743,33 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
                 keyExtractor={(item) => item.book_id}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.bookList}
-                renderItem={({ item }) => {
-                  const isLinked = linkedBook?.book_id === item.book_id;
-                  return (
-                    <TouchableOpacity
-                      style={[styles.bookItem, isLinked && styles.bookItemLinked]}
-                      activeOpacity={0.7}
-                      onPress={() => handleSelectBook(item)}
-                    >
-                      <Image
-                        source={{ uri: getBookCoverUrl(item.cover_image_url) }}
-                        style={styles.bookItemCover}
-                      />
-                      <View style={styles.bookItemInfo}>
-                        <Text style={styles.bookItemTitle} numberOfLines={1}>
-                          {item.title}
-                        </Text>
-                        <Text style={styles.bookItemAuthor} numberOfLines={1}>
-                          {item.author_name}
-                        </Text>
-                        <Text style={styles.bookItemMeta}>
-                          {item.pricing_type === 'free' ? 'Free' : `$${item.selling_price}`}
-                          {item.pages ? `  •  ${item.pages} pages` : ''}
-                        </Text>
-                      </View>
-                      {isLinked && (
-                        <View style={styles.bookItemCheck}>
-                          <Check size={moderateScale(16)} color={colors.black} strokeWidth={3} />
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                }}
+                renderItem={({ item }) => (
+                  <BookItem
+                    item={item}
+                    isLinked={linkedBook?.book_id === item.book_id}
+                    onSelect={handleSelectBook}
+                  />
+                )}
+                maxToRenderPerBatch={10}
+                updateCellsBatchingPeriod={50}
+                removeClippedSubviews={true}
+                initialNumToRender={10}
               />
             )}
           </View>
         </View>
       </Modal>
+
+      {/* File Picker Modal */}
+      <FilePicker
+        visible={showFilePicker}
+        onClose={() => setShowFilePicker(false)}
+        onFilePicked={handleAudioFilePicked}
+        accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,.mp4"
+        validExtensions={VALID_AUDIO_EXTENSIONS}
+        validMimeTypes={VALID_AUDIO_MIME_TYPES}
+        maxFileSize={MAX_AUDIO_FILE_SIZE}
+      />
     </SafeAreaView>
   );
 };
@@ -725,6 +1128,203 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+
+  // ─── Metadata Section ───
+  metadataSection: {
+    marginTop: spacing['2xl'],
+    backgroundColor: colors.background.secondary,
+    borderRadius: borderRadius.lg,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+
+  // ─── Form Groups ───
+  formGroup: {
+    marginBottom: spacing.lg,
+  },
+  formLabel: {
+    color: colors.text.primary,
+    fontSize: moderateScale(fontSize.md),
+    fontWeight: fontWeight.semiBold,
+    marginBottom: spacing.sm,
+  },
+  textInput: {
+    backgroundColor: colors.background.primary,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: moderateScale(12),
+    color: colors.text.primary,
+    fontSize: moderateScale(fontSize.md),
+  },
+  textAreaInput: {
+    paddingVertical: spacing.md,
+    textAlignVertical: 'top',
+  },
+
+  // ─── Pricing Options ───
+  pricingOptions: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  priceOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background.primary,
+    borderRadius: borderRadius.md,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.1)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: moderateScale(12),
+    gap: spacing.sm,
+  },
+  priceOptionSelected: {
+    borderColor: colors.primary,
+    backgroundColor: 'rgba(243, 189, 85, 0.08)',
+  },
+  radioButton: {
+    width: moderateScale(20),
+    height: moderateScale(20),
+    borderRadius: moderateScale(10),
+    borderWidth: 2,
+    borderColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  radioButtonDot: {
+    width: moderateScale(10),
+    height: moderateScale(10),
+    borderRadius: moderateScale(5),
+    backgroundColor: colors.primary,
+  },
+  priceOptionText: {
+    color: colors.text.primary,
+    fontSize: moderateScale(fontSize.md),
+    fontWeight: fontWeight.semiBold,
+  },
+  priceInput: {
+    paddingHorizontal: spacing.md,
+  },
+
+  // ─── Pricing Header & Lock Badge ───
+  pricingHeader: {
+    flexDirection: 'row' as const,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  lockedBadge: {
+    backgroundColor: 'rgba(76, 175, 80, 0.15)',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(76, 175, 80, 0.3)',
+  },
+  lockedBadgeText: {
+    color: '#4CAF50',
+    fontSize: moderateScale(fontSize.xs),
+    fontWeight: fontWeight.semiBold,
+  },
+  pricingInfo: {
+    backgroundColor: 'rgba(33, 150, 243, 0.08)',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.primary,
+  },
+  pricingInfoLabel: {
+    color: colors.text.secondary,
+    fontSize: moderateScale(fontSize.sm),
+    fontWeight: fontWeight.semiBold,
+    marginBottom: spacing.xs,
+  },
+  pricingInfoValue: {
+    color: colors.primary,
+    fontSize: moderateScale(fontSize.lg),
+    fontWeight: fontWeight.bold,
+  },
+  pricingNote: {
+    color: colors.text.tertiary,
+    fontSize: moderateScale(fontSize.xs),
+    marginBottom: spacing.md,
+    lineHeight: 18,
+    fontStyle: 'italic' as const,
+  },
+  priceOptionDisabled: {
+    opacity: 0.6,
+  },
+  priceOptionTextDisabled: {
+    opacity: 0.8,
+  },
+  priceInputContainer: {
+    marginTop: spacing.md,
+  },
+  priceInputLabel: {
+    color: colors.text.secondary,
+    fontSize: moderateScale(fontSize.sm),
+    fontWeight: fontWeight.semiBold,
+    marginBottom: spacing.xs,
+  },
+  priceInputWrapper: {
+    flexDirection: 'row' as const,
+    alignItems: 'center',
+    backgroundColor: colors.background.primary,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  currencySymbol: {
+    color: colors.text.secondary,
+    fontSize: moderateScale(fontSize.lg),
+    fontWeight: fontWeight.bold,
+    marginRight: spacing.xs,
+  },
+  priceInputDisabled: {
+    opacity: 0.6,
+    flex: 1,
+  },
+  priceOptionSubtext: {
+    color: colors.text.tertiary,
+    fontSize: moderateScale(fontSize.xs),
+    marginTop: spacing.xs,
+    fontStyle: 'italic' as const,
+  },
+  bundleInfo: {
+    color: colors.primary,
+    fontSize: moderateScale(fontSize.xs),
+    marginTop: spacing.md,
+    padding: spacing.md,
+    backgroundColor: 'rgba(243, 189, 85, 0.1)',
+    borderRadius: borderRadius.md,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.primary,
+    fontWeight: fontWeight.semiBold,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    marginTop: spacing.lg,
+    marginBottom: spacing.lg,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.status.error,
+    gap: spacing.sm,
+  },
+  errorText: {
+    flex: 1,
+    color: colors.status.error,
+    fontSize: moderateScale(fontSize.sm),
   },
 });
 

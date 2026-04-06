@@ -14,9 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import authService, { IncompleteProfileResponse } from '../../services/authService';
+import authService from '../../services/authService';
 import TermsBottomSheet from '../../components/TermsBottomSheet';
-import socialAuthHelper from '../../utils/socialAuthHelper';
 
 const colors = {
   bg: '#3A3A3A',
@@ -164,79 +163,7 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
     }
   };
 
-  const handleSocialSignup = async () => {
-    try {
-      console.log('🔵 Starting social signup for: google');
-      setLoading(true);
-      
-      const authInfo = await socialAuthHelper.signInWithGoogle();
-      if (!authInfo) {
-        setLoading(false);
-        return; // User cancelled
-      }
-      
-      // Call backend social auth endpoint
-      const token = authInfo.idToken;
-      
-      console.log('🔵 Calling backend with token:', token ? 'Token received' : 'No token');
-      
-      const result = await authService.socialAuth({
-        provider: 'google',
-        idToken: token,
-        role: 'reader',
-      });
-      
-      console.log('🔵 Backend response:', JSON.stringify(result, null, 2));
-      
-      // Check if profile is incomplete
-      if ('status' in result && result.status === 'INCOMPLETE_PROFILE') {
-        console.log('🔵 Incomplete profile, navigating to CompleteProfile');
-        const incompleteResult = result as IncompleteProfileResponse;
-        navigation.navigate('CompleteProfile', {
-          tempUserId: incompleteResult.data.tempUserId,
-          missingFields: incompleteResult.data.missingFields,
-          userData: incompleteResult.data.userData,
-          role: 'reader',
-        });
-      } else {
-        // Complete profile - check if user is new or existing
-        console.log('🔵 Complete profile, checking genres...');
-        const successResult = result as AuthResponse;
-        
-        // Check if user has genre preferences (existing user vs new user)
-        try {
-          const userGenres = await authService.getUserGenrePreferences();
-          console.log('🔵 User genres:', userGenres);
-          if (userGenres && userGenres.length > 0) {
-            // Existing user with genres - go to home
-            console.log('🔵 Existing user, navigating to HomepageReader');
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'HomepageReader' as never }],
-            });
-          } else {
-            // New user without genres - go to genre preferences
-            console.log('🔵 New user, navigating to GenrePreferences');
-            navigation.navigate('GenrePreferences');
-          }
-        } catch (genreError: any) {
-          console.log('🔴 Error getting genres:', genreError.message);
-          // If we can't get genres, assume new user
-          navigation.navigate('GenrePreferences');
-        }
-      }
-    } catch (error: any) {
-      console.log('🔴 Social signup error:', error);
-      console.log('🔴 Error message:', error?.message);
-      console.log('🔴 Error stack:', error?.stack);
-      Alert.alert(
-        'Authentication Failed',
-        error?.message || 'An error occurred during Google sign-in'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+
 
   return (
     <SafeAreaView style={styles.container}>
@@ -407,17 +334,7 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
             )}
           </TouchableOpacity>
 
-          {/* Social Sign Up */}
-          <Text style={styles.socialText}>Sign Up with</Text>
-          <View style={styles.socialButtons}>
-            <TouchableOpacity
-              style={styles.socialButton}
-              onPress={() => handleSocialSignup()}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="logo-google" size={24} color={colors.black} />
-            </TouchableOpacity>
-          </View>
+
         </ScrollView>
       </KeyboardAvoidingView>
 

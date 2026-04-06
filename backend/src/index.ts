@@ -14,6 +14,7 @@ import shortsRoutes from './modules/shorts/interface/routes/shorts.routes';
 import summaryRoutes from './modules/summaries/interface/routes/summary.routes';
 import communityRoutes from './modules/community/interface/routes/community.routes';
 import messageRoutes from './modules/messages/interface/routes/message.routes';
+import audiobookRoutes from './modules/audiobooks/interface/routes/audiobook.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -25,8 +26,10 @@ app.use(cors({
   origin: process.env.CORS_ORIGIN || '*',
   credentials: true,
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+
+// Increase limits for file uploads
+app.use(express.json({ limit: '1gb' }));
+app.use(express.urlencoded({ extended: true, limit: '1gb' }));
 
 // Serve static files (uploaded files)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
@@ -45,6 +48,7 @@ app.get('/health', (req, res) => {
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
+app.use('/api/audiobooks', audiobookRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/cart', cartRoutes);
@@ -71,4 +75,7 @@ pool.query('SELECT NOW()', (err, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
   console.log(`📱 Android emulator can access via http://10.0.2.2:${PORT}`);
+}).on('connection', (socket) => {
+  // Increase socket timeout for large file uploads (10 minutes)
+  socket.setTimeout(600000);
 });

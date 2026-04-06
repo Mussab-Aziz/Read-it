@@ -21,8 +21,6 @@ export const API_ENDPOINTS = {
     DEACTIVATE_ACCOUNT: `${API_BASE_URL}/auth/deactivate-account`,
     DELETE_ACCOUNT: `${API_BASE_URL}/auth/delete-account`,
     REACTIVATE_ACCOUNT: `${API_BASE_URL}/auth/reactivate-account`,
-    SOCIAL_AUTH: `${API_BASE_URL}/auth/social/auth`,
-    COMPLETE_PROFILE: `${API_BASE_URL}/auth/social/complete-profile`,
   },
   BOOKS: {
     CREATE: `${API_BASE_URL}/books/create`,

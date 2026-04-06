@@ -1,5 +1,6 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { sanitizeContent } from '../utils/htmlSanitizer';
 
 // API Configuration - same as in config/api.ts
 const API_BASE_URL = 'http://10.0.2.2:3000/api';
@@ -72,6 +73,8 @@ class BookReaderService {
         throw new Error('User not authenticated');
       }
 
+      console.log(`📖 [BookReaderService] Fetching chapter ${chapterNumber} for book ${bookId}`);
+
       const response = await axios.get<ChapterContentResponse>(
         `${API_BASE_URL}/books/${bookId}/chapters/content`,
         {
@@ -87,11 +90,19 @@ class BookReaderService {
       );
 
       if (response.data.status === 'success') {
-        return response.data.data;
+        const content = response.data.data;
+        console.log(`✅ [BookReaderService] Received chapter ${chapterNumber}, content length: ${content.content.length} chars`);
+        
+        // Check if content has HTML (for debugging)
+        if (content.content.includes('<') && content.content.includes('>')) {
+          console.warn(`⚠️ [BookReaderService] Chapter ${chapterNumber} contains HTML tags, will sanitize on display`);
+        }
+        
+        return content;
       }
       throw new Error(response.data.status);
     } catch (error) {
-      console.error(`Error fetching chapter ${chapterNumber}:`, error);
+      console.error(`❌ [BookReaderService] Error fetching chapter ${chapterNumber}:`, error);
       throw error;
     }
   }

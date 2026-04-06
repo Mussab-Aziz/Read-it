@@ -7,10 +7,8 @@ export interface User {
   password_hash?: string;
   role: 'reader' | 'author';
   is_active: boolean;
-  auth_provider: 'local' | 'google';
-  provider_user_id?: string;
+  auth_provider: 'local';
   profile_image_url?: string;
-  profile_image_url_provider?: string;
   created_at: Date;
   updated_at: Date;
 }
@@ -44,38 +42,4 @@ export interface UserResponse {
 export interface AuthResponse {
   user: UserResponse;
   token: string;
-}
-
-export interface SocialAuthDTO {
-  provider: 'google';
-  idToken: string;
-  role: 'reader' | 'author';
-  penName?: string;
-}
-
-export interface SocialUserData {
-  provider: 'google';
-  providerUserId: string;
-  email?: string;
-  name?: string;
-  profileImage?: string;
-  phone?: string;
-}
-
-export interface IncompleteProfileResponse {
-  status: 'INCOMPLETE_PROFILE';
-  tempUserId: string;
-  missingFields: string[];
-  userData: {
-    name?: string;
-    email?: string;
-    profileImage?: string;
-  };
-}
-
-export interface CompleteProfileDTO {
-  tempUserId: string;
-  phone?: string;
-  name?: string;
-  penName?: string;
 }

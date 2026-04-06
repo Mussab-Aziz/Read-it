@@ -11,8 +11,6 @@ import { SwitchRoleUseCase } from '../../application/usecases/SwitchRoleUseCase'
 import { DeactivateAccountUseCase } from '../../application/usecases/DeactivateAccountUseCase';
 import { DeleteAccountUseCase } from '../../application/usecases/DeleteAccountUseCase';
 import { ReactivateAccountUseCase } from '../../application/usecases/ReactivateAccountUseCase';
-import { SocialAuthUseCase } from '../../application/usecases/SocialAuthUseCase';
-import { CompleteProfileUseCase } from '../../application/usecases/CompleteProfileUseCase';
 import { UserRepository } from '../../infrastructure/repositories/UserRepository';
 import { GenreRepository } from '../../infrastructure/repositories/GenreRepository';
 import { AuthRequest } from '../../../../shared/middleware/auth';
@@ -30,8 +28,6 @@ export class AuthController {
   private deactivateAccountUseCase: DeactivateAccountUseCase;
   private deleteAccountUseCase: DeleteAccountUseCase;
   private reactivateAccountUseCase: ReactivateAccountUseCase;
-  private socialAuthUseCase: SocialAuthUseCase;
-  private completeProfileUseCase: CompleteProfileUseCase;
   private userRepository: UserRepository;
 
   constructor() {
@@ -57,8 +53,6 @@ export class AuthController {
     this.deactivateAccountUseCase = new DeactivateAccountUseCase(userRepository);
     this.deleteAccountUseCase = new DeleteAccountUseCase(userRepository);
     this.reactivateAccountUseCase = new ReactivateAccountUseCase(userRepository);
-    this.socialAuthUseCase = new SocialAuthUseCase(userRepository);
-    this.completeProfileUseCase = new CompleteProfileUseCase(userRepository);
   }
 
   signup = async (req: Request, res: Response, next: NextFunction) => {
@@ -409,41 +403,6 @@ export class AuthController {
         status: 'success',
         message: result.message,
         data: { user: result.user },
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  // Social Authentication
-  socialAuth = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const result = await this.socialAuthUseCase.execute(req.body);
-      
-      // Check if profile is incomplete
-      if ('status' in result && result.status === 'INCOMPLETE_PROFILE') {
-        return res.status(206).json({
-          status: 'INCOMPLETE_PROFILE',
-          data: result,
-        });
-      }
-      
-      // Complete profile - return success with token
-      res.status(200).json({
-        status: 'SUCCESS',
-        data: result,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  completeProfile = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const result = await this.completeProfileUseCase.execute(req.body);
-      res.status(200).json({
-        status: 'SUCCESS',
-        data: result,
       });
     } catch (error) {
       next(error);

@@ -3,7 +3,6 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import socialAuthHelper from './src/utils/socialAuthHelper';
 import SignupOptions from './src/Screens/Login_Signup/SignupOptions';
 import LoginPage from './src/Screens/Login_Signup/LoginPage';
 import SignupForReader from './src/Screens/Login_Signup/SignupForReader';
@@ -40,7 +39,7 @@ import CreateSummary from './src/Screens/BookSummary/CreateSummaryPage';
 import CreateShortScreen from './src/Screens/Shorts/ShortsCreationPage';
 import ShortsView from './src/Screens/Shorts/ShortsFeed';
 import AddAudioBook from './src/Screens/AudioBooks/AudioBookUpload';
-import AudioBooksView from './src/Screens/AudioBooks/AudioBooksView';
+import AudioBooksView from './src/Screens/AudioBooks/AudioBooksListen';
 import ReadSummaryPage from './src/Screens/BookSummary/ReadSummary';
 import SummaryFeed from './src/Screens/BookSummary/SummaryFeed';
 import CoReaderCreationPage from './src/Screens/CoReading/CoReaderCreationPage';
@@ -58,16 +57,6 @@ export type RootStackParamList = {
   LoginPage: undefined;
   SignupForReader: undefined;
   SignupForAuthor: undefined;
-  CompleteProfile: {
-    tempUserId: string;
-    missingFields: string[];
-    userData: {
-      name?: string;
-      email?: string;
-      profileImage?: string;
-    };
-    role: 'reader' | 'author';
-  };
   GenrePreferences: { userId?: string };
   ForgotPassword: undefined;
   ResetPasswordPage: { email: string };
@@ -136,16 +125,7 @@ const STRIPE_PUBLISHABLE_KEY = 'pk_test_51SgVZeL6VrL3eYjcapYnwHmTbGqaqEtSgsvMX2H
 
 export default function App() {
   useEffect(() => {
-    try {
-      // Configure Google Sign-In with Web Client ID from Firebase (for ID token verification)
-      // This is the Web Client ID (client_type: 3) from google-services.json
-      const googleClientId = '530537130144-2m5qpg9pgkcp6ug4o69uj535dmt96irf.apps.googleusercontent.com';
-      
-      socialAuthHelper.configureGoogleSignIn(googleClientId);
-      console.log('✅ Google Sign-In configured with Web Client ID');
-    } catch (error) {
-      console.error('Error configuring social auth:', error);
-    }
+    // Social auth initialization removed (Google Auth removed)
   }, []);
 
   return (
@@ -163,7 +143,6 @@ export default function App() {
             <Stack.Screen name="LoginPage" component={LoginPage} />
             <Stack.Screen name="SignupForReader" component={SignupForReader} />
             <Stack.Screen name="SignupForAuthor" component={SignupForAuthor} />
-            <Stack.Screen name="CompleteProfile" component={CompleteProfile} />
             <Stack.Screen name="GenrePreferences" component={GenrePreferences} />
             <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
             <Stack.Screen name="ResetPasswordPage" component={ResetPasswordPage} />

@@ -168,14 +168,6 @@ export default function LoginPage({ navigation }: LoginPageProps) {
     navigation.navigate('ForgotPassword');
   };
 
-  const handleSocialLogin = (provider: string) => {
-    Alert.alert(
-      'Social Login',
-      `${provider} login feature coming soon!`,
-      [{ text: 'OK' }]
-    );
-  };
-
   const handleCreateAccount = () => {
     navigation.navigate('SignupOptions');
   };
@@ -273,19 +265,6 @@ export default function LoginPage({ navigation }: LoginPageProps) {
               <Text style={styles.loginButtonText}>Log In</Text>
             )}
           </TouchableOpacity>
-
-          {/* Social Login */}
-          <Text style={styles.socialText}>Log In with</Text>
-          <View style={styles.socialButtons}>
-            <TouchableOpacity
-              style={styles.socialButton}
-              onPress={() => handleSocialLogin('Google')}
-              activeOpacity={0.8}
-              disabled={loading}
-            >
-              <Ionicons name="logo-google" size={24} color={colors.black} />
-            </TouchableOpacity>
-          </View>
 
           {/* Create Account */}
           <View style={styles.createAccountContainer}>
