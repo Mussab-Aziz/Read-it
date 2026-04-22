@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,20 +8,19 @@ import {
   Dimensions,
   Modal,
   FlatList,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../theme/colors';
+import {
+  getSessionParticipants,
+  updateParticipantLocation,
+  CoReadingParticipant,
+} from '../../services/coReadingService';
 
 const { width } = Dimensions.get('window');
-
-interface CoReader {
-  user_id: string;
-  name: string;
-  currentChapter: number;
-  currentPage: number;
-  isOnline: boolean;
-}
 
 interface ActiveCoReadingSessionProps {
   navigation: any;
@@ -29,20 +28,57 @@ interface ActiveCoReadingSessionProps {
 }
 
 const ActiveCoReadingSession: React.FC<ActiveCoReadingSessionProps> = ({ navigation, route }) => {
-  const { sessionName, book } = route.params || {};
+  const { sessionId, sessionName, book } = route.params || {};
   
   const [fontSize, setFontSize] = useState(16);
   const [showChapterMenu, setShowChapterMenu] = useState(false);
   const [showParticipants, setShowParticipants] = useState(false);
   const [currentChapter, setCurrentChapter] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
+  const [participants, setParticipants] = useState<CoReadingParticipant[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Mock co-readers data
-  const [coReaders] = useState<CoReader[]>([
-    { user_id: '1', name: 'John Doe', currentChapter: 1, currentPage: 5, isOnline: true },
-    { user_id: '2', name: 'Jane Smith', currentChapter: 1, currentPage: 3, isOnline: true },
-    { user_id: '3', name: 'Mike Johnson', currentChapter: 1, currentPage: 7, isOnline: false },
-  ]);
+  useEffect(() => {
+    if (sessionId) {
+      loadParticipants();
+      // Set up polling for participant updates every 5 seconds
+      const interval = setInterval(loadParticipants, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [sessionId]);
+
+  useEffect(() => {
+    // Update location when chapter or page changes
+    if (sessionId) {
+      updateLocation();
+    }
+  }, [currentChapter, currentPage]);
+
+  const loadParticipants = async () => {
+    if (!sessionId) return;
+    
+    try {
+      const data = await getSessionParticipants(sessionId);
+      setParticipants(data);
+    } catch (error) {
+      console.error('Error loading participants:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateLocation = async () => {
+    if (!sessionId) return;
+    
+    try {
+      await updateParticipantLocation(sessionId, {
+        current_chapter: currentChapter,
+        current_page: currentPage,
+      });
+    } catch (error) {
+      console.error('Error updating location:', error);
+    }
+  };
 
   const mockChapters = [
     { id: 1, title: 'Introduction to Co-Reading' },
@@ -85,27 +121,35 @@ As you progress through this chapter, notice how your co-readers respond to diff
           <View style={styles.participantsBadge}>
             <Icon name="account-multiple" size={22} color={colors.text.dark} />
             <View style={styles.participantCount}>
-              <Text style={styles.participantCountText}>{coReaders.length}</Text>
+              <Text style={styles.participantCountText}>{participants.length}</Text>
             </View>
           </View>
         </TouchableOpacity>
       </View>
 
       {/* Co-Readers Status Bar */}
-      <View style={styles.coReadersBar}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {coReaders.map((reader) => (
-            <View key={reader.user_id} style={styles.readerCard}>
-              <View style={[styles.readerAvatar, !reader.isOnline && styles.readerOffline]}>
-                <Icon name="account-circle" size={32} color={colors.primary} />
-                {reader.isOnline && <View style={styles.onlineIndicator} />}
+      {loading ? (
+        <View style={styles.loadingBar}>
+          <ActivityIndicator size="small" color={colors.primary} />
+        </View>
+      ) : (
+        <View style={styles.coReadersBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {participants.map((reader) => (
+              <View key={reader.participant_id} style={styles.readerCard}>
+                <View style={[styles.readerAvatar, !reader.is_online && styles.readerOffline]}>
+                  <Icon name="account-circle" size={32} color={colors.primary} />
+                  {reader.is_online && <View style={styles.onlineIndicator} />}
+                </View>
+                <Text style={styles.readerName} numberOfLines={1}>{reader.user_name || 'User'}</Text>
+                <Text style={styles.readerStatus}>
+                  Ch {reader.current_chapter}, Pg {reader.current_page}
+                </Text>
               </View>
-              <Text style={styles.readerName} numberOfLines={1}>{reader.name}</Text>
-              <Text style={styles.readerStatus}>Ch {reader.currentChapter}, Pg {reader.currentPage}</Text>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       {/* Reading Controls */}
       <View style={styles.controlsBar}>
@@ -211,25 +255,25 @@ As you progress through this chapter, notice how your co-readers respond to diff
               </TouchableOpacity>
             </View>
             <FlatList
-              data={coReaders}
-              keyExtractor={(item) => item.user_id}
+              data={participants}
+              keyExtractor={(item) => item.participant_id}
               renderItem={({ item }) => (
                 <View style={styles.participantItem}>
                   <View style={styles.participantLeft}>
-                    <View style={[styles.participantAvatar, !item.isOnline && styles.readerOffline]}>
+                    <View style={[styles.participantAvatar, !item.is_online && styles.readerOffline]}>
                       <Icon name="account-circle" size={40} color={colors.primary} />
-                      {item.isOnline && <View style={styles.onlineIndicator} />}
+                      {item.is_online && <View style={styles.onlineIndicator} />}
                     </View>
                     <View style={styles.participantInfo}>
-                      <Text style={styles.participantName}>{item.name}</Text>
+                      <Text style={styles.participantName}>{item.user_name || 'User'}</Text>
                       <Text style={styles.participantLocation}>
-                        Chapter {item.currentChapter}, Page {item.currentPage}
+                        Chapter {item.current_chapter}, Page {item.current_page}
                       </Text>
                     </View>
                   </View>
-                  <View style={[styles.statusBadge, !item.isOnline && styles.statusBadgeOffline]}>
-                    <Text style={[styles.statusText, !item.isOnline && styles.statusTextOffline]}>
-                      {item.isOnline ? 'Online' : 'Offline'}
+                  <View style={[styles.statusBadge, !item.is_online && styles.statusBadgeOffline]}>
+                    <Text style={[styles.statusText, !item.is_online && styles.statusTextOffline]}>
+                      {item.is_online ? 'Online' : 'Offline'}
                     </Text>
                   </View>
                 </View>
@@ -301,8 +345,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: colors.border.primary,
-  },
-  readerCard: {
+  },  loadingBar: {
+    backgroundColor: colors.background.secondary,
+    paddingVertical: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.primary,
+  },  readerCard: {
     alignItems: 'center',
     marginRight: 16,
     width: 70,

@@ -742,3 +742,79 @@ CREATE INDEX idx_messages_conversation_id ON messages(conversation_id);
 CREATE INDEX idx_messages_sender_id ON messages(sender_id);
 CREATE INDEX idx_message_requests_recipient_id ON message_requests(recipient_id);
 CREATE INDEX idx_message_requests_status ON message_requests(status);
+
+-- ============================================================================
+-- CO-READING MODULE TABLES
+-- ============================================================================
+
+-- Co-Reading Sessions Table
+CREATE TABLE co_reading_sessions (
+    session_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_name VARCHAR(255) NOT NULL,
+    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    creator_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    status VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active', 'paused', 'completed')),
+    current_chapter INTEGER DEFAULT 1,
+    total_participants INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    completed_at TIMESTAMP
+);
+
+-- Session Participants Table
+CREATE TABLE co_reading_participants (
+    participant_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id UUID NOT NULL REFERENCES co_reading_sessions(session_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    current_chapter INTEGER DEFAULT 1,
+    current_page INTEGER DEFAULT 1,
+    is_online BOOLEAN DEFAULT FALSE,
+    joined_at TIMESTAMP DEFAULT NOW(),
+    last_active_at TIMESTAMP DEFAULT NOW(),
+    left_at TIMESTAMP,
+    UNIQUE(session_id, user_id)
+);
+
+-- Session Progress History Table
+CREATE TABLE co_reading_progress (
+    progress_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id UUID NOT NULL REFERENCES co_reading_sessions(session_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    chapter_number INTEGER NOT NULL,
+    page_number INTEGER NOT NULL,
+    reading_time_seconds INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Session Notes Table (shared notes and highlights)
+CREATE TABLE co_reading_notes (
+    note_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id UUID NOT NULL REFERENCES co_reading_sessions(session_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    chapter_number INTEGER NOT NULL,
+    page_number INTEGER NOT NULL,
+    note_text TEXT NOT NULL,
+    note_type VARCHAR(20) DEFAULT 'note' CHECK (note_type IN ('note', 'highlight', 'question')),
+    is_shared BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Co-Reading Indexes
+CREATE INDEX idx_co_reading_sessions_creator ON co_reading_sessions(creator_id);
+CREATE INDEX idx_co_reading_sessions_book ON co_reading_sessions(book_id);
+CREATE INDEX idx_co_reading_sessions_status ON co_reading_sessions(status);
+CREATE INDEX idx_co_reading_sessions_created ON co_reading_sessions(created_at DESC);
+
+CREATE INDEX idx_co_reading_participants_session ON co_reading_participants(session_id);
+CREATE INDEX idx_co_reading_participants_user ON co_reading_participants(user_id);
+CREATE INDEX idx_co_reading_participants_online ON co_reading_participants(is_online);
+
+CREATE INDEX idx_co_reading_progress_session ON co_reading_progress(session_id);
+CREATE INDEX idx_co_reading_progress_user ON co_reading_progress(user_id);
+CREATE INDEX idx_co_reading_progress_created ON co_reading_progress(created_at DESC);
+
+CREATE INDEX idx_co_reading_notes_session ON co_reading_notes(session_id);
+CREATE INDEX idx_co_reading_notes_user ON co_reading_notes(user_id);
+CREATE INDEX idx_co_reading_notes_chapter ON co_reading_notes(chapter_number);
+CREATE INDEX idx_co_reading_notes_shared ON co_reading_notes(is_shared);

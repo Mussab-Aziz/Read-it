@@ -114,3 +114,29 @@ export const addFreeBookToLibrary = async (bookId: string): Promise<boolean> => 
     return false;
   }
 };
+
+export const getLibraryBooks = async (): Promise<Book[]> => {
+  try {
+    const token = await AsyncStorage.getItem('token');
+    if (!token) {
+      console.log('⚠️ No token found, user not logged in');
+      return [];
+    }
+
+    const response = await axios.get<{ status: string; data: { books: Book[] } }>(
+      `${API_URL}/api/library`,
+      {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      }
+    );
+
+    const books = response.data?.data?.books || [];
+    console.log('✅ Library books loaded:', books.length);
+    return books;
+  } catch (error: any) {
+    console.error('❌ Error loading library books:', error.response?.data || error.message);
+    throw error;
+  }
+};

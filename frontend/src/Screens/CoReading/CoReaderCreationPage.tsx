@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -9,10 +9,15 @@ import {
   Dimensions,
   FlatList,
   Modal,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { colors } from '../../theme/colors';
+import { createCoReadingSession } from '../../services/coReadingService';
+import { getLibraryBooks } from '../../services/bookService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width } = Dimensions.get('window');
 
@@ -42,31 +47,70 @@ const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
   const [selectedFriends, setSelectedFriends] = useState<Friend[]>([]);
   const [showBookModal, setShowBookModal] = useState(false);
   const [showFriendModal, setShowFriendModal] = useState(false);
+  const [books, setBooks] = useState<Book[]>([]);
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Mock data - Replace with actual API calls
-  const mockBooks: Book[] = [
-    { book_id: '1', title: 'Atomic Habits', author_name: 'James Clear' },
-    { book_id: '2', title: 'Rich Dad Poor Dad', author_name: 'Robert Kiyosaki' },
-    { book_id: '3', title: 'Deep Work', author_name: 'Cal Newport' },
-  ];
+  useEffect(() => {
+    loadBooks();
+    loadFriends();
+  }, []);
 
-  const mockFriends: Friend[] = [
-    { user_id: '1', name: 'John Doe' },
-    { user_id: '2', name: 'Jane Smith' },
-    { user_id: '3', name: 'Mike Johnson' },
-  ];
+  const loadBooks = async () => {
+    try {
+      setLoading(true);
+      const libraryBooks = await getLibraryBooks();
+      setBooks(libraryBooks);
+    } catch (error) {
+      console.error('Error loading books:', error);
+      Alert.alert('Error', 'Failed to load books');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const handleLaunchSession = () => {
+  const loadFriends = async () => {
+    try {
+      // For now, use mock data since friends API may not be implemented
+      // TODO: Replace with actual friends API when available
+      const mockFriends: Friend[] = [
+        { user_id: '1', name: 'John Doe' },
+        { user_id: '2', name: 'Jane Smith' },
+        { user_id: '3', name: 'Mike Johnson' },
+      ];
+      setFriends(mockFriends);
+    } catch (error) {
+      console.error('Error loading friends:', error);
+    }
+  };
+
+  const handleLaunchSession = async () => {
     if (!sessionName || !selectedBook || selectedFriends.length === 0) {
-      alert('Please fill all fields');
+      Alert.alert('Missing Information', 'Please fill all fields');
       return;
     }
-    // Navigate to co-reading environment
-    navigation.navigate('ActiveCoReadingSession', {
-      sessionName,
-      book: selectedBook,
-      friends: selectedFriends,
-    });
+
+    try {
+      setSubmitting(true);
+      const session = await createCoReadingSession({
+        session_name: sessionName,
+        book_id: selectedBook.book_id,
+        participant_ids: selectedFriends.map(f => f.user_id),
+      });
+
+      // Navigate to active session
+      navigation.navigate('ActiveCoReadingSession', {
+        sessionId: session.session_id,
+        sessionName: session.session_name,
+        book: selectedBook,
+      });
+    } catch (error: any) {
+      console.error('Error creating session:', error);
+      Alert.alert('Error', error.response?.data?.error || 'Failed to create session');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -132,11 +176,18 @@ const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
         {/* --- Launch Button --- */}
         <View style={styles.footer}>
           <TouchableOpacity 
-            style={[styles.launchButton, (!sessionName || !selectedBook || selectedFriends.length === 0) && styles.launchButtonDisabled]}
+            style={[
+              styles.launchButton, 
+              (!sessionName || !selectedBook || selectedFriends.length === 0 || submitting) && styles.launchButtonDisabled
+            ]}
             onPress={handleLaunchSession}
-            disabled={!sessionName || !selectedBook || selectedFriends.length === 0}
+            disabled={!sessionName || !selectedBook || selectedFriends.length === 0 || submitting}
           >
-            <Text style={styles.launchButtonText}>Launch Session</Text>
+            {submitting ? (
+              <ActivityIndicator color={colors.text.dark} />
+            ) : (
+              <Text style={styles.launchButtonText}>Launch Session</Text>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -150,28 +201,37 @@ const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
                   <Icon name="close" size={24} color={colors.text.primary} />
                 </TouchableOpacity>
               </View>
-              <FlatList
-                data={mockBooks}
-                keyExtractor={(item) => item.book_id}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={styles.modalItem}
-                    onPress={() => {
-                      setSelectedBook(item);
-                      setShowBookModal(false);
-                    }}
-                  >
-                    <Icon name="book" size={24} color={colors.primary} />
-                    <View style={styles.modalItemText}>
-                      <Text style={styles.modalItemTitle}>{item.title}</Text>
-                      <Text style={styles.modalItemSubtitle}>{item.author_name}</Text>
-                    </View>
-                    {selectedBook?.book_id === item.book_id && (
-                      <Icon name="check-circle" size={24} color={colors.primary} />
-                    )}
-                  </TouchableOpacity>
-                )}
-              />
+              {loading ? (
+                <View style={styles.modalLoading}>
+                  <ActivityIndicator size="large" color={colors.primary} />
+                </View>
+              ) : (
+                <FlatList
+                  data={books}
+                  keyExtractor={(item) => item.book_id}
+                  renderItem={({ item }) => (
+                    <TouchableOpacity
+                      style={styles.modalItem}
+                      onPress={() => {
+                        setSelectedBook(item);
+                        setShowBookModal(false);
+                      }}
+                    >
+                      <Icon name="book" size={24} color={colors.primary} />
+                      <View style={styles.modalItemText}>
+                        <Text style={styles.modalItemTitle}>{item.title}</Text>
+                        <Text style={styles.modalItemSubtitle}>{item.author_name}</Text>
+                      </View>
+                      {selectedBook?.book_id === item.book_id && (
+                        <Icon name="check-circle" size={24} color={colors.primary} />
+                      )}
+                    </TouchableOpacity>
+                  )}
+                  ListEmptyComponent={
+                    <Text style={styles.emptyText}>No books in your library</Text>
+                  }
+                />
+              )}
             </View>
           </View>
         </Modal>
@@ -187,7 +247,7 @@ const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
                 </TouchableOpacity>
               </View>
               <FlatList
-                data={mockFriends}
+                data={friends}
                 keyExtractor={(item) => item.user_id}
                 renderItem={({ item }) => {
                   const isSelected = selectedFriends.some(f => f.user_id === item.user_id);
@@ -408,6 +468,18 @@ const styles = StyleSheet.create({
     color: colors.text.tertiary,
     fontSize: 13,
     marginTop: 2,
+  },
+  modalLoading: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyText: {
+    color: colors.text.tertiary,
+    fontSize: 14,
+    textAlign: 'center',
+    paddingVertical: 40,
   },
 });
 

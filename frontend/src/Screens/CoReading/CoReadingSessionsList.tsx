@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,23 +7,17 @@ import {
   TouchableOpacity,
   StatusBar,
   Image,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { colors } from '../../theme/colors';
-
-interface CoReadingSession {
-  session_id: string;
-  sessionName: string;
-  bookTitle: string;
-  bookAuthor: string;
-  bookCover?: string;
-  participants: number;
-  status: 'active' | 'paused' | 'completed';
-  currentChapter: number;
-  startedAt: string;
-  lastActivity: string;
-}
+import {
+  CoReadingSession,
+  getActiveCoReadingSessions,
+  getCompletedCoReadingSessions,
+} from '../../services/coReadingService';
 
 interface CoReadingSessionsListProps {
   navigation: any;
@@ -31,48 +25,49 @@ interface CoReadingSessionsListProps {
 
 const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
+  const [activeSessions, setActiveSessions] = useState<CoReadingSession[]>([]);
+  const [completedSessions, setCompletedSessions] = useState<CoReadingSession[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Mock data - Replace with actual API calls
-  const mockActiveSessions: CoReadingSession[] = [
-    {
-      session_id: '1',
-      sessionName: 'Evening Book Club',
-      bookTitle: 'Atomic Habits',
-      bookAuthor: 'James Clear',
-      participants: 3,
-      status: 'active',
-      currentChapter: 4,
-      startedAt: '2 days ago',
-      lastActivity: '5 minutes ago',
-    },
-    {
-      session_id: '2',
-      sessionName: 'Weekend Readers',
-      bookTitle: 'Deep Work',
-      bookAuthor: 'Cal Newport',
-      participants: 2,
-      status: 'paused',
-      currentChapter: 2,
-      startedAt: '1 week ago',
-      lastActivity: '2 hours ago',
-    },
-  ];
+  useEffect(() => {
+    loadSessions();
+  }, [activeTab]);
 
-  const mockCompletedSessions: CoReadingSession[] = [
-    {
-      session_id: '3',
-      sessionName: 'Morning Motivation',
-      bookTitle: 'Rich Dad Poor Dad',
-      bookAuthor: 'Robert Kiyosaki',
-      participants: 4,
-      status: 'completed',
-      currentChapter: 8,
-      startedAt: '3 weeks ago',
-      lastActivity: '1 week ago',
-    },
-  ];
+  const loadSessions = async () => {
+    setLoading(true);
+    try {
+      if (activeTab === 'active') {
+        const sessions = await getActiveCoReadingSessions();
+        setActiveSessions(sessions);
+      } else {
+        const sessions = await getCompletedCoReadingSessions();
+        setCompletedSessions(sessions);
+      }
+    } catch (error) {
+      console.error('Error loading sessions:', error);
+      Alert.alert('Error', 'Failed to load sessions');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const sessions = activeTab === 'active' ? mockActiveSessions : mockCompletedSessions;
+  const formatTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+    const diffWeeks = Math.floor(diffMs / 604800000);
+
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    return `${diffWeeks} week${diffWeeks > 1 ? 's' : ''} ago`;
+  };
+
+  const sessions = activeTab === 'active' ? activeSessions : completedSessions;
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -93,16 +88,21 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
       onPress={() => {
         if (item.status === 'active' || item.status === 'paused') {
           navigation.navigate('ActiveCoReadingSession', {
-            sessionName: item.sessionName,
-            book: { title: item.bookTitle, author_name: item.bookAuthor },
+            sessionId: item.session_id,
+            sessionName: item.session_name,
+            book: {
+              title: item.book_title || 'Untitled',
+              author_name: item.book_author_name || 'Unknown Author',
+              cover_image_url: item.book_cover_image_url,
+            },
           });
         }
       }}
     >
       {/* Book Cover Placeholder */}
       <View style={styles.bookCoverContainer}>
-        {item.bookCover ? (
-          <Image source={{ uri: item.bookCover }} style={styles.bookCover} />
+        {item.book_cover_image_url ? (
+          <Image source={{ uri: item.book_cover_image_url }} style={styles.bookCover} />
         ) : (
           <View style={styles.bookCoverPlaceholder}>
             <Icon name="book-open-variant" size={32} color={colors.primary} />
@@ -114,7 +114,7 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
       <View style={styles.sessionDetails}>
         <View style={styles.sessionHeader}>
           <Text style={styles.sessionName} numberOfLines={1}>
-            {item.sessionName}
+            {item.session_name}
           </Text>
           <View style={[styles.statusBadge, { backgroundColor: `${getStatusColor(item.status)}20` }]}>
             <View
@@ -130,26 +130,26 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
         </View>
 
         <Text style={styles.bookTitle} numberOfLines={1}>
-          {item.bookTitle}
+          {item.book_title || 'Untitled'}
         </Text>
         <Text style={styles.bookAuthor} numberOfLines={1}>
-          by {item.bookAuthor}
+          by {item.book_author_name || 'Unknown Author'}
         </Text>
 
         <View style={styles.sessionMeta}>
           <View style={styles.metaItem}>
             <Icon name="account-multiple" size={16} color={colors.text.tertiary} />
-            <Text style={styles.metaText}>{item.participants} readers</Text>
+            <Text style={styles.metaText}>{item.total_participants} readers</Text>
           </View>
           <View style={styles.metaDivider} />
           <View style={styles.metaItem}>
             <Icon name="book-open-page-variant" size={16} color={colors.text.tertiary} />
-            <Text style={styles.metaText}>Chapter {item.currentChapter}</Text>
+            <Text style={styles.metaText}>Chapter {item.current_chapter}</Text>
           </View>
           <View style={styles.metaDivider} />
           <View style={styles.metaItem}>
             <Icon name="clock-outline" size={16} color={colors.text.tertiary} />
-            <Text style={styles.metaText}>{item.lastActivity}</Text>
+            <Text style={styles.metaText}>{formatTimeAgo(item.updated_at)}</Text>
           </View>
         </View>
       </View>
@@ -222,17 +222,23 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
       </View>
 
       {/* Sessions List */}
-      <FlatList
-        data={sessions}
-        renderItem={renderSessionCard}
-        keyExtractor={(item) => item.session_id}
-        contentContainerStyle={[
-          styles.listContainer,
-          sessions.length === 0 && styles.listContainerEmpty,
-        ]}
-        ListEmptyComponent={renderEmptyState}
-        showsVerticalScrollIndicator={false}
-      />
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={sessions}
+          renderItem={renderSessionCard}
+          keyExtractor={(item) => item.session_id}
+          contentContainerStyle={[
+            styles.listContainer,
+            sessions.length === 0 && styles.listContainerEmpty,
+          ]}
+          ListEmptyComponent={renderEmptyState}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -414,7 +420,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     marginLeft: 8,
-  },
-});
+  },  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },});
 
 export default CoReadingSessionsList;
