@@ -818,3 +818,33 @@ CREATE INDEX idx_co_reading_notes_session ON co_reading_notes(session_id);
 CREATE INDEX idx_co_reading_notes_user ON co_reading_notes(user_id);
 CREATE INDEX idx_co_reading_notes_chapter ON co_reading_notes(chapter_number);
 CREATE INDEX idx_co_reading_notes_shared ON co_reading_notes(is_shared);
+
+-- Co-Reading Invitations Table
+CREATE TABLE IF NOT EXISTS co_reading_invitations (
+    invitation_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    session_id UUID NOT NULL REFERENCES co_reading_sessions(session_id) ON DELETE CASCADE,
+    inviter_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    invitee_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined')),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(session_id, invitee_id)
+);
+CREATE INDEX IF NOT EXISTS idx_co_reading_invitations_invitee ON co_reading_invitations(invitee_id);
+CREATE INDEX IF NOT EXISTS idx_co_reading_invitations_session ON co_reading_invitations(session_id);
+CREATE INDEX IF NOT EXISTS idx_co_reading_invitations_status ON co_reading_invitations(status);
+
+-- Friendships Table
+CREATE TABLE friendships (
+    friendship_id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    requester_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    addressee_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected', 'blocked')),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(requester_id, addressee_id)
+);
+
+CREATE INDEX idx_friendships_requester ON friendships(requester_id);
+CREATE INDEX idx_friendships_addressee ON friendships(addressee_id);
+CREATE INDEX idx_friendships_status ON friendships(status);
