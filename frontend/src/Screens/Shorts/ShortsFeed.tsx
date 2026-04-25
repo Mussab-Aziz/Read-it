@@ -18,6 +18,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { colors } from '../../theme';
 import BottomNav from '../../components/BottomNav';
+import ReadingOptionsModal from '../../components/ReadingOptionsModal';
 import shortsService, { ShortData, ShortComment } from '../../services/shortsService';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -40,6 +41,7 @@ const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   // Comments modal state
   const [showComments, setShowComments] = useState(false);
+  const [showReadingOptions, setShowReadingOptions] = useState(false);
   const [activeShortId, setActiveShortId] = useState<string | null>(null);
   const [comments, setComments] = useState<ShortComment[]>([]);
   const [commentText, setCommentText] = useState('');
@@ -251,6 +253,13 @@ const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             onNavigate={(screen, animation) =>
               navigation.navigate(screen as never, { animation } as never)
             }
+            onReadingPress={() => setShowReadingOptions(true)}
+          />
+
+          <ReadingOptionsModal
+            visible={showReadingOptions}
+            onClose={() => setShowReadingOptions(false)}
+            onSelectOption={(screen) => navigation.navigate(screen)}
           />
         </SafeAreaView>
       </SafeAreaProvider>
@@ -305,6 +314,13 @@ const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           onNavigate={(screen, animation) =>
             navigation.navigate(screen as never, { animation } as never)
           }
+          onReadingPress={() => setShowReadingOptions(true)}
+        />
+
+        <ReadingOptionsModal
+          visible={showReadingOptions}
+          onClose={() => setShowReadingOptions(false)}
+          onSelectOption={(screen) => navigation.navigate(screen)}
         />
 
         {/* Comments Modal */}

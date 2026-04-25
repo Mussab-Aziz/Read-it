@@ -45,6 +45,7 @@ import SummaryFeed from './src/Screens/BookSummary/SummaryFeed';
 import CoReaderCreationPage from './src/Screens/CoReading/CoReaderCreationPage';
 import ActiveCoReadingSession from './src/Screens/CoReading/ActiveCoReadingSession';
 import CoReadingSessionsList from './src/Screens/CoReading/CoReadingSessionsList';
+import FriendsPage from './src/Screens/Friends/FriendsPage';
 import MessagesHome from './src/Screens/Messages/MessagesHome';
 import ChatScreen from './src/Screens/Messages/Chatting';
 import FindUsers from './src/Screens/Messages/FindUsers';
@@ -100,6 +101,7 @@ export type RootStackParamList = {
     friends?: any[];
   };
   CoReadingSessionsList: undefined;
+  FriendsPage: undefined;
   MessagesHome: undefined;
   FindUsers: undefined;
   ChatScreen: { 
@@ -188,6 +190,7 @@ export default function App() {
             <Stack.Screen name="CoReaderCreationPage" component={CoReaderCreationPage} />
             <Stack.Screen name="ActiveCoReadingSession" component={ActiveCoReadingSession} />
             <Stack.Screen name="CoReadingSessionsList" component={CoReadingSessionsList} />
+            <Stack.Screen name="FriendsPage" component={FriendsPage} />
             <Stack.Screen name="MessagesHome" component={MessagesHome} />
             <Stack.Screen name="FindUsers" component={FindUsers} />
             <Stack.Screen name="ChatScreen" component={ChatScreen} />

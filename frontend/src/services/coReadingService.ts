@@ -114,7 +114,8 @@ export const getActiveCoReadingSessions = async (): Promise<CoReadingSession[]> 
     console.log('📡 Fetching active sessions from:', `${API_URL}/sessions/active`);
     const response = await axios.get(`${API_URL}/sessions/active`, config);
     console.log('✅ Active sessions response:', response.data);
-    return response.data.data || [];
+    console.log('✅ Number of sessions:', Array.isArray(response.data) ? response.data.length : 'NOT AN ARRAY');
+    return Array.isArray(response.data) ? response.data : (response.data.data || []);
   } catch (error: any) {
     console.error('❌ Error fetching active sessions:', error.response?.data || error.message);
     throw error;
@@ -125,7 +126,7 @@ export const getCompletedCoReadingSessions = async (): Promise<CoReadingSession[
   try {
     const config = await getAuthHeaders();
     const response = await axios.get(`${API_URL}/sessions/completed`, config);
-    return response.data.data || [];
+    return Array.isArray(response.data) ? response.data : (response.data.data || []);
   } catch (error: any) {
     console.error('❌ Error fetching completed sessions:', error.response?.data || error.message);
     throw error;
@@ -219,4 +220,47 @@ export const getSessionNotes = async (
 export const deleteNote = async (note_id: string): Promise<void> => {
   const config = await getAuthHeaders();
   await axios.delete(`${API_URL}/notes/${note_id}`, config);
+};
+
+// Invitation types
+export interface CoReadingInvitation {
+  invitation_id: string;
+  session_id: string;
+  inviter_id: string;
+  invitee_id: string;
+  status: 'pending' | 'accepted' | 'declined';
+  created_at: string;
+  updated_at: string;
+  session_name: string;
+  book_id: string;
+  book_title: string;
+  book_author_name: string;
+  book_cover_image_url?: string;
+  inviter_name: string;
+  inviter_profile_image_url?: string;
+}
+
+export const getPendingInvitations = async (): Promise<CoReadingInvitation[]> => {
+  try {
+    const config = await getAuthHeaders();
+    console.log('📩 Fetching pending invitations from:', `${API_URL}/invitations`);
+    const response = await axios.get(`${API_URL}/invitations`, config);
+    console.log('✅ Invitations response:', response.data);
+    console.log('✅ Number of invitations:', response.data.data?.length || 0);
+    return response.data.data || [];
+  } catch (error: any) {
+    console.error('❌ Error fetching invitations:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const acceptInvitation = async (invitation_id: string): Promise<string> => {
+  const config = await getAuthHeaders();
+  const response = await axios.put(`${API_URL}/invitations/${invitation_id}/accept`, {}, config);
+  return response.data.session_id;
+};
+
+export const declineInvitation = async (invitation_id: string): Promise<void> => {
+  const config = await getAuthHeaders();
+  await axios.put(`${API_URL}/invitations/${invitation_id}/decline`, {}, config);
 };

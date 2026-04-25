@@ -34,7 +34,7 @@ const READING_OPTIONS: ReadingOption[] = [
     label: 'Co-read',
     description: 'Start a collaborative reading session',
     icon: Users,
-    screen: 'CoReaderCreationPage',
+    screen: 'CoReadingSessionsList',
     accentColor: '#60A5FA',
   },
   {

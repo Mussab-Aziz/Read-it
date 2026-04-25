@@ -15,6 +15,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { ShoppingCart } from 'lucide-react-native';
 import Header from '../../components/Header';
 import BottomNav, { type TabId } from '../../components/BottomNav';
+import ReadingOptionsModal from '../../components/ReadingOptionsModal';
 import Icon from '../../components/Icon';
 import { colors } from '../../theme';
 import { getCartItems, removeFromCart, clearCart, type CartItem as ApiCartItem } from '../../features/cart/api/cartApi';
@@ -52,6 +53,7 @@ const CartPage: React.FC<CartPageProps> = ({
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('Cart');
+  const [showReadingOptions, setShowReadingOptions] = useState(false);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -154,6 +156,13 @@ const CartPage: React.FC<CartPageProps> = ({
           mode="reader"
           onTabPress={setActiveTab}
           onNavigate={(screen, animation) => navigation?.navigate(screen as never, { animation } as never)}
+          onReadingPress={() => setShowReadingOptions(true)}
+        />
+
+        <ReadingOptionsModal
+          visible={showReadingOptions}
+          onClose={() => setShowReadingOptions(false)}
+          onSelectOption={(screen) => navigation?.navigate(screen)}
         />
       </SafeAreaView>
     );
@@ -211,6 +220,13 @@ const CartPage: React.FC<CartPageProps> = ({
         mode="reader"
         onTabPress={setActiveTab}
         onNavigate={(screen, animation) => navigation?.navigate(screen as never, { animation } as never)}
+        onReadingPress={() => setShowReadingOptions(true)}
+      />
+
+      <ReadingOptionsModal
+        visible={showReadingOptions}
+        onClose={() => setShowReadingOptions(false)}
+        onSelectOption={(screen) => navigation?.navigate(screen)}
       />
     </SafeAreaView>
   );

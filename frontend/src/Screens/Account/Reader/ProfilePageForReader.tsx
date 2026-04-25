@@ -27,10 +27,12 @@ import {
   Trash2, 
   LogOut, 
   ChevronRight,
-  Book
+  Book,
+  Users
 } from 'lucide-react-native';
 import authService, { User as UserType } from '../../../services/authService';
 import BottomNav from '../../../components/BottomNav';
+import ReadingOptionsModal from '../../../components/ReadingOptionsModal';
 
 const { width } = Dimensions.get('window');
 
@@ -41,6 +43,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
   const [showPenNameModal, setShowPenNameModal] = useState(false);
   const [penName, setPenName] = useState('');
   const [switchingRole, setSwitchingRole] = useState(false);
+  const [showReadingOptions, setShowReadingOptions] = useState(false);
 
   useEffect(() => {
     loadUserData();
@@ -237,7 +240,8 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
         {/* Menu Items */}
         <View style={styles.menuContainer}>
           <MenuItem icon={Heart} label="My Books" onPress={() => navigation.navigate('ReaderLibrary')} />
-          <MenuItem icon={Upload} label="My Uploads" onPress={() => navigation.navigate('MyUploadsReader')} hasDivider />
+          <MenuItem icon={Upload} label="My Uploads" onPress={() => navigation.navigate('MyUploadsReader')} />
+          <MenuItem icon={Users} label="Friends" onPress={() => navigation.navigate('FriendsPage')} hasDivider />
           
           <MenuItem icon={Bell} label="Notification" onPress={() => navigation.navigate('NotificationPage')} />
           <MenuItem icon={Book} label="Genre Preferences" onPress={() => navigation.navigate('GenrePreferencesEdit')} />
@@ -257,6 +261,13 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
         activeTab="Profile"
         mode="reader"
         onNavigate={(screen, animation) => navigation.navigate(screen as never, { animation } as never)}
+        onReadingPress={() => setShowReadingOptions(true)}
+      />
+
+      <ReadingOptionsModal
+        visible={showReadingOptions}
+        onClose={() => setShowReadingOptions(false)}
+        onSelectOption={(screen) => navigation.navigate(screen)}
       />
 
       {/* Pen Name Modal */}

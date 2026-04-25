@@ -17,6 +17,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { colors } from '../../theme/colors';
 import { createCoReadingSession } from '../../services/coReadingService';
 import { getLibraryBooks } from '../../services/bookService';
+import { getFriends, Friend } from '../../services/friendService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width } = Dimensions.get('window');
@@ -33,12 +34,6 @@ interface Book {
   title: string;
   author_name: string;
   cover_image_url?: string;
-}
-
-interface Friend {
-  user_id: string;
-  name: string;
-  profile_image_url?: string;
 }
 
 const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
@@ -72,14 +67,8 @@ const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
 
   const loadFriends = async () => {
     try {
-      // For now, use mock data since friends API may not be implemented
-      // TODO: Replace with actual friends API when available
-      const mockFriends: Friend[] = [
-        { user_id: '1', name: 'John Doe' },
-        { user_id: '2', name: 'Jane Smith' },
-        { user_id: '3', name: 'Mike Johnson' },
-      ];
-      setFriends(mockFriends);
+      const data = await getFriends();
+      setFriends(data);
     } catch (error) {
       console.error('Error loading friends:', error);
     }
@@ -272,6 +261,15 @@ const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
                     </TouchableOpacity>
                   );
                 }}
+                ListEmptyComponent={
+                  <View style={{ padding: 24, alignItems: 'center', gap: 8 }}>
+                    <Icon name="account-group-outline" size={48} color={colors.text.tertiary} />
+                    <Text style={{ color: colors.text.secondary, fontSize: 15, fontWeight: '600' }}>No friends yet</Text>
+                    <Text style={{ color: colors.text.tertiary, fontSize: 13, textAlign: 'center' }}>
+                      Go to Profile → Friends to add people
+                    </Text>
+                  </View>
+                }
               />
             </View>
           </View>

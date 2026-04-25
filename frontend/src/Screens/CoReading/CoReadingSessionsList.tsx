@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,12 +11,17 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { colors } from '../../theme/colors';
 import {
   CoReadingSession,
+  CoReadingInvitation,
   getActiveCoReadingSessions,
   getCompletedCoReadingSessions,
+  getPendingInvitations,
+  acceptInvitation,
+  declineInvitation,
 } from '../../services/coReadingService';
 
 interface CoReadingSessionsListProps {
@@ -24,31 +29,104 @@ interface CoReadingSessionsListProps {
 }
 
 const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigation }) => {
-  const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
+  const [activeTab, setActiveTab] = useState<'active' | 'completed' | 'invitations'>('active');
   const [activeSessions, setActiveSessions] = useState<CoReadingSession[]>([]);
   const [completedSessions, setCompletedSessions] = useState<CoReadingSession[]>([]);
+  const [invitations, setInvitations] = useState<CoReadingInvitation[]>([]);
+  const [invitationCount, setInvitationCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadSessions();
-  }, [activeTab]);
-
-  const loadSessions = async () => {
+  const loadData = useCallback(async (tab?: 'active' | 'completed' | 'invitations') => {
+    const targetTab = tab || activeTab;
+    console.log('🔄 Loading data for tab:', targetTab);
     setLoading(true);
     try {
-      if (activeTab === 'active') {
+      // Always refresh invitation badge count
+      const pendingInvites = await getPendingInvitations();
+      setInvitationCount(pendingInvites.length);
+      console.log('📊 Invitation count:', pendingInvites.length);
+
+      if (targetTab === 'active') {
         const sessions = await getActiveCoReadingSessions();
+        console.log('📚 Active sessions loaded:', sessions.length);
         setActiveSessions(sessions);
-      } else {
+      } else if (targetTab === 'completed') {
         const sessions = await getCompletedCoReadingSessions();
+        console.log('✔️ Completed sessions loaded:', sessions.length);
         setCompletedSessions(sessions);
+      } else {
+        console.log('📩 Setting invitations:', pendingInvites.length);
+        setInvitations(pendingInvites);
       }
     } catch (error) {
-      console.error('Error loading sessions:', error);
-      Alert.alert('Error', 'Failed to load sessions');
+      console.error('❌ Error loading data:', error);
+      Alert.alert('Error', 'Failed to load data');
     } finally {
       setLoading(false);
     }
+  }, [activeTab]);
+
+  // Refresh whenever the screen comes into focus (covers back-navigation too)
+  useFocusEffect(
+    useCallback(() => {
+      console.log('🎯 Screen focused, reloading data...');
+      loadData();
+    }, [loadData])
+  );
+
+  // Also reload when the tab changes
+  useEffect(() => {
+    console.log('🔀 Tab changed to:', activeTab);
+    loadData(activeTab);
+  }, [activeTab, loadData]);
+
+  const handleAccept = async (invitation: CoReadingInvitation) => {
+    try {
+      const session_id = await acceptInvitation(invitation.invitation_id);
+      setInvitations(prev => prev.filter(i => i.invitation_id !== invitation.invitation_id));
+      setInvitationCount(prev => Math.max(0, prev - 1));
+      Alert.alert(
+        'Joined!',
+        `You joined "${invitation.session_name}"`,
+        [
+          {
+            text: 'Open Session',
+            onPress: () =>
+              navigation.navigate('ActiveCoReadingSession', {
+                sessionId: session_id,
+                sessionName: invitation.session_name,
+                book: {
+                  title: invitation.book_title,
+                  author_name: invitation.book_author_name,
+                  cover_image_url: invitation.book_cover_image_url,
+                },
+              }),
+          },
+          { text: 'Later', style: 'cancel' },
+        ]
+      );
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.error || 'Failed to accept invitation');
+    }
+  };
+
+  const handleDecline = async (invitation: CoReadingInvitation) => {
+    Alert.alert('Decline Invitation', `Decline "${invitation.session_name}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Decline',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await declineInvitation(invitation.invitation_id);
+            setInvitations(prev => prev.filter(i => i.invitation_id !== invitation.invitation_id));
+            setInvitationCount(prev => Math.max(0, prev - 1));
+          } catch (error: any) {
+            Alert.alert('Error', error.response?.data?.error || 'Failed to decline');
+          }
+        },
+      },
+    ]);
   };
 
   const formatTimeAgo = (dateString: string) => {
@@ -68,6 +146,44 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
   };
 
   const sessions = activeTab === 'active' ? activeSessions : completedSessions;
+
+  const renderInvitationCard = ({ item }: { item: CoReadingInvitation }) => (
+    <View style={styles.sessionCard}>
+      <View style={styles.bookCoverContainer}>
+        {item.book_cover_image_url ? (
+          <Image source={{ uri: item.book_cover_image_url }} style={styles.bookCover} />
+        ) : (
+          <View style={styles.bookCoverPlaceholder}>
+            <Icon name="book-open-variant" size={32} color={colors.primary} />
+          </View>
+        )}
+      </View>
+      <View style={[styles.sessionDetails, { flex: 1 }]}>
+        <Text style={styles.sessionName} numberOfLines={1}>{item.session_name}</Text>
+        <Text style={styles.bookTitle} numberOfLines={1}>{item.book_title}</Text>
+        <Text style={styles.bookAuthor} numberOfLines={1}>by {item.book_author_name}</Text>
+        <Text style={[styles.metaText, { marginTop: 4 }]}>
+          Invited by <Text style={{ color: colors.primary }}>{item.inviter_name}</Text>
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          <TouchableOpacity
+            style={[styles.inviteBtn, { backgroundColor: colors.primary }]}
+            onPress={() => handleAccept(item)}
+          >
+            <Icon name="check" size={14} color={colors.text.dark} />
+            <Text style={[styles.inviteBtnText, { color: colors.text.dark }]}>Accept</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.inviteBtn, { backgroundColor: colors.background.tertiary, borderWidth: 1, borderColor: colors.border.primary }]}
+            onPress={() => handleDecline(item)}
+          >
+            <Icon name="close" size={14} color={colors.text.secondary} />
+            <Text style={[styles.inviteBtnText, { color: colors.text.secondary }]}>Decline</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -163,14 +279,24 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
 
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
-      <Icon name="book-remove-multiple-outline" size={80} color={colors.text.tertiary} />
+      <Icon
+        name={activeTab === 'invitations' ? 'email-open-outline' : 'book-remove-multiple-outline'}
+        size={80}
+        color={colors.text.tertiary}
+      />
       <Text style={styles.emptyTitle}>
-        {activeTab === 'active' ? 'No Active Sessions' : 'No Completed Sessions'}
+        {activeTab === 'active'
+          ? 'No Active Sessions'
+          : activeTab === 'completed'
+          ? 'No Completed Sessions'
+          : 'No Pending Invitations'}
       </Text>
       <Text style={styles.emptySubtitle}>
         {activeTab === 'active'
           ? 'Start a new co-reading session to read with friends'
-          : 'Completed sessions will appear here'}
+          : activeTab === 'completed'
+          ? 'Completed sessions will appear here'
+          : 'When a friend invites you to co-read, it will appear here'}
       </Text>
       {activeTab === 'active' && (
         <TouchableOpacity
@@ -219,13 +345,41 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
           </Text>
           {activeTab === 'completed' && <View style={styles.tabIndicator} />}
         </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'invitations' && styles.tabActive]}
+          onPress={() => setActiveTab('invitations')}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Text style={[styles.tabText, activeTab === 'invitations' && styles.tabTextActive]}>
+              Invites
+            </Text>
+            {invitationCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{invitationCount}</Text>
+              </View>
+            )}
+          </View>
+          {activeTab === 'invitations' && <View style={styles.tabIndicator} />}
+        </TouchableOpacity>
       </View>
 
-      {/* Sessions List */}
+      {/* List */}
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
+      ) : activeTab === 'invitations' ? (
+        <FlatList
+          data={invitations}
+          renderItem={renderInvitationCard}
+          keyExtractor={(item) => item.invitation_id}
+          contentContainerStyle={[
+            styles.listContainer,
+            invitations.length === 0 && styles.listContainerEmpty,
+          ]}
+          ListEmptyComponent={renderEmptyState}
+          showsVerticalScrollIndicator={false}
+        />
       ) : (
         <FlatList
           data={sessions}
@@ -424,6 +578,33 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },});
+  },
+  badge: {
+    backgroundColor: colors.primary,
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: colors.text.dark,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  inviteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    gap: 4,
+  },
+  inviteBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+});
 
 export default CoReadingSessionsList;
