@@ -101,6 +101,27 @@ export interface CreateNoteDTO {
   is_shared: boolean;
 }
 
+// Co-Reading Invitation Entity
+export interface CoReadingInvitation {
+  invitation_id: string;
+  session_id: string;
+  inviter_id: string;
+  invitee_id: string;
+  status: 'pending' | 'accepted' | 'declined';
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface CoReadingInvitationWithDetails extends CoReadingInvitation {
+  session_name: string;
+  book_id: string;
+  book_title: string;
+  book_author_name: string;
+  book_cover_image_url?: string;
+  inviter_name: string;
+  inviter_profile_image_url?: string;
+}
+
 // WebSocket Event Types
 export interface SessionEvent {
   type: 'participant_joined' | 'participant_left' | 'location_updated' | 'note_added' | 'status_changed';

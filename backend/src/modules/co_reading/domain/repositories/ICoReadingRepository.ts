@@ -6,6 +6,8 @@ import {
   CoReadingProgress,
   CoReadingNote,
   CoReadingNoteWithUser,
+  CoReadingInvitation,
+  CoReadingInvitationWithDetails,
   CreateSessionDTO,
   UpdateSessionStatusDTO,
   UpdateParticipantLocationDTO,
@@ -36,4 +38,10 @@ export interface ICoReadingRepository {
   createNote(data: CreateNoteDTO): Promise<CoReadingNote>;
   getSessionNotes(session_id: string, chapter_number?: number): Promise<CoReadingNoteWithUser[]>;
   deleteNote(note_id: string, user_id: string): Promise<void>;
+
+  // Invitations
+  createInvitations(session_id: string, inviter_id: string, invitee_ids: string[]): Promise<void>;
+  getPendingInvitationsForUser(user_id: string): Promise<CoReadingInvitationWithDetails[]>;
+  getInvitationById(invitation_id: string): Promise<CoReadingInvitation | null>;
+  updateInvitationStatus(invitation_id: string, status: 'accepted' | 'declined'): Promise<void>;
 }

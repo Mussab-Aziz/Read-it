@@ -5,6 +5,8 @@ import {
   CoReadingProgress,
   CoReadingNote,
   CoReadingNoteWithUser,
+  CoReadingInvitation,
+  CoReadingInvitationWithDetails,
   CreateSessionDTO,
   UpdateSessionStatusDTO,
   UpdateParticipantLocationDTO,
@@ -32,7 +34,16 @@ export class CoReadingService {
       throw new Error('Duplicate participants found');
     }
 
-    return await this.repository.createSession(data);
+    // Create session with only the creator as participant; others get invitations
+    const inviteeIds = [...data.participant_ids];
+    const session = await this.repository.createSession({ ...data, participant_ids: [] });
+
+    // Send invitations to all requested participants
+    if (inviteeIds.length > 0) {
+      await this.repository.createInvitations(session.session_id, data.creator_id, inviteeIds);
+    }
+
+    return session;
   }
 
   async getSessionById(session_id: string, user_id: string): Promise<CoReadingSessionWithDetails> {
@@ -222,5 +233,29 @@ export class CoReadingService {
 
   async deleteNote(note_id: string, user_id: string): Promise<void> {
     await this.repository.deleteNote(note_id, user_id);
+  }
+
+  async getPendingInvitations(user_id: string): Promise<CoReadingInvitationWithDetails[]> {
+    return await this.repository.getPendingInvitationsForUser(user_id);
+  }
+
+  async acceptInvitation(invitation_id: string, user_id: string): Promise<string> {
+    const invitation = await this.repository.getInvitationById(invitation_id);
+    if (!invitation) throw new Error('Invitation not found');
+    if (invitation.invitee_id !== user_id) throw new Error('Not authorized to accept this invitation');
+    if (invitation.status !== 'pending') throw new Error('Invitation is no longer pending');
+
+    await this.repository.addParticipants(invitation.session_id, [user_id]);
+    await this.repository.updateInvitationStatus(invitation_id, 'accepted');
+    return invitation.session_id;
+  }
+
+  async declineInvitation(invitation_id: string, user_id: string): Promise<void> {
+    const invitation = await this.repository.getInvitationById(invitation_id);
+    if (!invitation) throw new Error('Invitation not found');
+    if (invitation.invitee_id !== user_id) throw new Error('Not authorized to decline this invitation');
+    if (invitation.status !== 'pending') throw new Error('Invitation is no longer pending');
+
+    await this.repository.updateInvitationStatus(invitation_id, 'declined');
   }
 }

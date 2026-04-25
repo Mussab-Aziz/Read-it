@@ -414,4 +414,53 @@ export class CoReadingController {
       res.status(500).json({ error: 'Internal server error' });
     }
   };
+
+  getPendingInvitations = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user_id = (req as any).user?.userId;
+      if (!user_id) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+      const invitations = await this.service.getPendingInvitations(user_id);
+      res.status(200).json({ data: invitations });
+    } catch (error: any) {
+      console.error('Error fetching invitations:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  };
+
+  acceptInvitation = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user_id = (req as any).user?.userId;
+      if (!user_id) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+      const { invitation_id } = req.params;
+      const session_id = await this.service.acceptInvitation(invitation_id, user_id);
+      res.status(200).json({ message: 'Invitation accepted', session_id });
+    } catch (error: any) {
+      console.error('Error accepting invitation:', error);
+      if (error.message === 'Invitation not found') { res.status(404).json({ error: error.message }); return; }
+      if (error.message.includes('Not authorized') || error.message.includes('no longer pending')) {
+        res.status(400).json({ error: error.message }); return;
+      }
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  };
+
+  declineInvitation = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user_id = (req as any).user?.userId;
+      if (!user_id) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+      const { invitation_id } = req.params;
+      await this.service.declineInvitation(invitation_id, user_id);
+      res.status(200).json({ message: 'Invitation declined' });
+    } catch (error: any) {
+      console.error('Error declining invitation:', error);
+      if (error.message === 'Invitation not found') { res.status(404).json({ error: error.message }); return; }
+      if (error.message.includes('Not authorized') || error.message.includes('no longer pending')) {
+        res.status(400).json({ error: error.message }); return;
+      }
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  };
 }

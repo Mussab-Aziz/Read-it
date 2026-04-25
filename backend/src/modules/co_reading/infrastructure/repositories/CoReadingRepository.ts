@@ -7,6 +7,8 @@ import {
   CoReadingProgress,
   CoReadingNote,
   CoReadingNoteWithUser,
+  CoReadingInvitation,
+  CoReadingInvitationWithDetails,
   CreateSessionDTO,
   UpdateSessionStatusDTO,
   UpdateParticipantLocationDTO,
@@ -329,6 +331,54 @@ export class CoReadingRepository implements ICoReadingRepository {
     await this.pool.query(
       'DELETE FROM co_reading_notes WHERE note_id = $1 AND user_id = $2',
       [note_id, user_id]
+    );
+  }
+
+  async createInvitations(session_id: string, inviter_id: string, invitee_ids: string[]): Promise<void> {
+    if (invitee_ids.length === 0) return;
+    const values = invitee_ids.map((_, i) => `($1, $2, $${i + 3})`).join(', ');
+    await this.pool.query(
+      `INSERT INTO co_reading_invitations (session_id, inviter_id, invitee_id)
+       VALUES ${values}
+       ON CONFLICT (session_id, invitee_id) DO NOTHING`,
+      [session_id, inviter_id, ...invitee_ids]
+    );
+  }
+
+  async getPendingInvitationsForUser(user_id: string): Promise<CoReadingInvitationWithDetails[]> {
+    const result = await this.pool.query<CoReadingInvitationWithDetails>(
+      `SELECT
+        i.*,
+        s.session_name,
+        s.book_id,
+        b.title as book_title,
+        b.author_name as book_author_name,
+        b.cover_image_url as book_cover_image_url,
+        u.name as inviter_name,
+        u.profile_image_url as inviter_profile_image_url
+       FROM co_reading_invitations i
+       JOIN co_reading_sessions s ON i.session_id = s.session_id
+       JOIN books b ON s.book_id = b.book_id
+       JOIN users u ON i.inviter_id = u.user_id
+       WHERE i.invitee_id = $1 AND i.status = 'pending'
+       ORDER BY i.created_at DESC`,
+      [user_id]
+    );
+    return result.rows;
+  }
+
+  async getInvitationById(invitation_id: string): Promise<CoReadingInvitation | null> {
+    const result = await this.pool.query<CoReadingInvitation>(
+      'SELECT * FROM co_reading_invitations WHERE invitation_id = $1',
+      [invitation_id]
+    );
+    return result.rows[0] || null;
+  }
+
+  async updateInvitationStatus(invitation_id: string, status: 'accepted' | 'declined'): Promise<void> {
+    await this.pool.query(
+      'UPDATE co_reading_invitations SET status = $1, updated_at = NOW() WHERE invitation_id = $2',
+      [status, invitation_id]
     );
   }
 }

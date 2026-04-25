@@ -28,4 +28,9 @@ router.post('/sessions/:session_id/notes', authenticateToken, controller.createN
 router.get('/sessions/:session_id/notes', authenticateToken, controller.getSessionNotes);
 router.delete('/notes/:note_id', authenticateToken, controller.deleteNote);
 
+// Invitations
+router.get('/invitations', authenticateToken, controller.getPendingInvitations);
+router.put('/invitations/:invitation_id/accept', authenticateToken, controller.acceptInvitation);
+router.put('/invitations/:invitation_id/decline', authenticateToken, controller.declineInvitation);
+
 export default router;
