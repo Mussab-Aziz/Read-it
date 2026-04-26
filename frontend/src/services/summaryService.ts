@@ -153,6 +153,18 @@ class SummaryService {
     const data = await this.parseResponse(response);
     return data.data.ownership;
   }
+
+  // ─── Search ──────────────────────────────────────────────────────────
+
+  async searchSummaries(query: string, limit = 10, offset = 0): Promise<SummaryData[]> {
+    const headers = await this.getAuthHeaders();
+    const response = await fetch(
+      `${API_ENDPOINTS.SUMMARIES.SEARCH}?q=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}`,
+      { headers },
+    );
+    const data = await this.parseResponse(response);
+    return data.data.summaries;
+  }
 }
 
 export default new SummaryService();

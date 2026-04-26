@@ -20,6 +20,7 @@ import {
   ChevronDown,
   Search,
   X,
+  Plus,
 } from 'lucide-react-native';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../../theme';
 import { moderateScale } from '../../utils/responsive';
@@ -38,6 +39,8 @@ const CreateShortScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const [filteredBooks, setFilteredBooks] = useState<BookOption[]>([]);
   const [bookSearchQuery, setBookSearchQuery] = useState('');
   const [showBookPicker, setShowBookPicker] = useState(false);
+  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [customBookTitle, setCustomBookTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const [posting, setPosting] = useState(false);
 
@@ -103,13 +106,23 @@ const CreateShortScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
     setTags(prev => prev.filter(t => t !== tagToRemove));
   };
 
+  const handleAddCustomBook = () => {
+    const trimmed = customBookTitle.trim();
+    if (!trimmed) return;
+    setSelectedBook({ title: trimmed, book_id: '', author_name: '', isCustom: true });
+    setCustomBookTitle('');
+    setShowCustomInput(false);
+    setShowBookPicker(false);
+  };
+
   const handlePost = async () => {
     if (!canPost || posting) return;
 
     setPosting(true);
     try {
       await shortsService.createShort({
-        book_id: selectedBook!.book_id,
+        book_id: selectedBook!.isCustom ? undefined : selectedBook!.book_id,
+        custom_book_title: selectedBook!.isCustom ? selectedBook!.title : undefined,
         quote_text: quote.trim(),
         tags: tags.length > 0 ? tags : undefined,
       });
@@ -298,21 +311,61 @@ const CreateShortScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
               )}
             </View>
 
-            {loading ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={colors.primary} />
-              </View>
+            {!showCustomInput ? (
+              <>
+                {loading ? (
+                  <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="large" color={colors.primary} />
+                  </View>
+                ) : (
+                  <>
+                    <TouchableOpacity
+                      style={styles.customBookButton}
+                      onPress={() => setShowCustomInput(true)}
+                      activeOpacity={0.7}
+                    >
+                      <Plus size={moderateScale(18)} color={colors.primary} />
+                      <Text style={styles.customBookButtonText}>
+                        Add a book not listed on Read-it
+                      </Text>
+                    </TouchableOpacity>
+                    <FlatList
+                      data={filteredBooks}
+                      keyExtractor={item => item.book_id}
+                      renderItem={renderBookItem}
+                      style={styles.bookList}
+                      ListEmptyComponent={
+                        <Text style={styles.emptyText}>No books found</Text>
+                      }
+                      showsVerticalScrollIndicator={false}
+                    />
+                  </>
+                )}
+              </>
             ) : (
-              <FlatList
-                data={filteredBooks}
-                keyExtractor={item => item.book_id}
-                renderItem={renderBookItem}
-                style={styles.bookList}
-                ListEmptyComponent={
-                  <Text style={styles.emptyText}>No books found</Text>
-                }
-                showsVerticalScrollIndicator={false}
-              />
+              <View style={styles.customInputRow}>
+                <TextInput
+                  style={styles.customBookInput}
+                  placeholder="Enter book title..."
+                  placeholderTextColor={colors.text.tertiary}
+                  value={customBookTitle}
+                  onChangeText={setCustomBookTitle}
+                  autoFocus
+                  maxLength={255}
+                  onSubmitEditing={handleAddCustomBook}
+                  returnKeyType="done"
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.customBookAddBtn,
+                    !customBookTitle.trim() && styles.customBookAddBtnDisabled,
+                  ]}
+                  onPress={handleAddCustomBook}
+                  disabled={!customBookTitle.trim()}
+                >
+                  <Text style={styles.customBookAddBtnText}>Add</Text>
+                </TouchableOpacity>
+              </View>
             )}
           </View>
         </View>
@@ -526,6 +579,56 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: spacing['3xl'],
     fontSize: moderateScale(fontSize.md),
+  },
+  customBookButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: moderateScale(spacing.md),
+    paddingVertical: moderateScale(spacing.sm),
+    borderTopWidth: 1,
+    borderTopColor: colors.border.primary,
+    gap: moderateScale(spacing.sm),
+  },
+  customBookButtonText: {
+    color: colors.primary,
+    fontWeight: fontWeight.semiBold,
+    fontSize: moderateScale(fontSize.sm),
+    flex: 1,
+  },
+  customInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: moderateScale(spacing.md),
+    paddingVertical: moderateScale(spacing.md),
+    gap: moderateScale(spacing.sm),
+    borderTopWidth: 1,
+    borderTopColor: colors.border.primary,
+  },
+  customBookInput: {
+    flex: 1,
+    paddingHorizontal: moderateScale(spacing.sm),
+    paddingVertical: moderateScale(spacing.xs),
+    backgroundColor: colors.background.secondary,
+    borderWidth: 1,
+    borderColor: colors.border.primary,
+    borderRadius: borderRadius.md,
+    color: colors.text.primary,
+    fontSize: moderateScale(fontSize.sm),
+  },
+  customBookAddBtn: {
+    paddingHorizontal: moderateScale(spacing.md),
+    paddingVertical: moderateScale(spacing.xs),
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.md,
+    justifyContent: 'center',
+  },
+  customBookAddBtnDisabled: {
+    backgroundColor: 'rgba(243, 189, 85, 0.3)',
+  },
+  customBookAddBtnText: {
+    color: colors.black,
+    fontWeight: fontWeight.semiBold,
+    fontSize: moderateScale(fontSize.xs),
   },
 });
 

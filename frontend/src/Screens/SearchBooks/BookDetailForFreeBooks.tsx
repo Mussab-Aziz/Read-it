@@ -11,10 +11,10 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen, CheckCircle } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../../config/api';
-import { getBookCoverUrl, formatPrice, addFreeBookToLibrary } from '../../services/bookService';
+import { getBookCoverUrl, formatPrice, addFreeBookToLibrary, getBookById, SummaryWithPages, getAuthorInfo } from '../../services/bookService';
 import savedBooksService from '../../services/savedBooksService';
 import { addToCart } from '../../features/cart/api/cartApi';
 import Toast from '../../components/Toast';
@@ -46,6 +46,8 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
   const params = route.params as RouteParams;
   const [activeTab, setActiveTab] = useState('about');
   const [book, setBook] = useState<Book | null>(params?.book || null);
+  const [summaries, setSummaries] = useState<SummaryWithPages[]>([]);
+  const [authorInfo, setAuthorInfo] = useState<{ publishedBooksCount: number } | null>(null);
   const [loading, setLoading] = useState(!params?.book);
   const [isSaved, setIsSaved] = useState(false);
   const [isAddingToLibrary, setIsAddingToLibrary] = useState(false);
@@ -63,27 +65,44 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
       // If book is already passed, no need to fetch
       if (params?.book) {
         setBook(params.book);
+        // Still fetch summaries and author info for the book
+        await Promise.all([
+          fetchSummaries(params.book.book_id),
+          fetchAuthorInfo(params.book.author_id)
+        ]);
         setLoading(false);
         return;
       }
 
-      // If only bookId is passed, fetch the book details
+      // If only bookId is passed, fetch the book details with summaries
       if (params?.bookId) {
-        const token = await AsyncStorage.getItem('token');
-        const response = await fetch(`${API_URL}/api/books/${params.bookId}`, {
-          headers: token ? {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          } : {
-            'Content-Type': 'application/json',
-          },
-        });
+        try {
+          const { book: fetchedBook, summaries: fetchedSummaries } = await getBookById(params.bookId);
+          setBook(fetchedBook);
+          setSummaries(fetchedSummaries);
+          // Fetch author info
+          await fetchAuthorInfo(fetchedBook.author_id);
+        } catch (error) {
+          console.error('Error fetching book with summaries:', error);
+          // Fallback to direct fetch
+          const token = await AsyncStorage.getItem('token');
+          const response = await fetch(`${API_URL}/api/books/${params.bookId}`, {
+            headers: token ? {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            } : {
+              'Content-Type': 'application/json',
+            },
+          });
 
-        const data = await response.json();
-        if (data.status === 'success') {
-          setBook(data.data.book);
-        } else {
-          Alert.alert('Error', 'Failed to load book details');
+          const data = await response.json();
+          if (data.status === 'success') {
+            setBook(data.data.book);
+            setSummaries(data.data.summaries || []);
+            await fetchAuthorInfo(data.data.book.author_id);
+          } else {
+            Alert.alert('Error', 'Failed to load book details');
+          }
         }
       }
     } catch (error) {
@@ -91,6 +110,26 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
       Alert.alert('Error', 'Failed to load book details');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchSummaries = async (bookId: string) => {
+    try {
+      const { summaries: fetchedSummaries } = await getBookById(bookId);
+      setSummaries(fetchedSummaries);
+    } catch (error) {
+      console.error('Error fetching summaries:', error);
+      setSummaries([]);
+    }
+  };
+
+  const fetchAuthorInfo = async (authorId: string) => {
+    try {
+      const info = await getAuthorInfo(authorId);
+      setAuthorInfo(info);
+    } catch (error) {
+      console.error('Error fetching author info:', error);
+      setAuthorInfo(null);
     }
   };
 
@@ -243,6 +282,39 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
           </View>
         </View>
 
+        {/* Summary Indicator */}
+        {summaries && summaries.length > 0 ? (
+          <TouchableOpacity 
+            style={styles.summaryIndicator}
+            onPress={() => navigation.navigate('SummaryReader', { 
+              summary: summaries[0],
+              bookTitle: book.title 
+            })}
+          >
+            <View style={styles.summaryContent}>
+              <CheckCircle size={20} color="#4CAF50" strokeWidth={2} />
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryTitle}>Free Summary Available</Text>
+                <Text style={styles.summarySubtitle}>
+                  {summaries.length} summary{summaries.length > 1 ? 'ies' : ''} • Tap to read
+                </Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.summaryIndicatorEmpty}>
+            <View style={styles.summaryContent}>
+              <BookOpen size={20} color="#9E9E9E" strokeWidth={2} />
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryTitle}>No Summary Available</Text>
+                <Text style={styles.summarySubtitle}>
+                  No preview summaries for this book yet
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
         {/* Tabs */}
         <View style={styles.tabsContainer}>
           <TouchableOpacity
@@ -325,7 +397,27 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
 
         {activeTab === 'owner' && (
           <View style={styles.content}>
-            <Text style={styles.placeholderText}>Owner information coming soon...</Text>
+            {authorInfo && authorInfo.userName ? (
+              <View style={styles.ownerInfoCard}>
+                <Text style={styles.ownerTitle}>Publisher Information</Text>
+                
+                <View style={styles.ownerDetailRow}>
+                  <Text style={styles.ownerLabel}>Name</Text>
+                  <Text style={styles.ownerValue}>{authorInfo.userName}</Text>
+                </View>
+                
+                <View style={styles.ownerDetailRow}>
+                  <Text style={styles.ownerLabel}>Books Published</Text>
+                  <Text style={styles.ownerValue}>
+                    {authorInfo.publishedBooksCount ?? 0}
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.ownerInfoCard}>
+                <Text style={styles.ownerNotFoundText}>Owner Information Not Found</Text>
+              </View>
+            )}
           </View>
         )}
 
@@ -547,6 +639,83 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#272828',
+  },
+  summaryIndicator: {
+    marginHorizontal: 16,
+    marginBottom: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: '#2A5F2A',
+    borderWidth: 1,
+    borderColor: '#4CAF50',
+  },
+  summaryIndicatorEmpty: {
+    marginHorizontal: 16,
+    marginBottom: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: '#424242',
+    borderWidth: 1,
+    borderColor: '#616161',
+  },
+  summaryContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  summaryText: {
+    flex: 1,
+  },
+  summaryTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFF',
+    marginBottom: 2,
+  },
+  summarySubtitle: {
+    fontSize: 12,
+    fontWeight: '400',
+    color: '#B0BEC5',
+  },
+  ownerInfoCard: {
+    backgroundColor: '#272828',
+    borderRadius: 12,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#3A3A3A',
+  },
+  ownerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFF',
+    marginBottom: 20,
+  },
+  ownerDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#3A3A3A',
+  },
+  ownerLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#B0BEC5',
+  },
+  ownerValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFF',
+  },
+  ownerNotFoundText: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#B0BEC5',
+    textAlign: 'center',
+    paddingVertical: 20,
   },
 });
 

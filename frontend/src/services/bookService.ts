@@ -32,7 +32,35 @@ interface BookResponse {
   status: string;
   data: {
     book: Book;
+    summaries?: SummaryWithPages[];
   };
+}
+
+export interface SummaryPage {
+  page_id: string;
+  summary_id: string;
+  page_number: number;
+  title: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SummaryWithPages {
+  summary_id: string;
+  user_id: string;
+  book_id: string | null;
+  custom_book_title: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  book_title: string;
+  book_cover_image_url?: string;
+  author_name: string;
+  user_name: string;
+  user_pen_name?: string;
+  user_profile_image_url?: string;
+  pages: SummaryPage[];
 }
 
 export const getPublishedBooks = async (limit?: number): Promise<Book[]> => {
@@ -137,6 +165,49 @@ export const getLibraryBooks = async (): Promise<Book[]> => {
     return books;
   } catch (error: any) {
     console.error('❌ Error loading library books:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getBookById = async (bookId: string): Promise<{ book: Book; summaries: SummaryWithPages[] }> => {
+  try {
+    const token = await AsyncStorage.getItem('token');
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+    const response = await axios.get<BookResponse>(
+      `${API_URL}/api/books/${bookId}`,
+      { headers }
+    );
+
+    const book = response.data?.data?.book;
+    const summaries = response.data?.data?.summaries || [];
+
+    if (!book) {
+      throw new Error('Book not found');
+    }
+
+    console.log(`✅ Book loaded with ${summaries.length} summaries`);
+    return { book, summaries };
+  } catch (error: any) {
+    console.error('❌ Error loading book:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getAuthorInfo = async (authorId: string): Promise<{ userName: string | null; publishedBooksCount: number }> => {
+  try {
+    const response = await axios.get<{
+      status: string;
+      data: { userName: string | null; publishedBooksCount: number };
+    }>(
+      `${API_URL}/api/books/author/${authorId}/info`
+    );
+
+    const { userName, publishedBooksCount } = response.data?.data || { userName: null, publishedBooksCount: 0 };
+    console.log(`✅ Author info loaded: ${userName} - ${publishedBooksCount} books`);
+    return { userName, publishedBooksCount };
+  } catch (error: any) {
+    console.error('❌ Error loading author info:', error.response?.data || error.message);
     throw error;
   }
 };

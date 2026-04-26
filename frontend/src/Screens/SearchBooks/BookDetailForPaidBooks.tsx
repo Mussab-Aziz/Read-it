@@ -10,7 +10,10 @@ import {
   Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen, CheckCircle } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_URL } from '../../config/api';
+import { getAuthorInfo } from '../../services/bookService';
 
 const { width } = Dimensions.get('window');
 
@@ -20,6 +23,9 @@ interface BookDetailsScreenProps {
 
 const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('about');
+  const [hasSummaries] = useState(true); // Mock data - in real app, fetch from backend
+  const [authorInfo, setAuthorInfo] = useState<{ publishedBooksCount: number } | null>(null);
+  const mockAuthorId = '550e8400-e29b-41d4-a716-446655440000'; // Mock author ID for demo
 
   // Initialize Animated Value
   const indicatorPosition = useRef(new Animated.Value(0)).current;
@@ -34,6 +40,21 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
       useNativeDriver: false,
     }).start();
   }, [activeTab, indicatorPosition]);
+
+  useEffect(() => {
+    // Fetch author info when component mounts
+    fetchAuthorInfo();
+  }, []);
+
+  const fetchAuthorInfo = async () => {
+    try {
+      const info = await getAuthorInfo(mockAuthorId);
+      setAuthorInfo(info);
+    } catch (error) {
+      console.error('Error fetching author info:', error);
+      setAuthorInfo(null);
+    }
+  };
 
   // FIX: Interpolate to pixel values for translateX based on screen width
   // Since there are 2 tabs, the distance to travel is half the screen width
@@ -82,6 +103,33 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
             <Text style={styles.price}>$10</Text>
           </View>
         </View>
+
+        {/* Summary Indicator */}
+        {hasSummaries ? (
+          <TouchableOpacity style={styles.summaryIndicator}>
+            <View style={styles.summaryContent}>
+              <CheckCircle size={20} color="#4CAF50" strokeWidth={2} />
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryTitle}>Free Summary Available</Text>
+                <Text style={styles.summarySubtitle}>
+                  1 summary • Tap to read
+                </Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.summaryIndicatorEmpty}>
+            <View style={styles.summaryContent}>
+              <BookOpen size={20} color="#9E9E9E" strokeWidth={2} />
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryTitle}>No Summary Available</Text>
+                <Text style={styles.summarySubtitle}>
+                  No preview summaries for this book yet
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
 
         {/* Tabs */}
         <View style={styles.tabContainer}>
@@ -163,8 +211,27 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
           </View>
         ) : (
           <View style={styles.contentSection}>
-            <Text style={styles.ownerInfo}>Owner's Information</Text>
-            <Text style={styles.placeholderText}>Information coming soon...</Text>
+            {authorInfo && authorInfo.userName ? (
+              <View style={styles.ownerInfoCard}>
+                <Text style={styles.ownerTitle}>Publisher Information</Text>
+                
+                <View style={styles.ownerDetailRow}>
+                  <Text style={styles.ownerLabel}>Name</Text>
+                  <Text style={styles.ownerValue}>{authorInfo.userName}</Text>
+                </View>
+                
+                <View style={styles.ownerDetailRow}>
+                  <Text style={styles.ownerLabel}>Books Published</Text>
+                  <Text style={styles.ownerValue}>
+                    {authorInfo.publishedBooksCount ?? 0}
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.ownerInfoCard}>
+                <Text style={styles.ownerNotFoundText}>Owner Information Not Found</Text>
+              </View>
+            )}
           </View>
         )}
 
@@ -367,6 +434,83 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#272828',
+  },
+  summaryIndicator: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: '#2A5F2A',
+    borderWidth: 1,
+    borderColor: '#4CAF50',
+  },
+  summaryIndicatorEmpty: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: '#424242',
+    borderWidth: 1,
+    borderColor: '#616161',
+  },
+  summaryContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  summaryText: {
+    flex: 1,
+  },
+  summaryTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFF',
+    marginBottom: 2,
+  },
+  summarySubtitle: {
+    fontSize: 12,
+    fontWeight: '400',
+    color: '#B0BEC5',
+  },
+  ownerInfoCard: {
+    backgroundColor: '#272828',
+    borderRadius: 12,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#3A3A3A',
+  },
+  ownerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFF',
+    marginBottom: 20,
+  },
+  ownerDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#3A3A3A',
+  },
+  ownerLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#B0BEC5',
+  },
+  ownerValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFF',
+  },
+  ownerNotFoundText: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#B0BEC5',
+    textAlign: 'center',
+    paddingVertical: 20,
   },
 });
 

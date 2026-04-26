@@ -9,6 +9,7 @@ const bookController = new BookController();
 // Public routes - no authentication required
 router.get('/published', bookController.getPublishedBooks);
 router.get('/book-of-the-day', bookController.getBookOfTheDay);
+router.get('/author/:authorId/info', bookController.getAuthorInfo);
 
 // Protected routes - require authentication
 router.post('/create', authenticateToken, bookController.createBook);

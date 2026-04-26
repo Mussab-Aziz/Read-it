@@ -153,7 +153,8 @@ CREATE TABLE saved_books (
 CREATE TABLE shorts (
     short_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    book_id UUID REFERENCES books(book_id) ON DELETE CASCADE,
+    custom_book_title VARCHAR(255),
     quote_text TEXT NOT NULL CHECK (char_length(quote_text) <= 500),
     likes_count INTEGER DEFAULT 0,
     comments_count INTEGER DEFAULT 0,
@@ -161,7 +162,8 @@ CREATE TABLE shorts (
     ranking_score DOUBLE PRECISION DEFAULT 0,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+    updated_at TIMESTAMP DEFAULT NOW(),
+    CONSTRAINT chk_short_book CHECK (book_id IS NOT NULL OR custom_book_title IS NOT NULL)
 );
 
 -- Short Tags (max 5 per short, enforced at app level)

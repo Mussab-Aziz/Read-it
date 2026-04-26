@@ -25,7 +25,8 @@ export interface ShortWithDetails extends Short {
 
 export interface CreateShortDTO {
   user_id: string;
-  book_id: string;
+  book_id?: string;
+  custom_book_title?: string;
   quote_text: string;
   tags?: string[];
 }

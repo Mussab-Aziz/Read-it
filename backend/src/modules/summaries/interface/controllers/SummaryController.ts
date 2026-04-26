@@ -218,4 +218,25 @@ export class SummaryController {
       next(error);
     }
   };
+
+  searchSummaries = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const searchQuery = req.query.q as string;
+      if (!searchQuery || searchQuery.trim().length === 0) {
+        return res.status(400).json({ status: 'error', message: 'Search query is required' });
+      }
+
+      const limit = parseInt(req.query.limit as string) || 10;
+      const offset = parseInt(req.query.offset as string) || 0;
+
+      const summaries = await this.summaryRepository.searchSummaries(searchQuery, limit, offset);
+
+      res.status(200).json({
+        status: 'success',
+        data: { summaries, limit, offset },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

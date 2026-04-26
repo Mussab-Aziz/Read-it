@@ -275,7 +275,7 @@ export default function LoginPage({ navigation }: LoginPageProps) {
               onPress={handleCreateAccount}
               activeOpacity={0.7}
             >
-              <Text style={styles.createAccountLink}>Create acoount</Text>
+              <Text style={styles.createAccountLink}>Create account</Text>
             </TouchableOpacity>
           </View>
         </View>

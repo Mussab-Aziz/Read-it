@@ -14,7 +14,6 @@ import {
   Menu,
   Search,
   MessageCircle,
-  ChevronRight,
   Bookmark,
 } from 'lucide-react-native';
 import BottomNav from '../../components/BottomNav';
@@ -53,8 +52,6 @@ function HomeScreen({ navigation }: { navigation: any }) {
   const [bookOfDay, setBookOfDay] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [showUploadOptions, setShowUploadOptions] = useState(false);
-  const recommendationsRef = React.useRef<FlatList>(null);
-  const popularRef = React.useRef<FlatList>(null);
 
   useEffect(() => {
     loadBooks();
@@ -78,10 +75,6 @@ function HomeScreen({ navigation }: { navigation: any }) {
   const renderBookItem = ({ item }: { item: Book }) => (
     <BookCard book={item} />
   );
-
-  const scrollToNext = (ref: React.RefObject<FlatList<any> | null>) => {
-    ref.current?.scrollToOffset({ offset: 300, animated: true });
-  };
 
   if (loading) {
     return (
@@ -129,13 +122,9 @@ function HomeScreen({ navigation }: { navigation: any }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Recommendations</Text>
-            <TouchableOpacity onPress={() => scrollToNext(recommendationsRef)}>
-              <ChevronRight size={29} color="#FDFCF7" />
-            </TouchableOpacity>
           </View>
 
           <FlatList
-            ref={recommendationsRef}
             data={books.slice(0, Math.floor(books.length / 2))}
             renderItem={renderBookItem}
             keyExtractor={(item) => `rec-${item.book_id}`}
@@ -150,13 +139,9 @@ function HomeScreen({ navigation }: { navigation: any }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Popular this Week</Text>
-            <TouchableOpacity onPress={() => scrollToNext(popularRef)}>
-              <ChevronRight size={29} color="#FDFCF7" />
-            </TouchableOpacity>
           </View>
 
           <FlatList
-            ref={popularRef}
             data={books.slice(Math.floor(books.length / 2))}
             renderItem={renderBookItem}
             keyExtractor={(item) => `pop-${item.book_id}`}

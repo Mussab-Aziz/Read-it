@@ -79,7 +79,7 @@ export class CoReadingRepository implements ICoReadingRepository {
         u.name as creator_name,
         u.profile_image_url as creator_profile_image_url
        FROM co_reading_sessions s
-       JOIN books b ON s.book_id = b.book_id
+       LEFT JOIN books b ON s.book_id = b.book_id
        JOIN users u ON s.creator_id = u.user_id
        WHERE s.session_id = $1`,
       [session_id]
@@ -99,7 +99,7 @@ export class CoReadingRepository implements ICoReadingRepository {
         u.profile_image_url as creator_profile_image_url
        FROM co_reading_sessions s
        JOIN co_reading_participants p ON s.session_id = p.session_id
-       JOIN books b ON s.book_id = b.book_id
+       LEFT JOIN books b ON s.book_id = b.book_id
        JOIN users u ON s.creator_id = u.user_id
        WHERE p.user_id = $1 
          AND s.status IN ('active', 'paused')
@@ -122,7 +122,7 @@ export class CoReadingRepository implements ICoReadingRepository {
         u.profile_image_url as creator_profile_image_url
        FROM co_reading_sessions s
        JOIN co_reading_participants p ON s.session_id = p.session_id
-       JOIN books b ON s.book_id = b.book_id
+       LEFT JOIN books b ON s.book_id = b.book_id
        JOIN users u ON s.creator_id = u.user_id
        WHERE p.user_id = $1 
          AND s.status = 'completed'

@@ -37,7 +37,8 @@ export interface ShortComment {
 }
 
 export interface CreateShortPayload {
-  book_id: string;
+  book_id?: string;
+  custom_book_title?: string;
   quote_text: string;
   tags?: string[];
 }
@@ -47,6 +48,7 @@ export interface BookOption {
   title: string;
   author_name: string;
   cover_image_url?: string;
+  isCustom?: boolean;
 }
 
 class ShortsService {

@@ -33,11 +33,16 @@ export class ShortsRepository implements IShortsRepository {
 
   async create(shortData: CreateShortDTO): Promise<Short> {
     const query = `
-      INSERT INTO shorts (user_id, book_id, quote_text)
-      VALUES ($1, $2, $3)
+      INSERT INTO shorts (user_id, book_id, custom_book_title, quote_text)
+      VALUES ($1, $2, $3, $4)
       RETURNING *
     `;
-    const values = [shortData.user_id, shortData.book_id, shortData.quote_text];
+    const values = [
+      shortData.user_id,
+      shortData.book_id || null,
+      shortData.custom_book_title || null,
+      shortData.quote_text,
+    ];
     const result = await this.db.query(query, values);
     const short = result.rows[0];
 
@@ -58,7 +63,7 @@ export class ShortsRepository implements IShortsRepository {
     const query = `
       SELECT 
         s.*,
-        b.title AS book_title,
+        COALESCE(b.title, s.custom_book_title) AS book_title,
         b.author_name AS book_author_name,
         b.cover_image_url AS book_cover_image_url,
         u.name AS user_name,
@@ -70,7 +75,7 @@ export class ShortsRepository implements IShortsRepository {
         ) AS tags
         ${currentUserId ? `, EXISTS(SELECT 1 FROM short_likes sl WHERE sl.short_id = s.short_id AND sl.user_id = $2) AS is_liked_by_user` : ''}
       FROM shorts s
-      JOIN books b ON s.book_id = b.book_id
+      LEFT JOIN books b ON s.book_id = b.book_id
       JOIN users u ON s.user_id = u.user_id
       WHERE s.short_id = $1 AND s.is_active = true
     `;
@@ -91,7 +96,7 @@ export class ShortsRepository implements IShortsRepository {
     const query = `
       SELECT 
         s.*,
-        b.title AS book_title,
+        COALESCE(b.title, s.custom_book_title) AS book_title,
         b.author_name AS book_author_name,
         b.cover_image_url AS book_cover_image_url,
         u.name AS user_name,
@@ -102,7 +107,7 @@ export class ShortsRepository implements IShortsRepository {
           '[]'::json
         ) AS tags
       FROM shorts s
-      JOIN books b ON s.book_id = b.book_id
+      LEFT JOIN books b ON s.book_id = b.book_id
       JOIN users u ON s.user_id = u.user_id
       WHERE s.user_id = $1 AND s.is_active = true
       ORDER BY s.created_at DESC
@@ -360,7 +365,7 @@ export class ShortsRepository implements IShortsRepository {
     const query = `
       SELECT 
         s.*,
-        b.title AS book_title,
+        COALESCE(b.title, s.custom_book_title) AS book_title,
         b.author_name AS book_author_name,
         b.cover_image_url AS book_cover_image_url,
         u.name AS user_name,
@@ -380,7 +385,7 @@ export class ShortsRepository implements IShortsRepository {
           (0.7 * random())
         ) AS final_score
       FROM shorts s
-      JOIN books b ON s.book_id = b.book_id
+      LEFT JOIN books b ON s.book_id = b.book_id
       JOIN users u ON s.user_id = u.user_id
       WHERE s.is_active = true
       ORDER BY final_score DESC, s.created_at DESC
@@ -424,7 +429,7 @@ export class ShortsRepository implements IShortsRepository {
       scored_shorts AS (
         SELECT 
           s.*,
-          b.title AS book_title,
+          COALESCE(b.title, s.custom_book_title) AS book_title,
           b.author_name AS book_author_name,
           b.cover_image_url AS book_cover_image_url,
           u.name AS user_name,
@@ -455,7 +460,7 @@ export class ShortsRepository implements IShortsRepository {
             + 0.2 * random() * 10
           ) AS final_score
         FROM shorts s
-        JOIN books b ON s.book_id = b.book_id
+        LEFT JOIN books b ON s.book_id = b.book_id
         JOIN users u ON s.user_id = u.user_id
         WHERE s.is_active = true
       )

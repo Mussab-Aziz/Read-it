@@ -168,7 +168,7 @@ export function extractChapters(manuscriptPath: string): Promise<ChapterInfo[]> 
             resolve(chaptersWithContent);
           }
         });
-      }
+      });
     });
 
     epub.on('error', (err: Error) => {
@@ -273,7 +273,7 @@ export function getChapterContent(manuscriptPath: string, chapterNumber: number)
             reject(new Error(`Chapter ${chapterNumber} not found (found ${validChapterCount} valid chapters)`));
           }
         });
-      }
+      });
     });
 
     epub.on('error', (err: Error) => {

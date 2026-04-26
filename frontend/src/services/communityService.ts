@@ -302,3 +302,32 @@ export const updateReportStatus = async (reportId: string, status: string, commu
   const headers = await getAuthHeaders();
   await axios.patch(API_ENDPOINTS.COMMUNITIES.UPDATE_REPORT(reportId), { status, communityId }, { headers });
 };
+
+export const deleteCommunity = async (communityId: string) => {
+  const headers = await getAuthHeaders();
+  await axios.delete(API_ENDPOINTS.COMMUNITIES.DELETE(communityId), { headers });
+};
+
+export interface CommunityMember {
+  member_id: string;
+  community_id: string;
+  user_id: string;
+  role: 'owner' | 'moderator' | 'member';
+  is_starred: boolean;
+  joined_at: string;
+  user_name: string;
+  user_pen_name?: string;
+  user_profile_image_url?: string;
+}
+
+export const getMembers = async (communityId: string, limit: number = 50, offset: number = 0): Promise<{ members: CommunityMember[]; limit: number; offset: number }> => {
+  const headers = await getAuthHeaders();
+  const response = await axios.get(API_ENDPOINTS.COMMUNITIES.GET_MEMBERS(communityId, limit, offset), { headers });
+  return response.data.data;
+};
+
+export const updateMemberRole = async (communityId: string, userId: string, role: 'member' | 'moderator') => {
+  const headers = await getAuthHeaders();
+  const response = await axios.patch(API_ENDPOINTS.COMMUNITIES.UPDATE_MEMBER_ROLE(communityId, userId), { role }, { headers });
+  return response.data.data.member;
+};

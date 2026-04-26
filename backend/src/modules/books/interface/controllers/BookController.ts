@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { CreateBookUseCase } from '../../application/usecases/CreateBookUseCase';
 import { BookRepository } from '../../infrastructure/repositories/BookRepository';
+import { SummaryRepository } from '../../../summaries/infrastructure/repositories/SummaryRepository';
 import { AuthRequest } from '../../../../shared/middleware/auth';
 import { NotificationService } from '../../../notifications/application/services/NotificationService';
 import { extractChapters, getChapterContent, getEpubMetadata } from '../../../../shared/services/epubParser';
@@ -8,10 +9,12 @@ import { extractChapters, getChapterContent, getEpubMetadata } from '../../../..
 export class BookController {
   private createBookUseCase: CreateBookUseCase;
   private bookRepository: BookRepository;
+  private summaryRepository: SummaryRepository;
   private notificationService: NotificationService;
 
   constructor() {
     this.bookRepository = new BookRepository();
+    this.summaryRepository = new SummaryRepository();
     this.createBookUseCase = new CreateBookUseCase(this.bookRepository);
     this.notificationService = new NotificationService();
   }
@@ -158,9 +161,18 @@ export class BookController {
         });
       }
 
+      // Fetch available summaries for this book
+      let summaries = [];
+      try {
+        summaries = await this.summaryRepository.findByBookId(bookId, 10, 0);
+      } catch (error) {
+        // If summaries fail to load, continue without them
+        console.warn('Failed to load summaries for book:', error);
+      }
+
       res.status(200).json({
         status: 'success',
-        data: { book },
+        data: { book, summaries },
       });
     } catch (error) {
       next(error);
@@ -260,6 +272,39 @@ export class BookController {
       res.status(200).json({
         status: 'success',
         data: { books },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getAuthorInfo = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { authorId } = req.params;
+
+      if (!authorId) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Author ID is required',
+        });
+      }
+
+      // Get author user name and published books count
+      const authorInfo = await this.bookRepository.getAuthorInfoWithUserDetails(authorId);
+
+      if (!authorInfo) {
+        return res.status(404).json({
+          status: 'error',
+          message: 'Author not found',
+        });
+      }
+
+      res.status(200).json({
+        status: 'success',
+        data: {
+          userName: authorInfo.userName,
+          publishedBooksCount: authorInfo.publishedBooksCount,
+        },
       });
     } catch (error) {
       next(error);

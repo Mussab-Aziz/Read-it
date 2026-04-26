@@ -253,6 +253,7 @@ export default function EditProfile({ navigation }: { navigation: any }) {
               onChangeText={(text) => setFormData({ ...formData, phone: text })}
               keyboardType="phone-pad"
             />
+            <Text style={styles.helperText}>Phone number is required for payouts</Text>
           </View>
 
           <View style={styles.inputGroup}>

@@ -8,6 +8,9 @@ const summaryController = new SummaryController();
 // All summary routes require authentication
 router.use(authenticateToken);
 
+// Search
+router.get('/search', summaryController.searchSummaries);
+
 // Feed
 router.get('/feed', summaryController.getFeed);
 

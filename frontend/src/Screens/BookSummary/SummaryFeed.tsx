@@ -9,9 +9,10 @@ import {
   RefreshControl,
   Image,
   Alert,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BookOpen, User, Clock, ChevronRight } from 'lucide-react-native';
+import { BookOpen, User, Clock, ChevronRight, Search, X } from 'lucide-react-native';
 import { colors, spacing, borderRadius, fontSize, fontWeight, fontFamily } from '../../theme';
 import { moderateScale } from '../../utils/responsive';
 import { Header } from '../../components';
@@ -26,6 +27,9 @@ const SummaryFeed: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchTimeoutId, setSearchTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     loadFeed();
@@ -46,6 +50,50 @@ const SummaryFeed: React.FC<{ navigation: any }> = ({ navigation }) => {
     }
   };
 
+  const handleSearch = useCallback((text: string) => {
+    setSearchQuery(text);
+
+    // Clear previous timeout
+    if (searchTimeoutId) {
+      clearTimeout(searchTimeoutId);
+    }
+
+    // If search is empty, load feed
+    if (text.trim().length === 0) {
+      setIsSearching(false);
+      setOffset(0);
+      loadFeed();
+      return;
+    }
+
+    // Set new timeout for debounced search
+    const timeoutId = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const results = await summaryService.searchSummaries(text, LIMIT, 0);
+        setSummaries(results);
+        setOffset(LIMIT);
+        setHasMore(results.length === LIMIT);
+      } catch (error: any) {
+        console.error('Failed to search summaries:', error?.message || error);
+        Alert.alert('Error', error?.message || 'Failed to search summaries.');
+      } finally {
+        setIsSearching(false);
+      }
+    }, 500);
+
+    setSearchTimeoutId(timeoutId);
+  }, [searchTimeoutId]);
+
+  const clearSearch = () => {
+    setSearchQuery('');
+    setIsSearching(false);
+    if (searchTimeoutId) {
+      clearTimeout(searchTimeoutId);
+    }
+    loadFeed();
+  };
+
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
@@ -64,7 +112,9 @@ const SummaryFeed: React.FC<{ navigation: any }> = ({ navigation }) => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
-      const more = await summaryService.getFeed(LIMIT, offset);
+      const more = isSearching
+        ? await summaryService.searchSummaries(searchQuery, LIMIT, offset)
+        : await summaryService.getFeed(LIMIT, offset);
       setSummaries(prev => [...prev, ...more]);
       setOffset(prev => prev + LIMIT);
       setHasMore(more.length === LIMIT);
@@ -180,12 +230,33 @@ const SummaryFeed: React.FC<{ navigation: any }> = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <Header title="Summaries" onBack={() => navigation.goBack()} />
 
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <View style={styles.searchInputWrapper}>
+          <Search size={moderateScale(18)} color={colors.text.tertiary} style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search summaries, authors..."
+            placeholderTextColor={colors.text.tertiary}
+            value={searchQuery}
+            onChangeText={handleSearch}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={clearSearch}>
+              <X size={moderateScale(18)} color={colors.text.tertiary} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
       {summaries.length === 0 ? (
         <View style={styles.centered}>
           <BookOpen size={moderateScale(64)} color={colors.text.tertiary} />
-          <Text style={styles.emptyTitle}>No summaries yet</Text>
+          <Text style={styles.emptyTitle}>
+            {searchQuery ? 'No summaries found' : 'No summaries yet'}
+          </Text>
           <Text style={styles.emptySubtitle}>
-            Published summaries will appear here.
+            {searchQuery ? 'Try a different search term' : 'Published summaries will appear here.'}
           </Text>
         </View>
       ) : (
@@ -230,6 +301,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
+  },
+  searchContainer: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  searchInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background.secondary,
+    borderRadius: borderRadius.lg,
+    paddingHorizontal: spacing.md,
+    height: moderateScale(44),
+  },
+  searchIcon: {
+    marginRight: spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    color: colors.text.primary,
+    fontSize: moderateScale(fontSize.md),
+    fontFamily: fontFamily.montserrat,
   },
   list: {
     padding: spacing.lg,

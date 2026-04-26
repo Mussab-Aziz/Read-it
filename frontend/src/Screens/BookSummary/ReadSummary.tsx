@@ -242,7 +242,7 @@ const getResponsiveStyles = (width: number) => {
       marginRight: spacing.xl,
     },
     contentCard: {
-      backgroundColor: '#4A4545',
+      backgroundColor: colors.background.card,
       borderRadius: borderRadius['2xl'],
       padding: moderateScale(24),
       minHeight: moderateScale(isSmall ? 400 : 480),
@@ -279,7 +279,7 @@ const getResponsiveStyles = (width: number) => {
       width: moderateScale(10),
       height: moderateScale(10),
       borderRadius: borderRadius.full,
-      backgroundColor: '#757575',
+      backgroundColor: colors.text.muted,
     },
     activeDot: {
       backgroundColor: colors.primary,
@@ -294,7 +294,7 @@ const getResponsiveStyles = (width: number) => {
       marginBottom: spacing.sm,
     },
     swipeText: {
-      color: '#757575',
+      color: colors.text.muted,
       fontSize: moderateScale(fontSize.sm),
       fontWeight: fontWeight.regular,
     },

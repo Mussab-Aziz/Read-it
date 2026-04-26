@@ -22,7 +22,9 @@ import {
   getPendingInvitations,
   acceptInvitation,
   declineInvitation,
+  deleteCoReadingSession,
 } from '../../services/coReadingService';
+import { getBookCoverUrl } from '../../services/bookService';
 
 interface CoReadingSessionsListProps {
   navigation: any;
@@ -129,6 +131,34 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
     ]);
   };
 
+  const handleDeleteSession = async (session: CoReadingSession) => {
+    Alert.alert(
+      'Delete Session',
+      `Are you sure you want to delete "${session.session_name}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteCoReadingSession(session.session_id);
+              // Refresh the sessions list
+              if (activeTab === 'active') {
+                setActiveSessions(prev => prev.filter(s => s.session_id !== session.session_id));
+              } else if (activeTab === 'completed') {
+                setCompletedSessions(prev => prev.filter(s => s.session_id !== session.session_id));
+              }
+              Alert.alert('Success', 'Session deleted successfully');
+            } catch (error: any) {
+              Alert.alert('Error', error.response?.data?.error || 'Failed to delete session');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -151,7 +181,7 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
     <View style={styles.sessionCard}>
       <View style={styles.bookCoverContainer}>
         {item.book_cover_image_url ? (
-          <Image source={{ uri: item.book_cover_image_url }} style={styles.bookCover} />
+          <Image source={{ uri: getBookCoverUrl(item.book_cover_image_url) }} style={styles.bookCover} />
         ) : (
           <View style={styles.bookCoverPlaceholder}>
             <Icon name="book-open-variant" size={32} color={colors.primary} />
@@ -218,7 +248,7 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
       {/* Book Cover Placeholder */}
       <View style={styles.bookCoverContainer}>
         {item.book_cover_image_url ? (
-          <Image source={{ uri: item.book_cover_image_url }} style={styles.bookCover} />
+          <Image source={{ uri: getBookCoverUrl(item.book_cover_image_url) }} style={styles.bookCover} />
         ) : (
           <View style={styles.bookCoverPlaceholder}>
             <Icon name="book-open-variant" size={32} color={colors.primary} />
@@ -270,10 +300,18 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
         </View>
       </View>
 
-      {/* Arrow */}
-      {item.status !== 'completed' && (
-        <Icon name="chevron-right" size={24} color={colors.text.tertiary} />
-      )}
+      {/* Arrow and Delete */}
+      <View style={styles.cardRightSection}>
+        {item.status !== 'completed' && (
+          <Icon name="chevron-right" size={24} color={colors.text.tertiary} />
+        )}
+        <TouchableOpacity
+          style={styles.deleteButton}
+          onPress={() => handleDeleteSession(item)}
+        >
+          <Icon name="delete-outline" size={20} color={colors.status.error} />
+        </TouchableOpacity>
+      </View>
     </TouchableOpacity>
   );
 
@@ -320,9 +358,7 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
           <Icon name="chevron-left" size={30} color={colors.text.primary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Co-Reading Sessions</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('CoReaderCreationPage')}>
-          <Icon name="plus-circle" size={30} color={colors.primary} />
-        </TouchableOpacity>
+        <View style={{ width: 30 }} />
       </View>
 
       {/* Tabs */}
@@ -393,6 +429,17 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
           showsVerticalScrollIndicator={false}
         />
       )}
+
+      {/* Floating Create Session Button */}
+      <View style={styles.bottomButtonContainer}>
+        <TouchableOpacity
+          style={styles.createSessionButton}
+          onPress={() => navigation.navigate('CoReaderCreationPage')}
+        >
+          <Icon name="plus" size={24} color={colors.text.dark} />
+          <Text style={styles.createSessionButtonText}>Create New Session</Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 };
@@ -458,23 +505,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: colors.background.secondary,
     borderRadius: 14,
-    padding: 14,
+    padding: 12,
     marginBottom: 14,
     borderWidth: 1,
     borderColor: colors.border.primary,
+    alignItems: 'center',
   },
   bookCoverContainer: {
-    marginRight: 14,
+    marginRight: 12,
+    flexShrink: 0,
   },
   bookCover: {
-    width: 70,
-    height: 100,
-    borderRadius: 8,
+    width: 60,
+    height: 85,
+    borderRadius: 6,
   },
   bookCoverPlaceholder: {
-    width: 70,
-    height: 100,
-    borderRadius: 8,
+    width: 60,
+    height: 85,
+    borderRadius: 6,
     backgroundColor: `${colors.primary}15`,
     justifyContent: 'center',
     alignItems: 'center',
@@ -593,6 +642,30 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
+  bottomButtonContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    backgroundColor: colors.background.primary,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.primary,
+    alignItems: 'center',
+  },
+  createSessionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 10,
+    gap: 6,
+    width: '100%',
+  },
+  createSessionButtonText: {
+    color: colors.text.dark,
+    fontSize: 14,
+    fontWeight: '700',
+  },
   inviteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -604,6 +677,15 @@ const styles = StyleSheet.create({
   inviteBtnText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  cardRightSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 8,
+    gap: 6,
+  },
+  deleteButton: {
+    padding: 4,
   },
 });
 

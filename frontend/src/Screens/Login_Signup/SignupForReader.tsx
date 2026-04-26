@@ -30,6 +30,7 @@ import { NavigationProp } from '@react-navigation/native';
 
 type RootStackParamList = {
   GenrePreferences: undefined;
+  LoginPage: undefined;
   CompleteProfile: {
     tempUserId: string;
     missingFields: string[];
@@ -116,6 +117,10 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
     }
 
     return isValid;
+  };
+
+  const handleLogin = () => {
+    navigation.navigate('LoginPage');
   };
 
   const handleSignUp = async () => {
@@ -334,6 +339,13 @@ export default function SignupForReader({ navigation }: SignupForReaderProps) {
             )}
           </TouchableOpacity>
 
+          {/* Login Link */}
+          <View style={styles.loginContainer}>
+            <Text style={styles.loginText}>Already have an account? </Text>
+            <TouchableOpacity onPress={handleLogin} activeOpacity={0.7}>
+              <Text style={[styles.loginText, styles.loginLink]}>Log in</Text>
+            </TouchableOpacity>
+          </View>
 
         </ScrollView>
       </KeyboardAvoidingView>
@@ -484,5 +496,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  loginContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  loginText: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: colors.white,
+  },
+  loginLink: {
+    color: colors.primary,
   },
 });

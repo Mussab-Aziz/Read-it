@@ -267,6 +267,20 @@ export class CommunityRepository implements ICommunityRepository {
     return result.rows[0]?.is_starred ?? false;
   }
 
+  async updateMemberRole(communityId: string, userId: string, role: 'member' | 'moderator'): Promise<CommunityMember> {
+    const query = `
+      UPDATE community_members 
+      SET role = $3
+      WHERE community_id = $1 AND user_id = $2
+      RETURNING *
+    `;
+    const result = await this.db.query(query, [communityId, userId, role]);
+    if (result.rows.length === 0) {
+      throw new Error('Member not found');
+    }
+    return result.rows[0];
+  }
+
   // ─── Posts ───────────────────────────────────────────────────────────
 
   async createPost(data: CreatePostDTO): Promise<CommunityPost> {

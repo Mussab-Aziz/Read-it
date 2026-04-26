@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
   RefreshControl,
+  Image,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +21,10 @@ import {
   getReportedPosts,
   updateReportStatus,
   deletePost,
+  deleteCommunity,
+  getMembers,
+  updateMemberRole,
+  CommunityMember,
   PostReportWithDetails,
   Community as APICommunity,
 } from '../../services/communityService';
@@ -34,7 +39,7 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
   const { width } = useWindowDimensions();
   const isSmall = width < 380;
 
-  const [activeTab, setActiveTab] = useState<'settings' | 'reports'>('settings');
+  const [activeTab, setActiveTab] = useState<'settings' | 'reports' | 'members'>('settings');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -45,11 +50,17 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
   const [approvalRequired, setApprovalRequired] = useState(false);
   const [memberCount, setMemberCount] = useState(0);
   const [originalData, setOriginalData] = useState({ name: '', description: '', isPrivate: false, approvalRequired: false });
+  const [currentUserRole, setCurrentUserRole] = useState<'owner' | 'moderator' | 'member' | null>(null);
 
   // Reports state
   const [reports, setReports] = useState<PostReportWithDetails[]>([]);
   const [loadingReports, setLoadingReports] = useState(false);
   const [reportFilter, setReportFilter] = useState<'pending' | 'reviewed' | 'dismissed'>('pending');
+  const [deleting, setDeleting] = useState(false);
+
+  // Members state
+  const [members, setMembers] = useState<CommunityMember[]>([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
 
   const loadCommunity = useCallback(async () => {
     if (!communityId) return;
@@ -62,6 +73,7 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
       setIsPrivate(c.is_private);
       setApprovalRequired(c.approval_required);
       setMemberCount(c.member_count);
+      setCurrentUserRole(data.member_role);
       setOriginalData({
         name: c.name,
         description: c.description || '',
@@ -88,6 +100,19 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
     }
   }, [communityId, reportFilter]);
 
+  const loadMembers = useCallback(async () => {
+    if (!communityId) return;
+    setLoadingMembers(true);
+    try {
+      const result = await getMembers(communityId);
+      setMembers(result.members);
+    } catch {
+      setMembers([]);
+    } finally {
+      setLoadingMembers(false);
+    }
+  }, [communityId]);
+
   useEffect(() => {
     loadCommunity();
   }, [loadCommunity]);
@@ -95,8 +120,10 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
   useEffect(() => {
     if (activeTab === 'reports') {
       loadReports();
+    } else if (activeTab === 'members') {
+      loadMembers();
     }
-  }, [activeTab, loadReports]);
+  }, [activeTab, loadReports, loadMembers]);
 
   const hasChanges =
     name !== originalData.name ||
@@ -129,6 +156,60 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleDeleteCommunity = () => {
+    Alert.alert(
+      'Delete Community',
+      'Are you sure you want to delete this community? This action cannot be undone. All posts and discussions will be permanently deleted.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await deleteCommunity(communityId);
+              Alert.alert('Success', 'Community deleted successfully', [
+                {
+                  text: 'OK',
+                  onPress: () => navigation?.navigate('CommunityPage'),
+                },
+              ]);
+            } catch (err: any) {
+              Alert.alert('Error', err.response?.data?.message || 'Failed to delete community');
+              setDeleting(false);
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const handleUpdateMemberRole = async (memberId: string, userId: string, currentRole: 'owner' | 'moderator' | 'member', memberName: string) => {
+    const newRole = currentRole === 'moderator' ? 'member' : 'moderator';
+    const roleLabel = newRole === 'moderator' ? 'Moderator' : 'Member';
+
+    Alert.alert(
+      `Make ${roleLabel}`,
+      `Are you sure you want to set ${memberName} as a ${roleLabel}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Confirm',
+          onPress: async () => {
+            try {
+              await updateMemberRole(communityId, userId, newRole);
+              await loadMembers();
+              Alert.alert('Success', `${memberName} is now a ${roleLabel}`);
+            } catch (err: any) {
+              Alert.alert('Error', err.response?.data?.message || 'Failed to update member role');
+            }
+          },
+        },
+      ],
+    );
   };
 
   const handleReportAction = (report: PostReportWithDetails, action: 'reviewed' | 'dismissed') => {
@@ -180,6 +261,54 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
     if (hours < 24) return `${hours}h ago`;
     const days = Math.floor(hours / 24);
     return `${days}d ago`;
+  };
+
+  const renderMember = ({ item }: { item: CommunityMember }) => {
+    const roleColors: Record<string, string> = {
+      owner: '#F3BD55',
+      moderator: '#FF9800',
+      member: '#9E9E9E',
+    };
+
+    const getRoleLabel = (role: string) => {
+      return role.charAt(0).toUpperCase() + role.slice(1);
+    };
+
+    return (
+      <View style={styles.memberCard}>
+        <View style={styles.memberInfo}>
+          {item.user_profile_image_url ? (
+            <Image source={{ uri: item.user_profile_image_url }} style={styles.memberAvatar} />
+          ) : (
+            <View style={[styles.memberAvatar, { backgroundColor: '#3A3734', justifyContent: 'center', alignItems: 'center' }]}>
+              <Ionicons name="person" size={20} color="#9E9E9E" />
+            </View>
+          )}
+          <View style={styles.memberDetails}>
+            <Text style={styles.memberName}>{item.user_pen_name || item.user_name}</Text>
+            <Text style={[styles.memberRole, { color: roleColors[item.role] }]}>{getRoleLabel(item.role)}</Text>
+          </View>
+        </View>
+
+        {currentUserRole === 'owner' && item.role !== 'owner' && (
+          <TouchableOpacity
+            style={styles.roleButton}
+            onPress={() =>
+              handleUpdateMemberRole(
+                item.member_id,
+                item.user_id,
+                item.role,
+                item.user_pen_name || item.user_name
+              )
+            }
+          >
+            <Text style={styles.roleButtonText}>
+              {item.role === 'moderator' ? 'Demote' : 'Make Mod'}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
   };
 
   const reasonLabels: Record<string, { label: string; color: string }> = {
@@ -299,6 +428,22 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
           />
           <Text style={[styles.tabText, activeTab === 'reports' && styles.activeTabText]}>Reports</Text>
         </TouchableOpacity>
+
+        {currentUserRole === 'owner' && (
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'members' && styles.activeTab]}
+            onPress={() => setActiveTab('members')}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name="people-outline"
+              size={isSmall ? 14 : 16}
+              color={activeTab === 'members' ? '#2A2825' : '#E0E0E0'}
+              style={{ marginRight: 4 }}
+            />
+            <Text style={[styles.tabText, activeTab === 'members' && styles.activeTabText]}>Members</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Content */}
@@ -312,12 +457,13 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Community Name</Text>
                 <TextInput
-                  style={styles.fieldInput}
+                  style={[styles.fieldInput, styles.disabledInput]}
                   value={name}
-                  onChangeText={setName}
+                  editable={false}
                   placeholderTextColor="#666"
                   maxLength={150}
                 />
+                <Text style={styles.fieldHint}>Community name is derived from the book name and cannot be changed</Text>
               </View>
 
               {/* Description */}
@@ -386,25 +532,29 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
                 )}
               </TouchableOpacity>
 
-              {/* Enter Community Button */}
-              <TouchableOpacity
-                style={styles.enterBtn}
-                onPress={() =>
-                  navigation?.navigate('CommunityFeed', {
-                    communityId,
-                    communityName: name,
-                  })
-                }
-                activeOpacity={0.8}
-              >
-                <Ionicons name="chatbubbles-outline" size={isSmall ? 16 : 18} color="#F3BD55" />
-                <Text style={styles.enterBtnText}>Enter Discussion Feed</Text>
-              </TouchableOpacity>
+              {/* Delete Community Button */}
+              {currentUserRole === 'owner' && (
+                <TouchableOpacity
+                  style={[styles.deleteBtn, deleting && styles.deleteBtnDisabled]}
+                  onPress={handleDeleteCommunity}
+                  disabled={deleting}
+                  activeOpacity={0.8}
+                >
+                  {deleting ? (
+                    <ActivityIndicator size="small" color="#FF6B6B" />
+                  ) : (
+                    <>
+                      <Ionicons name="trash-outline" size={isSmall ? 16 : 18} color="#FF6B6B" />
+                      <Text style={styles.deleteBtnText}>Delete Community</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
             </View>
           }
           showsVerticalScrollIndicator={false}
         />
-      ) : (
+      ) : activeTab === 'reports' ? (
         <>
           {/* Report Filter Tabs */}
           <View style={styles.filterRow}>
@@ -439,6 +589,29 @@ const CommunityManagePage: React.FC<CommunityManagePageProps> = ({ navigation, r
                   <Text style={styles.emptySubtitle}>
                     {reportFilter === 'pending' ? 'All clear! No posts have been reported.' : `No ${reportFilter} reports to show.`}
                   </Text>
+                </View>
+              }
+            />
+          )}
+        </>
+      ) : (
+        <>
+          {/* Members Tab */}
+          {loadingMembers ? (
+            <ActivityIndicator size="large" color="#F3BD55" style={{ marginTop: 40 }} />
+          ) : (
+            <FlatList
+              data={members}
+              renderItem={renderMember}
+              keyExtractor={item => item.member_id}
+              contentContainerStyle={[styles.listContent, members.length === 0 && { flex: 1 }]}
+              showsVerticalScrollIndicator={false}
+              refreshControl={<RefreshControl refreshing={loadingMembers} onRefresh={loadMembers} tintColor="#F3BD55" />}
+              ListEmptyComponent={
+                <View style={styles.emptyState}>
+                  <Ionicons name="people-outline" size={48} color="#9E9E9E" />
+                  <Text style={styles.emptyTitle}>No members</Text>
+                  <Text style={styles.emptySubtitle}>Community members will appear here</Text>
                 </View>
               }
             />
@@ -536,6 +709,11 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
     fontFamily: 'Inter',
   },
+  disabledInput: {
+    backgroundColor: '#2A2825',
+    color: '#9E9E9E',
+    borderColor: 'rgba(255,255,255,0.06)',
+  },
   fieldTextArea: {
     height: 100,
     textAlignVertical: 'top',
@@ -589,7 +767,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: 'Inter',
   },
-  enterBtn: {
+  deleteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -597,10 +775,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 14,
     borderWidth: 1.5,
-    borderColor: '#F3BD55',
+    borderColor: '#FF6B6B',
   },
-  enterBtnText: {
-    color: '#F3BD55',
+  deleteBtnDisabled: {
+    opacity: 0.5,
+  },
+  deleteBtnText: {
+    color: '#FF6B6B',
     fontSize: 15,
     fontWeight: '600',
     fontFamily: 'Inter',
@@ -716,6 +897,54 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
   reportActionText: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: 'Inter',
+  },
+  memberCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+  },
+  memberInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 12,
+  },
+  memberAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#3A3734',
+  },
+  memberDetails: {
+    flex: 1,
+  },
+  memberName: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '600',
+    fontFamily: 'Inter',
+  },
+  memberRole: {
+    fontSize: 12,
+    fontWeight: '500',
+    fontFamily: 'Inter',
+    marginTop: 2,
+  },
+  roleButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: 'rgba(243,189,85,0.15)',
+  },
+  roleButtonText: {
+    color: '#F3BD55',
     fontSize: 12,
     fontWeight: '600',
     fontFamily: 'Inter',

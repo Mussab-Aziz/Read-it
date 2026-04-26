@@ -10,6 +10,9 @@ import {
   LayoutAnimation,
   ActivityIndicator,
   RefreshControl,
+  TextInput,
+  Modal,
+  FlatList,
 } from 'react-native';
 import {
   ChevronLeft,
@@ -22,6 +25,7 @@ import {
   Star,
   Plus,
   ChevronRight,
+  X,
 } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
@@ -102,7 +106,8 @@ const CommunityRow: React.FC<{
   onToggleStar: () => void;
   onPress: () => void;
   isLast: boolean;
-}> = ({ community, isStarred, showStar, onToggleStar, onPress, isLast }) => (
+  showRightIcon?: boolean;
+}> = ({ community, isStarred, showStar, onToggleStar, onPress, isLast, showRightIcon = true }) => (
   <TouchableOpacity
     style={[styles.communityRow, !isLast && styles.communityRowBorder]}
     onPress={onPress}
@@ -119,26 +124,28 @@ const CommunityRow: React.FC<{
       </Text>
     </View>
 
-    {showStar ? (
-      <TouchableOpacity
-        onPress={onToggleStar}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        style={styles.starButton}
-      >
-        <Star
-          size={moderateScale(18)}
-          color={colors.primary}
-          strokeWidth={isStarred ? 0 : 1.5}
-          fill={isStarred ? colors.primary : 'none'}
+    {showRightIcon ? (
+      showStar ? (
+        <TouchableOpacity
+          onPress={onToggleStar}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={styles.starButton}
+        >
+          <Star
+            size={moderateScale(18)}
+            color={colors.primary}
+            strokeWidth={isStarred ? 0 : 1.5}
+            fill={isStarred ? colors.primary : 'none'}
+          />
+        </TouchableOpacity>
+      ) : (
+        <ChevronRight
+          size={moderateScale(16)}
+          color={colors.text.tertiary}
+          strokeWidth={1.5}
         />
-      </TouchableOpacity>
-    ) : (
-      <ChevronRight
-        size={moderateScale(16)}
-        color={colors.text.tertiary}
-        strokeWidth={1.5}
-      />
-    )}
+      )
+    ) : null}
   </TouchableOpacity>
 );
 
@@ -159,6 +166,8 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const [discoverList, setDiscoverList] = useState<Community[]>([]);
   const [moderatingList, setModeratingList] = useState<Community[]>([]);
   const [myList, setMyList] = useState<Community[]>([]);
+  const [searchVisible, setSearchVisible] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const fetchData = useCallback(async () => {
     try {
@@ -257,6 +266,23 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
     [navigation],
   );
 
+  const filterCommunitiesBySearch = (communities: Community[]) => {
+    if (!searchQuery.trim()) return communities;
+    const query = searchQuery.toLowerCase();
+    return communities.filter(
+      (community) =>
+        community.name.toLowerCase().includes(query) ||
+        community.bookTitle?.toLowerCase().includes(query) ||
+        community.bookAuthor?.toLowerCase().includes(query)
+    );
+  };
+
+  const searchResults = [
+    ...filterCommunitiesBySearch(discoverList).map((c) => ({ ...c, sectionId: 'discover' })),
+    ...filterCommunitiesBySearch(moderatingList).map((c) => ({ ...c, sectionId: 'moderating' })),
+    ...filterCommunitiesBySearch(myList).map((c) => ({ ...c, sectionId: 'yours' })),
+  ];
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* ── Header ── */}
@@ -271,7 +297,11 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
 
         <Text style={styles.headerTitle}>Community</Text>
 
-        <TouchableOpacity style={styles.headerIconBtn} activeOpacity={0.7}>
+        <TouchableOpacity 
+          style={styles.headerIconBtn} 
+          activeOpacity={0.7}
+          onPress={() => setSearchVisible(true)}
+        >
           <Search size={moderateScale(20)} color={colors.text.primary} strokeWidth={2} />
         </TouchableOpacity>
       </View>
@@ -339,6 +369,7 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
                         onToggleStar={() => toggleStar(starKey)}
                         onPress={() => handleCommunityPress(section.id, community)}
                         isLast={idx === section.communities.length - 1}
+                        showRightIcon={false}
                       />
                     );
                   })}
@@ -364,6 +395,72 @@ const CommunityScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
           <Text style={styles.createFabText}>Create Community</Text>
         </TouchableOpacity>
       </View>
+
+      {/* ── Search Modal ── */}
+      <Modal
+        visible={searchVisible}
+        animationType="slide"
+        onRequestClose={() => {
+          setSearchVisible(false);
+          setSearchQuery('');
+        }}
+      >
+        <SafeAreaView style={styles.searchContainer} edges={['top']}>
+          {/* Search Header */}
+          <View style={styles.searchHeader}>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search communities..."
+              placeholderTextColor={colors.text.tertiary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoFocus
+            />
+            <TouchableOpacity
+              onPress={() => {
+                setSearchVisible(false);
+                setSearchQuery('');
+              }}
+              style={styles.searchCloseBtn}
+            >
+              <X size={moderateScale(24)} color={colors.text.primary} strokeWidth={2} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Search Results */}
+          <FlatList
+            data={searchResults}
+            renderItem={({ item, index }) => (
+              <CommunityRow
+                community={item}
+                sectionId={item.sectionId}
+                isStarred={!!starred[`${item.sectionId}-${item.id}`]}
+                showStar={item.sectionId !== 'discover'}
+                onToggleStar={() =>
+                  toggleStar(`${item.sectionId}-${item.id}`)
+                }
+                onPress={() => {
+                  handleCommunityPress(item.sectionId, item);
+                  setSearchVisible(false);
+                  setSearchQuery('');
+                }}
+                isLast={index === searchResults.length - 1}
+                showRightIcon={false}
+              />
+            )}
+            keyExtractor={(item) => `${item.sectionId}-${item.id}`}
+            ListEmptyComponent={
+              <View style={styles.emptySearch}>
+                <Text style={styles.emptySearchText}>
+                  {searchQuery.trim() ? 'No communities found' : 'Start typing to search...'}
+                </Text>
+              </View>
+            }
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.searchResultsList}
+          />
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -518,6 +615,48 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(fontSize.md),
     fontWeight: fontWeight.bold,
     marginLeft: spacing.sm,
+  },
+
+  // ── Search Modal ──
+  searchContainer: {
+    flex: 1,
+    backgroundColor: colors.background.tertiary,
+  },
+  searchHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.background.secondary,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border.primary,
+    gap: spacing.md,
+  },
+  searchInput: {
+    flex: 1,
+    height: moderateScale(44),
+    backgroundColor: colors.background.card,
+    borderRadius: borderRadius.lg,
+    paddingHorizontal: spacing.md,
+    color: colors.text.primary,
+    fontSize: moderateScale(fontSize.md),
+  },
+  searchCloseBtn: {
+    padding: spacing.xs,
+  },
+  searchResultsList: {
+    paddingVertical: spacing.sm,
+  },
+  emptySearch: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: moderateScale(60),
+  },
+  emptySearchText: {
+    color: colors.text.tertiary,
+    fontSize: moderateScale(fontSize.md),
+    fontWeight: fontWeight.regular,
   },
 });
 

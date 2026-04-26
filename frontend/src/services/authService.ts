@@ -349,6 +349,36 @@ class AuthService {
     }
   }
 
+  // Complete profile with missing information
+  async completeProfile(data: { tempUserId: string; name?: string; phone?: string; penName?: string }): Promise<any> {
+    try {
+      const token = await this.getToken();
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+      const response = await fetch(API_ENDPOINTS.AUTH.UPDATE_PROFILE, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: data.name,
+          phone: data.phone,
+          pen_name: data.penName,
+        }),
+      });
+      const responseData = await this.parseJson(response);
+      if (responseData.status === 'success' && responseData.data?.user) {
+        await this.storeUser(responseData.data.user);
+      }
+      return responseData;
+    } catch (error) {
+      console.error('Complete profile error:', error);
+      throw error;
+    }
+  }
+
   // Check if user is authenticated
   async isAuthenticated(): Promise<boolean> {
     const token = await this.getToken();

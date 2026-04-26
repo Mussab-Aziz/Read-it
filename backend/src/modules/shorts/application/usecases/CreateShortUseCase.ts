@@ -9,13 +9,15 @@ export class CreateShortUseCase {
   async execute(shortData: CreateShortDTO): Promise<Short> {
     this.validateInput(shortData);
 
-    // Verify the book exists and is published
-    const bookResult = await pool.query(
-      'SELECT book_id, title FROM books WHERE book_id = $1 AND is_published = true',
-      [shortData.book_id]
-    );
-    if (bookResult.rows.length === 0) {
-      throw new NotFoundError('Book not found or not published');
+    // Verify the book exists and is published (only if book_id is provided)
+    if (shortData.book_id) {
+      const bookResult = await pool.query(
+        'SELECT book_id, title FROM books WHERE book_id = $1 AND is_published = true',
+        [shortData.book_id]
+      );
+      if (bookResult.rows.length === 0) {
+        throw new NotFoundError('Book not found or not published');
+      }
     }
 
     // Clean and validate tags
@@ -39,8 +41,16 @@ export class CreateShortUseCase {
       throw new ValidationError('Quote text must be 500 characters or less');
     }
 
-    if (!shortData.book_id) {
-      throw new ValidationError('Book selection is required');
+    if (!shortData.book_id && !shortData.custom_book_title) {
+      throw new ValidationError('Either a book selection or a custom book title is required');
+    }
+
+    if (shortData.custom_book_title && shortData.custom_book_title.trim().length === 0) {
+      throw new ValidationError('Custom book title cannot be empty');
+    }
+
+    if (shortData.custom_book_title && shortData.custom_book_title.length > 255) {
+      throw new ValidationError('Custom book title must be 255 characters or less');
     }
 
     if (shortData.tags && shortData.tags.length > 5) {

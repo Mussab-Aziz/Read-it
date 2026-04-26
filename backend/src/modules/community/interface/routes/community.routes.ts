@@ -25,6 +25,7 @@ router.post('/:communityId/join', communityController.joinCommunity);
 router.delete('/:communityId/leave', communityController.leaveCommunity);
 router.get('/:communityId/members', communityController.getMembers);
 router.post('/:communityId/star', communityController.toggleStar);
+router.patch('/:communityId/members/:userId/role', communityController.updateMemberRole);
 
 // Threads
 router.get('/:communityId/threads', communityController.getThreads);

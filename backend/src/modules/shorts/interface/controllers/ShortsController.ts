@@ -22,11 +22,12 @@ export class ShortsController {
         return res.status(401).json({ status: 'error', message: 'User not authenticated' });
       }
 
-      const { book_id, quote_text, tags } = req.body;
+      const { book_id, custom_book_title, quote_text, tags } = req.body;
 
       const short = await this.createShortUseCase.execute({
         user_id: userId,
-        book_id,
+        book_id: book_id || undefined,
+        custom_book_title: custom_book_title || undefined,
         quote_text,
         tags,
       });

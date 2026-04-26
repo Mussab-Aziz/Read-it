@@ -255,4 +255,44 @@ export class SummaryRepository implements ISummaryRepository {
     const result = await this.db.query(query, [userId]);
     return result.rows;
   }
+
+  async searchSummaries(query: string, limit: number = 10, offset: number = 0): Promise<SummaryWithPages[]> {
+    const searchTerm = `%${query}%`;
+    const summariesQuery = `
+      SELECT 
+        s.*,
+        COALESCE(b.title, s.custom_book_title) AS book_title,
+        b.cover_image_url AS book_cover_image_url,
+        COALESCE(b.author_name, u.pen_name, u.name) AS author_name,
+        u.name AS user_name,
+        u.pen_name AS user_pen_name,
+        u.profile_image_url AS user_profile_image_url
+      FROM summaries s
+      LEFT JOIN books b ON s.book_id = b.book_id
+      JOIN users u ON s.user_id = u.user_id
+      WHERE s.is_active = true AND (
+        LOWER(COALESCE(b.title, s.custom_book_title)) LIKE LOWER($1) OR
+        LOWER(COALESCE(u.pen_name, u.name)) LIKE LOWER($1)
+      )
+      ORDER BY s.created_at DESC
+      LIMIT $2 OFFSET $3
+    `;
+    const summariesResult = await this.db.query(summariesQuery, [searchTerm, limit, offset]);
+
+    const summaries: SummaryWithPages[] = [];
+    for (const row of summariesResult.rows) {
+      const pagesQuery = `
+        SELECT * FROM summary_pages
+        WHERE summary_id = $1
+        ORDER BY page_number ASC
+      `;
+      const pagesResult = await this.db.query(pagesQuery, [row.summary_id]);
+      summaries.push({
+        ...row,
+        pages: pagesResult.rows,
+      });
+    }
+
+    return summaries;
+  }
 }

@@ -299,6 +299,50 @@ export class CommunityController {
     }
   };
 
+  // ─── Update Member Role ─────────────────────────────────────────────
+
+  updateMemberRole = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { communityId, userId } = req.params;
+      const { role } = req.body;
+      const requesterId = req.user?.userId;
+
+      if (!requesterId) {
+        return res.status(401).json({ status: 'error', message: 'User not authenticated' });
+      }
+
+      // Only owner can assign roles
+      const requester = await this.communityRepository.getMember(communityId, requesterId);
+      if (!requester || requester.role !== 'owner') {
+        return res.status(403).json({ status: 'error', message: 'Only community owner can assign roles' });
+      }
+
+      // Cannot change owner's role
+      const targetMember = await this.communityRepository.getMember(communityId, userId);
+      if (!targetMember) {
+        return res.status(404).json({ status: 'error', message: 'Member not found' });
+      }
+
+      if (targetMember.role === 'owner') {
+        return res.status(400).json({ status: 'error', message: 'Cannot change owner\'s role' });
+      }
+
+      // Validate role
+      if (!['member', 'moderator'].includes(role)) {
+        return res.status(400).json({ status: 'error', message: 'Invalid role' });
+      }
+
+      const updatedMember = await this.communityRepository.updateMemberRole(communityId, userId, role);
+
+      res.status(200).json({
+        status: 'success',
+        data: { member: updatedMember },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   // ─── Create Post ──────────────────────────────────────────────────────
 
   createPost = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -844,17 +888,16 @@ export class CommunityController {
         return res.status(404).json({ status: 'error', message: 'Community not found' });
       }
 
-      // Only owner can edit
-      if (community.owner_id !== userId) {
-        const member = await this.communityRepository.getMember(communityId, userId);
-        if (!member || member.role !== 'owner') {
-          return res.status(403).json({ status: 'error', message: 'Only the community owner can edit settings' });
-        }
+      // Check if user is owner or moderator
+      const member = await this.communityRepository.getMember(communityId, userId);
+      if (!member || (member.role !== 'owner' && member.role !== 'moderator')) {
+        return res.status(403).json({ status: 'error', message: 'Only community owner or moderators can edit settings' });
       }
 
-      const { name, description, is_private, approval_required } = req.body;
+      // Community name is derived from book name and cannot be changed
+      const { description, is_private, approval_required } = req.body;
       const updated = await this.communityRepository.updateCommunity(communityId, {
-        name,
+        name: community.name,
         description,
         is_private,
         approval_required,

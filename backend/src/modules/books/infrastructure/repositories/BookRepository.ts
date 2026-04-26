@@ -218,4 +218,36 @@ export class BookRepository implements IBookRepository {
     const result = await this.db.query(query, [userId, bookId]);
     return result.rows.length > 0;
   }
+
+  async findPublishedByAuthorId(authorId: string): Promise<Book[]> {
+    const query = 'SELECT * FROM books WHERE author_id = $1 AND is_published = true ORDER BY created_at DESC';
+    const result = await this.db.query(query, [authorId]);
+    return result.rows;
+  }
+
+  async getAuthorPublishedBooksCount(authorId: string): Promise<number> {
+    const query = 'SELECT COUNT(*) FROM books WHERE author_id = $1 AND is_published = true';
+    const result = await this.db.query(query, [authorId]);
+    return parseInt(result.rows[0].count, 10);
+  }
+
+  async getAuthorInfoWithUserDetails(authorId: string): Promise<{ userName: string | null; publishedBooksCount: number } | null> {
+    const query = `
+      SELECT u.name, COUNT(b.book_id) as published_books_count
+      FROM users u
+      LEFT JOIN books b ON u.user_id = b.author_id AND b.is_published = true
+      WHERE u.user_id = $1
+      GROUP BY u.user_id, u.name
+    `;
+    const result = await this.db.query(query, [authorId]);
+    
+    if (!result.rows[0]) {
+      return null;
+    }
+
+    return {
+      userName: result.rows[0].name,
+      publishedBooksCount: parseInt(result.rows[0].published_books_count, 10),
+    };
+  }
 }

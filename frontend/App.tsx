@@ -64,6 +64,7 @@ export type RootStackParamList = {
   LoginPage: undefined;
   SignupForReader: undefined;
   SignupForAuthor: undefined;
+  CompleteProfile: { tempUserId: string; missingFields: string[]; userData: any; role: 'reader' | 'author' };
   GenrePreferences: { userId?: string };
   ForgotPassword: undefined;
   ResetPasswordPage: { email: string };

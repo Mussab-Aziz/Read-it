@@ -37,6 +37,7 @@ export interface ICommunityRepository {
   getMember(communityId: string, userId: string): Promise<CommunityMember | null>;
   getMembers(communityId: string, limit: number, offset: number): Promise<CommunityMemberWithUser[]>;
   toggleStar(communityId: string, userId: string): Promise<boolean>;
+  updateMemberRole(communityId: string, userId: string, role: 'member' | 'moderator'): Promise<CommunityMember>;
 
   // Threads
   createThread(data: CreateThreadDTO): Promise<CommunityThread>;

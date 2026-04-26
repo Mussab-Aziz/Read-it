@@ -28,6 +28,7 @@ export const API_ENDPOINTS = {
     MY_READER_UPLOADS: `${API_BASE_URL}/books/my-reader-uploads`,
     CREATE_READER_UPLOAD: `${API_BASE_URL}/books/create`,
     GET_BY_ID: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
+    AUTHOR_INFO: (authorId: string) => `${API_BASE_URL}/books/author/${authorId}/info`,
     UPDATE: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
     UPLOAD_COVER: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-cover`,
     UPLOAD_MANUSCRIPT: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-manuscript`,
@@ -87,6 +88,7 @@ export const API_ENDPOINTS = {
   },
   SUMMARIES: {
     FEED: `${API_BASE_URL}/summaries/feed`,
+    SEARCH: `${API_BASE_URL}/summaries/search`,
     CREATE: `${API_BASE_URL}/summaries/create`,
     MY_SUMMARIES: `${API_BASE_URL}/summaries/my-summaries`,
     MY_BOOKS: `${API_BASE_URL}/summaries/my-books`,
@@ -130,6 +132,8 @@ export const API_ENDPOINTS = {
     REPORT_POST: (postId: string) => `${API_BASE_URL}/communities/posts/${postId}/report`,
     REPORTED_POSTS: (communityId: string) => `${API_BASE_URL}/communities/${communityId}/reports`,
     UPDATE_REPORT: (reportId: string) => `${API_BASE_URL}/communities/reports/${reportId}`,
+    GET_MEMBERS: (communityId: string, limit: number, offset: number) => `${API_BASE_URL}/communities/${communityId}/members?limit=${limit}&offset=${offset}`,
+    UPDATE_MEMBER_ROLE: (communityId: string, userId: string) => `${API_BASE_URL}/communities/${communityId}/members/${userId}/role`,
   },
   MESSAGES: {
     CONVERSATIONS: `${API_BASE_URL}/messages/conversations`,

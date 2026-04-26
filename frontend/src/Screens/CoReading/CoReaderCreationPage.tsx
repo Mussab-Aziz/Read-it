@@ -89,7 +89,7 @@ const CreateCoReadingPage: React.FC = ({ navigation }: any) => {
       });
 
       // Navigate to active session
-      navigation.navigate('ActiveCoReadingSession', {
+      navigation.replace('ActiveCoReadingSession', {
         sessionId: session.session_id,
         sessionName: session.session_name,
         book: selectedBook,

@@ -12,7 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MessageSquarePlus, Search, CheckCheck, X } from 'lucide-react-native';
+import { MessageSquarePlus, Search, CheckCheck, X, ChevronLeft } from 'lucide-react-native';
 import { messageService, Conversation, MessageRequest } from '../../services/messageService';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -34,6 +34,8 @@ const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messageRequests, setMessageRequests] = useState<MessageRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
 
   const loadData = async () => {
     try {
@@ -163,21 +165,45 @@ const Messages: React.FC<{ navigation?: any }> = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerSpacer} />
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation?.goBack()}
+        >
+          <ChevronLeft size={isSmallScreen ? 24 : 28} color="#FFF" />
+        </TouchableOpacity>
 
         <Text style={styles.headerTitle}>Messages</Text>
 
-        <TouchableOpacity style={styles.searchButton}>
+        <TouchableOpacity 
+          style={styles.searchButton}
+          onPress={() => setShowSearch(!showSearch)}
+        >
           <Search size={isSmallScreen ? 24 : 28} color="#FFF" />
         </TouchableOpacity>
       </View>
+
+      {/* Search Bar */}
+      {showSearch && (
+        <View style={styles.searchContainer}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search conversations..."
+            placeholderTextColor="#9C9C9C"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            autoFocus
+          />
+        </View>
+      )}
 
       {/* Content */}
       {loading ? (
         <ActivityIndicator size="large" color="#F3BD55" style={{ marginTop: 50 }} />
       ) : (
         <FlatList
-          data={conversations}
+          data={conversations.filter(conv => 
+            conv.participant_name.toLowerCase().includes(searchQuery.toLowerCase())
+          )}
           renderItem={renderMessageItem}
           keyExtractor={(item) => item.conversation_id}
           showsVerticalScrollIndicator={false}
@@ -239,9 +265,10 @@ const getResponsiveStyles = (width: number) => {
       paddingVertical: isSmall ? 12 : 14,
       height: isSmall ? 56 : 60,
     },
-    headerSpacer: {
+    backButton: {
       padding: 4,
       width: isSmall ? 36 : 40,
+      alignItems: 'flex-start',
     },
     headerTitle: {
       color: '#FFF',
@@ -255,6 +282,24 @@ const getResponsiveStyles = (width: number) => {
       padding: 4,
       width: isSmall ? 36 : 40,
       alignItems: 'flex-end',
+    },
+    searchContainer: {
+      backgroundColor: '#2A2A2A',
+      paddingHorizontal: isSmall ? 12 : 16,
+      paddingVertical: isSmall ? 8 : 10,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(230, 167, 65, 0.3)',
+    },
+    searchInput: {
+      backgroundColor: '#3A3A3A',
+      color: '#FFF',
+      fontSize: isSmall ? 14 : 16,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: '#E6A741',
+      fontFamily: 'Inter',
     },
     listContent: {
       paddingBottom: isSmall ? 80 : 90,

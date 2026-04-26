@@ -31,11 +31,23 @@ const colors = {
 type CompleteProfileProps = NativeStackScreenProps<RootStackParamList, 'CompleteProfile'>;
 
 export default function CompleteProfile({ navigation, route }: CompleteProfileProps) {
-  const { tempUserId, missingFields, userData, role } = route.params;
+  // Validate route params
+  const params = route?.params as any;
+  if (!params?.tempUserId || !params?.missingFields || !params?.userData || !params?.role) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={styles.errorText}>Invalid navigation data. Please try again.</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-  const [name, setName] = useState(userData.name || '');
+  const { tempUserId, missingFields, userData, role } = params;
+
+  const [name, setName] = useState(userData?.name || '');
   const [phone, setPhone] = useState('');
-  const [penName, setPenName] = useState('');
+  const [penName, setPenName] = useState(userData?.penName || '');
   const [loading, setLoading] = useState(false);
 
   // Error states
@@ -43,9 +55,9 @@ export default function CompleteProfile({ navigation, route }: CompleteProfilePr
   const [phoneError, setPhoneError] = useState('');
   const [penNameError, setPenNameError] = useState('');
 
-  const needsName = missingFields.includes('name');
-  const needsPhone = missingFields.includes('phone');
-  const needsPenName = role === 'author' && !penName;
+  const needsName = missingFields?.includes('name') ?? false;
+  const needsPhone = missingFields?.includes('phone') ?? false;
+  const needsPenName = role === 'author' && !penName.trim();
 
   const validateForm = (): boolean => {
     let isValid = true;
@@ -74,10 +86,10 @@ export default function CompleteProfile({ navigation, route }: CompleteProfilePr
     }
 
     // Validate pen name for authors
-    if (needsPenName) {
+    if (role === 'author' && !penName.trim()) {
       setPenNameError('Pen name is required for authors');
       isValid = false;
-    } else if (role === 'author' && penName && penName.trim().length < 2) {
+    } else if (role === 'author' && penName.trim().length < 2) {
       setPenNameError('Pen name must be at least 2 characters');
       isValid = false;
     }
@@ -94,14 +106,16 @@ export default function CompleteProfile({ navigation, route }: CompleteProfilePr
     try {
       const response = await authService.completeProfile({
         tempUserId,
-        name: needsName ? name : undefined,
-        phone: needsPhone ? phone : undefined,
-        penName: role === 'author' ? penName : undefined,
+        name: needsName ? name.trim() : undefined,
+        phone: needsPhone ? phone.trim() : undefined,
+        penName: role === 'author' ? penName.trim() : undefined,
       });
 
-      if (response.status === 'success') {
+      if (response?.status === 'success') {
         // Navigate to genre preferences
         navigation.navigate('GenrePreferences', { userId: tempUserId });
+      } else {
+        throw new Error(response?.message || 'Failed to complete profile. Please try again.');
       }
     } catch (error: any) {
       const errorMessage = error?.message || 'Failed to complete profile. Please try again.';
@@ -123,7 +137,7 @@ export default function CompleteProfile({ navigation, route }: CompleteProfilePr
           showsVerticalScrollIndicator={false}
         >
           {/* Profile Image */}
-          {userData.profileImage && (
+          {userData?.profileImage && (
             <View style={styles.profileImageContainer}>
               <Image
                 source={{ uri: userData.profileImage }}
@@ -138,7 +152,7 @@ export default function CompleteProfile({ navigation, route }: CompleteProfilePr
           </Text>
 
           {/* Email Display (if available) */}
-          {userData.email && (
+          {userData?.email && (
             <View style={styles.infoContainer}>
               <Ionicons name="mail" size={20} color={colors.primary} />
               <Text style={styles.infoText}>{userData.email}</Text>
