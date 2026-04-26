@@ -88,8 +88,12 @@ export function extractChapters(manuscriptPath: string): Promise<ChapterInfo[]> 
     const cleaned = manuscriptPath.replace(/^\/+/, '');
     const fullPath = path.resolve(process.cwd(), cleaned);
 
-    const epub = new EPub(fullPath);
-
+    const epub = new EPub(fullPath);    
+    // Define cleanup function to remove listeners
+    const cleanup = () => {
+      epub.removeAllListeners('end');
+      epub.removeAllListeners('error');
+    };
     epub.on('end', () => {
       // IMPORTANT: Use spine instead of TOC for complete book content
       // TOC = Navigation points (often incomplete)
@@ -121,6 +125,7 @@ export function extractChapters(manuscriptPath: string): Promise<ChapterInfo[]> 
 
       if (totalChapters === 0) {
         console.warn('⚠️ [epubParser] No chapters found in EPUB');
+        cleanup();
         resolve([]);
         return;
       }
@@ -159,14 +164,16 @@ export function extractChapters(manuscriptPath: string): Promise<ChapterInfo[]> 
           // When all chapters are processed, resolve
           if (processedCount === totalChapters) {
             console.log(`✨ [epubParser] Extracted ${chaptersWithContent.length} chapters from ${totalChapters} items`);
+            cleanup();
             resolve(chaptersWithContent);
           }
         });
-      });
+      }
     });
 
     epub.on('error', (err: Error) => {
       console.error('❌ [epubParser] Error parsing EPUB:', err);
+      cleanup();
       reject(err);
     });
 
@@ -184,8 +191,12 @@ export function getChapterContent(manuscriptPath: string, chapterNumber: number)
     const cleaned = manuscriptPath.replace(/^\/+/, '');
     const fullPath = path.resolve(process.cwd(), cleaned);
 
-    const epub = new EPub(fullPath);
-
+    const epub = new EPub(fullPath);    
+    // Define cleanup function to remove listeners
+    const cleanup = () => {
+      epub.removeAllListeners('end');
+      epub.removeAllListeners('error');
+    };
     epub.on('end', () => {
       // Build a lookup map from TOC by id/href for title retrieval
       const tocLookup: { [key: string]: string } = {};
@@ -257,14 +268,16 @@ export function getChapterContent(manuscriptPath: string, chapterNumber: number)
             }
             // If we get here, chapter wasn't found
             console.error(`❌ [epubParser] Chapter ${chapterNumber} not found (found ${validChapterCount} valid chapters)`);
+            cleanup();
             reject(new Error(`Chapter ${chapterNumber} not found (found ${validChapterCount} valid chapters)`));
           }
         });
-      });
+      }
     });
 
     epub.on('error', (err: Error) => {
       console.error('❌ [epubParser] Error parsing EPUB:', err);
+      cleanup();
       reject(err);
     });
 
@@ -281,8 +294,15 @@ export function getEpubMetadata(manuscriptPath: string): Promise<any> {
     const fullPath = path.resolve(process.cwd(), cleaned);
 
     const epub = new EPub(fullPath);
+    
+    // Define cleanup function to remove listeners
+    const cleanup = () => {
+      epub.removeAllListeners('end');
+      epub.removeAllListeners('error');
+    };
 
     epub.on('end', () => {
+      cleanup();
       resolve({
         title: epub.metadata?.title || 'Untitled',
         author: epub.metadata?.creator || 'Unknown',
@@ -293,6 +313,7 @@ export function getEpubMetadata(manuscriptPath: string): Promise<any> {
     });
 
     epub.on('error', (err: Error) => {
+      cleanup();
       reject(err);
     });
 

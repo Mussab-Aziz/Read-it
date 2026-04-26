@@ -37,9 +37,17 @@ app.use(express.urlencoded({ extended: true, limit: '1gb' }));
 // Serve static files (uploaded files)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-// Request logging middleware
+// Request logging middleware (less verbose to avoid memory accumulation)
+let requestCount = 0;
 app.use((req, res, next) => {
-  console.log(`📨 ${req.method} ${req.path}`);
+  if (process.env.VERBOSE_LOGGING === 'true') {
+    console.log(`📨 ${req.method} ${req.path}`);
+  }
+  requestCount++;
+  // Log stats every 1000 requests instead of every request
+  if (requestCount % 1000 === 0) {
+    console.log(`✓ Processed ${requestCount} requests`);
+  }
   next();
 });
 
@@ -78,10 +86,41 @@ pool.query('SELECT NOW()', (err, res) => {
   }
 });
 
-app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
   console.log(`📱 Android emulator can access via http://10.0.2.2:${PORT}`);
 }).on('connection', (socket) => {
   // Increase socket timeout for large file uploads (10 minutes)
   socket.setTimeout(600000);
+});
+
+const gracefulShutdown = () => {
+  console.log('🛑 Graceful shutdown initiated');
+  server.close(() => {
+    console.log('✅ Server closed');
+    pool.end(() => {
+      console.log('✅ Database pool closed');
+      process.exit(0);
+    });
+  });
+  // Force shutdown after 10 seconds
+  setTimeout(() => {
+    console.error('⚠️ Forced shutdown after timeout');
+    process.exit(1);
+  }, 10000);
+};
+
+// Handle signals for graceful shutdown
+process.on('SIGTERM', gracefulShutdown);
+process.on('SIGINT', gracefulShutdown);
+
+// Handle uncaught exceptions
+process.on('uncaughtException', (error) => {
+  console.error('💥 Uncaught Exception:', error);
+  gracefulShutdown();
+});
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('💥 Unhandled Rejection at:', promise, 'reason:', reason);
 });

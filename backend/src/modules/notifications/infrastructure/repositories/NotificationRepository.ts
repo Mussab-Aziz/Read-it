@@ -43,13 +43,14 @@ export class NotificationRepository implements INotificationRepository {
     return result.rows;
   }
 
-  async findUnreadByUserId(userId: string): Promise<Notification[]> {
+  async findUnreadByUserId(userId: string, limit: number = 100): Promise<Notification[]> {
     const query = `
       SELECT * FROM notifications 
       WHERE user_id = $1 AND is_read = FALSE
       ORDER BY created_at DESC
+      LIMIT $2
     `;
-    const result = await this.db.query(query, [userId]);
+    const result = await this.db.query(query, [userId, limit]);
     return result.rows;
   }
 

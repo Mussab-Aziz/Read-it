@@ -61,6 +61,18 @@ export const audioUpload = multer({
   },
 });
 
+// Utility function to clean up audio files
+export const cleanupAudioFile = (filePath: string): void => {
+  try {
+    if (filePath && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+      console.log(`✓ Cleaned up audio file: ${filePath}`);
+    }
+  } catch (error) {
+    console.error(`Error cleaning up audio file ${filePath}:`, error);
+  }
+};
+
 // Utility functions for audio file handling
 export const getAudioFileSize = (filePath: string): number => {
   try {
@@ -81,6 +93,7 @@ export const deleteAudioFile = (filePath: string): boolean => {
   try {
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
+      console.log(`✓ Deleted audio file: ${filePath}`);
       return true;
     }
     return false;

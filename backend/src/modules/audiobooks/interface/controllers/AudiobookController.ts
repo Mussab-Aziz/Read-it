@@ -444,9 +444,21 @@ export class AudiobookController {
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Cache-Control', 'public, max-age=3600');
 
-      // Stream the file
-      res.download(filePath, () => {
-        // Optionally handle completion
+      // Stream the file with proper error handling
+      res.on('error', (error) => {
+        console.error('Response stream error:', error);
+        if (!res.headersSent) {
+          res.status(500).json({ status: 'error', message: 'Streaming failed' });
+        }
+      });
+
+      res.download(filePath, (error) => {
+        if (error) {
+          console.error('Download error:', error);
+          if (!res.headersSent) {
+            res.status(500).json({ status: 'error', message: 'Download failed' });
+          }
+        }
       });
     } catch (error) {
       next(error);

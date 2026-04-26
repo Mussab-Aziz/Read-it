@@ -12,8 +12,39 @@ const pool = new Pool({
 });
 
 pool.on('error', (err) => {
-  console.error('Unexpected database error:', err);
-  process.exit(-1);
+  console.error('❌ Unexpected database error:', err);
+  // Don't exit - just log. The pool will attempt to recover
+  // New connections will be created as needed
+  if (pool.waitingCount > 50) {
+    console.warn(`⚠️ WARNING: Connection pool waiting queue is large (${pool.waitingCount}). Check for connection leaks!`);
+  }
 });
+
+// Monitor connection pool stats (store ID so it can be cleared)
+let poolMonitorInterval: NodeJS.Timeout | null = null;
+
+const startPoolMonitoring = () => {
+  if (poolMonitorInterval) return; // Already started
+  poolMonitorInterval = setInterval(() => {
+    if (pool.waitingCount > 0) {
+      console.warn(`⚠️ Database Pool - Idle: ${pool.idleCount}, Waiting: ${pool.waitingCount}`);
+    }
+  }, 60000); // Log every 60 seconds
+};
+
+const stopPoolMonitoring = () => {
+  if (poolMonitorInterval) {
+    clearInterval(poolMonitorInterval);
+    poolMonitorInterval = null;
+  }
+};
+
+// Start monitoring
+startPoolMonitoring();
+
+// Cleanup on process exit
+process.on('exit', stopPoolMonitoring);
+process.on('SIGTERM', stopPoolMonitoring);
+process.on('SIGINT', stopPoolMonitoring);
 
 export default pool;

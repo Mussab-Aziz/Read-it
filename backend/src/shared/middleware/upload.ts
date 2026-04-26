@@ -1,6 +1,7 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { Request, Response, NextFunction } from 'express';
 
 // Create uploads directory if it doesn't exist
 const uploadsDir = path.join(__dirname, '../../../uploads');
@@ -12,6 +13,57 @@ const manuscriptsDir = path.join(uploadsDir, 'manuscripts');
     fs.mkdirSync(dir, { recursive: true });
   }
 });
+
+// Utility function to clean up uploaded files
+export const cleanupUploadedFile = (filePath: string): void => {
+  try {
+    if (filePath && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+      console.log(`✓ Cleaned up file: ${filePath}`);
+    }
+  } catch (error) {
+    console.error(`Error cleaning up file ${filePath}:`, error);
+  }
+};
+
+// Middleware to handle upload errors and cleanup
+export const handleUploadError = (err: any, req: Request, res: Response, next: NextFunction) => {
+  if (err instanceof multer.MulterError) {
+    // Clean up uploaded file if it exists
+    if ((req as any).file) {
+      cleanupUploadedFile((req as any).file.path);
+    }
+    
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ status: 'error', message: 'File too large' });
+    }
+    if (err.code === 'LIMIT_FILE_COUNT') {
+      return res.status(400).json({ status: 'error', message: 'Too many files' });
+    }
+  } else if (err) {
+    // Clean up on other errors
+    if ((req as any).file) {
+      cleanupUploadedFile((req as any).file.path);
+    }
+    return res.status(400).json({ status: 'error', message: err.message });
+  }
+  next();
+};
+
+// Middleware to cleanup files on successful upload but failed processing
+export const setupUploadCleanup = (req: Request, res: Response, next: NextFunction) => {
+  const originalJson = res.json;
+
+  res.json = function(data: any) {
+    // If response is an error, clean up the uploaded file
+    if ((req as any).file && data.status === 'error') {
+      cleanupUploadedFile((req as any).file.path);
+    }
+    return originalJson.call(this, data);
+  };
+
+  next();
+};
 
 // Storage configuration for book covers
 const coverStorage = multer.diskStorage({
@@ -72,3 +124,27 @@ export const uploadManuscript = multer({
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit for manuscripts
   fileFilter: manuscriptFilter
 }).single('manuscript');
+
+// Utility function to safely stringify with size limits
+export const safeStringify = (data: any, maxSizeBytes: number = 10 * 1024 * 1024): string | null => {
+  try {
+    const serialized = JSON.stringify(data);
+    if (serialized.length > maxSizeBytes) {
+      console.warn(`⚠️ Serialized data exceeds ${maxSizeBytes} bytes (${serialized.length} bytes)`);
+      return null;
+    }
+    return serialized;
+  } catch (error) {
+    console.error('Error serializing data:', error);
+    return null;
+  }
+};
+
+// Utility function to handle large data structures
+export const truncateArray = (arr: any[], maxItems: number = 1000): any[] => {
+  if (Array.isArray(arr) && arr.length > maxItems) {
+    console.warn(`⚠️ Array truncated from ${arr.length} to ${maxItems} items`);
+    return arr.slice(0, maxItems);
+  }
+  return arr;
+};

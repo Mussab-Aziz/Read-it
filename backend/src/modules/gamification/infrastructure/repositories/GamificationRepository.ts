@@ -150,14 +150,15 @@ export class GamificationRepository implements IGamificationRepository {
     return result.rows[0];
   }
 
-  async getUserChallenges(userId: string, status?: string): Promise<ReadingChallenge[]> {
+  async getUserChallenges(userId: string, status?: string, limit: number = 50): Promise<ReadingChallenge[]> {
     let query = 'SELECT * FROM reading_challenges WHERE user_id = $1';
     const values: any[] = [userId];
     if (status) {
       query += ' AND status = $2';
       values.push(status);
     }
-    query += ' ORDER BY created_at DESC';
+    query += ' ORDER BY created_at DESC LIMIT $' + (values.length + 1);
+    values.push(limit);
     const result = await this.db.query(query, values);
     return result.rows;
   }

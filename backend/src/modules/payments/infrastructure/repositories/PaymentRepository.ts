@@ -127,10 +127,10 @@ export class PaymentRepository implements IPaymentRepository {
     return result.rows[0];
   }
 
-  async getPaymentMethods(userId: string): Promise<PaymentMethod[]> {
+  async getPaymentMethods(userId: string, limit: number = 100): Promise<PaymentMethod[]> {
     const result = await pool.query(
-      'SELECT * FROM payment_methods WHERE user_id = $1 ORDER BY is_default DESC, payment_method_id DESC',
-      [userId]
+      'SELECT * FROM payment_methods WHERE user_id = $1 ORDER BY is_default DESC, payment_method_id DESC LIMIT $2',
+      [userId, limit]
     );
 
     return result.rows;
