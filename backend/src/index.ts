@@ -17,6 +17,7 @@ import messageRoutes from './modules/messages/interface/routes/message.routes';
 import audiobookRoutes from './modules/audiobooks/interface/routes/audiobook.routes';
 import coReadingRoutes from './modules/co_reading/interface/routes/coReading.routes';
 import friendshipRoutes from './modules/friends/interface/routes/friendship.routes';
+import gamificationRoutes from './modules/gamification/interface/routes/gamification.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -63,6 +64,7 @@ app.use('/api/communities', communityRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/co-reading', coReadingRoutes);
 app.use('/api/friends', friendshipRoutes);
+app.use('/api/gamification', gamificationRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

@@ -85,6 +85,12 @@ export type RootStackParamList = {
     contactAvatar?: string; 
     lastSeen?: string; 
   };
+
+  // Gamification
+  GamificationHub: undefined;
+  ReadingStreaks: undefined;
+  BadgesScreen: undefined;
+  ReadingChallenges: undefined;
 };
 
 /**
@@ -218,6 +224,12 @@ export const SCREENS = {
   COMMUNITY: 'CommunityPage',
   COMMUNITY_SETUP: 'CommunitySetUpPage',
   COMMUNITY_FEED: 'CommunityFeed',
+
+  // Gamification
+  GAMIFICATION_HUB: 'GamificationHub',
+  READING_STREAKS: 'ReadingStreaks',
+  BADGES: 'BadgesScreen',
+  READING_CHALLENGES: 'ReadingChallenges',
 } as const;
 
 export type ScreenName = typeof SCREENS[keyof typeof SCREENS];

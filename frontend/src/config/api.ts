@@ -142,6 +142,19 @@ export const API_ENDPOINTS = {
     ACCEPT_REQUEST: (requestId: string) => `${API_BASE_URL}/messages/requests/${requestId}/accept`,
     REJECT_REQUEST: (requestId: string) => `${API_BASE_URL}/messages/requests/${requestId}/reject`,
   },
+  GAMIFICATION: {
+    ALL_BADGES: `${API_BASE_URL}/gamification/badges`,
+    MY_BADGES: `${API_BASE_URL}/gamification/badges/me`,
+    FRIEND_BADGES: (friendId: string) => `${API_BASE_URL}/gamification/badges/friends/${friendId}`,
+    STREAK: `${API_BASE_URL}/gamification/streaks`,
+    RECORD_ACTIVITY: `${API_BASE_URL}/gamification/streaks/record`,
+    BOOK_COMPLETED: `${API_BASE_URL}/gamification/books/completed`,
+    CHALLENGES: `${API_BASE_URL}/gamification/challenges`,
+    CHALLENGE_PROGRESS: (id: string) => `${API_BASE_URL}/gamification/challenges/${id}/progress`,
+    DELETE_CHALLENGE: (id: string) => `${API_BASE_URL}/gamification/challenges/${id}`,
+    DAILY_QUOTE: `${API_BASE_URL}/gamification/daily-quote`,
+    SUMMARY: `${API_BASE_URL}/gamification/summary`,
+  },
 };
 
 export const API_URL = API_BASE_URL.replace('/api', '');

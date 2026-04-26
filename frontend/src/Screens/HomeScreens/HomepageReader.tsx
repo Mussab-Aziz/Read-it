@@ -27,6 +27,8 @@ import {
 } from '../../services/bookService';
 import savedBooksService from '../../services/savedBooksService';
 import ReadingOptionsModal from '../../components/ReadingOptionsModal';
+import { getMyStreak } from '../../services/gamificationService';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 interface BookCardProps {
   book: Book;
@@ -74,13 +76,24 @@ function HomeScreen({ navigation }: { navigation: any }) {
   const [loading, setLoading] = useState(true);
   const [savedBookIds, setSavedBookIds] = useState<Set<string>>(new Set());
   const [showReadingOptions, setShowReadingOptions] = useState(false);
+  const [currentStreak, setCurrentStreak] = useState<number>(0);
   const recommendationsRef = React.useRef<FlatList>(null);
   const popularRef = React.useRef<FlatList>(null);
 
   useEffect(() => {
     loadBooks();
     loadSavedBooks();
+    loadStreak();
   }, []);
+
+  const loadStreak = async () => {
+    try {
+      const streak = await getMyStreak();
+      setCurrentStreak(streak.current_streak ?? 0);
+    } catch {
+      // silent fail — streak banner is non-critical
+    }
+  };
 
   const loadBooks = async () => {
     try {
@@ -187,6 +200,25 @@ function HomeScreen({ navigation }: { navigation: any }) {
 
       {/* Main Content */}
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+
+        {/* Gamification Banner */}
+        <TouchableOpacity
+          style={styles.gamificationBanner}
+          onPress={() => navigation.navigate('GamificationHub')}
+          activeOpacity={0.85}
+        >
+          <View style={styles.gamBannerLeft}>
+            <Icon name="fire" size={28} color="#F3BD55" />
+            <View style={styles.gamBannerText}>
+              <Text style={styles.gamBannerTitle}>
+                {currentStreak > 0 ? `${currentStreak} day streak!` : 'Start your streak'}
+              </Text>
+              <Text style={styles.gamBannerSub}>Badges · Challenges · Progress</Text>
+            </View>
+          </View>
+          <Icon name="chevron-right" size={22} color="#A3A3A3" />
+        </TouchableOpacity>
+
         {/* Recommendations Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -335,6 +367,36 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  gamificationBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#2A2A2A',
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(243,189,85,0.2)',
+  },
+  gamBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  gamBannerText: {
+    gap: 2,
+  },
+  gamBannerTitle: {
+    color: '#FDFCF7',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  gamBannerSub: {
+    color: '#A3A3A3',
+    fontSize: 12,
   },
   section: {
     marginTop: 24,

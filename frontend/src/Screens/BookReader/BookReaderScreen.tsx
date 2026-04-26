@@ -21,6 +21,7 @@ import {
 import { addFreeBookToLibrary } from '../../services/bookService';
 import bookReaderService from '../../services/bookReaderService';
 import { sanitizeContent } from '../../utils/htmlSanitizer';
+import { recordReadingActivity, notifyBookCompleted } from '../../services/gamificationService';
 
 const { width, height } = Dimensions.get('window');
 
@@ -79,6 +80,7 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
   const [fontSize, setFontSize] = useState(18);
   const [darkMode, setDarkMode] = useState(true);
   const [showFontSizeMenu, setShowFontSizeMenu] = useState(false);
+  const chapterStartTime = React.useRef<number>(Date.now());
 
   const changeFontSize = (size: number) => {
     setFontSize(size);
@@ -104,7 +106,9 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
       // Load first chapter
       if (chapterList.length > 0) {
         console.log('📖 Loading first chapter...');
-        await loadChapter(1);
+        await loadChapter(1, true);
+        // Record that the user opened/started reading (1 page, time tracked per chapter)
+        recordReadingActivity(1, 0).catch(() => {});
       } else {
         console.warn('⚠️ No chapters found in book');
         setChapterContent('No chapters found in this book.');
@@ -118,9 +122,22 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
     }
   };
 
-  const loadChapter = async (chapterNumber: number) => {
+  const loadChapter = async (chapterNumber: number, isInitial = false) => {
     try {
       setLoadingChapter(true);
+
+      // Record time spent on previous chapter (skip for initial load)
+      if (!isInitial) {
+        const minutesRead = Math.max(1, Math.round((Date.now() - chapterStartTime.current) / 60000));
+        // Estimate ~20 pages per chapter
+        recordReadingActivity(20, minutesRead).catch(() => {});
+
+        // If we just finished the last chapter, notify gamification
+        if (chapterNumber > chapters.length) {
+          notifyBookCompleted().catch(() => {});
+        }
+      }
+
       console.log('📖 Loading chapter', chapterNumber, 'for book:', book.book_id);
       const content = await bookReaderService.getChapterContent(book.book_id, chapterNumber);
       console.log('✅ Loaded chapter content, length:', content.content?.length || 0, 'characters');
@@ -132,6 +149,9 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
       setChapterContent(cleanContent);
       setChapterTitle(content.title || `Chapter ${chapterNumber}`);
       setCurrentChapter(chapterNumber);
+
+      // Reset timer for new chapter
+      chapterStartTime.current = Date.now();
     } catch (error) {
       console.error('❌ Error loading chapter:', error);
       Alert.alert('Error', `Failed to load chapter ${chapterNumber}`);
@@ -149,6 +169,11 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
   const handleNextChapter = () => {
     if (currentChapter < chapters.length) {
       loadChapter(currentChapter + 1);
+    } else {
+      // User pressed Next on the last chapter — book completed
+      const minutesRead = Math.max(1, Math.round((Date.now() - chapterStartTime.current) / 60000));
+      recordReadingActivity(20, minutesRead).catch(() => {});
+      notifyBookCompleted().catch(() => {});
     }
   };
 

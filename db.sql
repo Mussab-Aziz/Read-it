@@ -1,4 +1,4 @@
--- Read-it Database Schema
+﻿-- Read-it Database Schema
 -- PostgreSQL Database
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -848,3 +848,109 @@ CREATE TABLE friendships (
 CREATE INDEX idx_friendships_requester ON friendships(requester_id);
 CREATE INDEX idx_friendships_addressee ON friendships(addressee_id);
 CREATE INDEX idx_friendships_status ON friendships(status);
+
+-- =============================================
+-- Gamification Module Migration
+-- =============================================
+
+-- Badges definition table (platform-defined)
+CREATE TABLE IF NOT EXISTS badges (
+  badge_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name            VARCHAR(100) NOT NULL UNIQUE,
+  description     TEXT NOT NULL,
+  icon_url        VARCHAR(500),
+  required_books  INTEGER NOT NULL,  -- books completed threshold
+  created_at      TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Seed the 5 badge levels
+INSERT INTO badges (name, description, required_books) VALUES
+  ('Page Turner',        'Completed 3 books',    3),
+  ('Avid Reader',        'Completed 10 books',   10),
+  ('Story Seeker',       'Completed 25 books',   25),
+  ('Resident Scholar',   'Completed 50 books',   50),
+  ('The Oracle',         'Completed 100+ books', 100)
+ON CONFLICT (name) DO NOTHING;
+
+-- User earned badges (each badge earned once per user)
+CREATE TABLE IF NOT EXISTS user_badges (
+  user_badge_id  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  badge_id       UUID NOT NULL REFERENCES badges(badge_id) ON DELETE CASCADE,
+  earned_at      TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE (user_id, badge_id)
+);
+
+-- Reading streaks
+CREATE TABLE IF NOT EXISTS reading_streaks (
+  streak_id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id             UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE UNIQUE,
+  current_streak      INTEGER NOT NULL DEFAULT 0,
+  longest_streak      INTEGER NOT NULL DEFAULT 0,
+  last_reading_date   DATE,
+  updated_at          TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Reading challenges created by users
+CREATE TABLE IF NOT EXISTS reading_challenges (
+  challenge_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  title           VARCHAR(200) NOT NULL,
+  description     TEXT,
+  type            VARCHAR(20) NOT NULL CHECK (type IN ('daily', 'weekly', 'monthly')),
+  goal_books      INTEGER,            -- target number of books to complete
+  goal_pages      INTEGER,            -- target number of pages to read
+  goal_minutes    INTEGER,            -- target reading minutes
+  current_books   INTEGER NOT NULL DEFAULT 0,
+  current_pages   INTEGER NOT NULL DEFAULT 0,
+  current_minutes INTEGER NOT NULL DEFAULT 0,
+  status          VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed', 'failed')),
+  start_date      DATE NOT NULL,
+  end_date        DATE NOT NULL,
+  created_at      TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at      TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Motivational quotes
+CREATE TABLE IF NOT EXISTS motivational_quotes (
+  quote_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  text        TEXT NOT NULL,
+  author      VARCHAR(200),
+  created_at  TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Track each user's first interaction of the day (for quote display)
+CREATE TABLE IF NOT EXISTS user_daily_interactions (
+  interaction_id  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  interaction_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  quote_shown_id  UUID REFERENCES motivational_quotes(quote_id),
+  created_at      TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE (user_id, interaction_date)
+);
+
+-- Seed motivational quotes
+INSERT INTO motivational_quotes (text, author) VALUES
+  ('A reader lives a thousand lives before he dies. The man who never reads lives only one.', 'George R.R. Martin'),
+  ('Not all those who wander are lost.', 'J.R.R. Tolkien'),
+  ('It is our choices that show what we truly are, far more than our abilities.', 'J.K. Rowling'),
+  ('The more that you read, the more things you will know. The more that you learn, the more places you will go.', 'Dr. Seuss'),
+  ('One must always be careful of books, and what is inside them, for words have the power to change us.', 'Cassandra Clare'),
+  ('That is part of the beauty of all literature. You discover that your longings are universal longings.', 'F. Scott Fitzgerald'),
+  ('If you only read the books that everyone else is reading, you can only think what everyone else is thinking.', 'Haruki Murakami'),
+  ('A book is a dream that you hold in your hand.', 'Neil Gaiman'),
+  ('There is no friend as loyal as a book.', 'Ernest Hemingway'),
+  ('Reading is to the mind what exercise is to the body.', 'Joseph Addison'),
+  ('Today a reader, tomorrow a leader.', 'Margaret Fuller'),
+  ('The reading of all good books is like a conversation with the finest minds of past centuries.', 'René Descartes'),
+  ('Books are a uniquely portable magic.', 'Stephen King'),
+  ('I am a part of everything that I have read.', 'Theodore Roosevelt'),
+  ('A book is a gift you can open again and again.', 'Garrison Keillor')
+ON CONFLICT DO NOTHING;
+
+-- Indexes
+CREATE INDEX IF NOT EXISTS idx_user_badges_user_id ON user_badges(user_id);
+CREATE INDEX IF NOT EXISTS idx_reading_streaks_user_id ON reading_streaks(user_id);
+CREATE INDEX IF NOT EXISTS idx_reading_challenges_user_id ON reading_challenges(user_id);
+CREATE INDEX IF NOT EXISTS idx_reading_challenges_status ON reading_challenges(status);
+CREATE INDEX IF NOT EXISTS idx_user_daily_interactions_user_date ON user_daily_interactions(user_id, interaction_date);

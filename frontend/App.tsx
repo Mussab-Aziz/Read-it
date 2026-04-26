@@ -54,6 +54,10 @@ import CommunitySetUpPage from './src/Screens/Community/CommunitySetUpPage';
 import CommunityFeed from './src/Screens/Community/CommunityFeed';
 import CommunityJoinPage from './src/Screens/Community/CommunityJoinPage';
 import CommunityManagePage from './src/Screens/Community/CommunityManagePage';
+import GamificationHub from './src/Screens/Gamification/GamificationHub';
+import ReadingStreaksScreen from './src/Screens/Gamification/ReadingStreaks';
+import BadgesScreen from './src/Screens/Gamification/BadgesScreen';
+import ReadingChallengesScreen from './src/Screens/Gamification/ReadingChallenges';
 
 export type RootStackParamList = {
   SignupOptions: undefined;
@@ -127,6 +131,10 @@ export type RootStackParamList = {
     communityId: string;
     communityName?: string;
   };
+  GamificationHub: undefined;
+  ReadingStreaks: undefined;
+  BadgesScreen: undefined;
+  ReadingChallenges: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -215,6 +223,10 @@ export default function App() {
               name="CommunityManagePage"
               component={CommunityManagePage}
             />
+            <Stack.Screen name="GamificationHub" component={GamificationHub} />
+            <Stack.Screen name="ReadingStreaks" component={ReadingStreaksScreen} />
+            <Stack.Screen name="BadgesScreen" component={BadgesScreen} />
+            <Stack.Screen name="ReadingChallenges" component={ReadingChallengesScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </StripeProvider>

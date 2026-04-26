@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,104 +6,124 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import { colors as appColors } from '../../theme/colors';
+import { getMyStreak, ReadingStreak } from '../../services/gamificationService';
 
-const ReadingStreaksScreen = () => {
-  // Dummy data to keep the JSX clean
-  const weekDays = [
-    { day: 'M', active: true },
-    { day: 'T', active: true },
-    { day: 'W', active: true },
-    { day: 'T', active: false },
-    { day: 'F', active: true },
-    { day: 'S', active: true },
-    { day: 'S', active: false },
-  ];
+interface ReadingStreaksScreenProps {
+  navigation: any;
+}
 
-  const achievements = [
-    {
-      id: 1,
-      icon: 'lightbulb-outline',
-      title: 'Avid Reader',
-      subtitle: 'Stories are now part of your routine.',
-      badge: '10 Books',
-      iconBg: '#F0C767',
-      iconColor: '#282828',
-    },
-    {
-      id: 2,
-      icon: 'book-open-outline',
-      title: 'Page Turner',
-      subtitle: 'Curiosity is turning into habit.',
-      badge: '3 Books',
-      iconBg: '#F0C767',
-      iconColor: '#282828',
-    },
-    {
-      id: 3,
-      icon: 'lock',
-      title: 'Story Seeker',
-      subtitle: "Reading is no longer a hobby, it's who you are.",
-      badge: '25 Books', 
-      iconBg: '#5A5A5A',
-      iconColor: '#FFFFFF',
-      isLocked: true,
-    },
-  ];
+const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const ReadingStreaksScreen: React.FC<ReadingStreaksScreenProps> = ({ navigation }) => {
+  const [streak, setStreak] = useState<ReadingStreak | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadStreak = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await getMyStreak();
+      setStreak(data);
+    } catch (err) {
+      console.error('Error loading streak:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadStreak();
+    }, [loadStreak])
+  );
+
+  const buildWeekDots = () => {
+    const today = new Date();
+    const lastReadDate = streak?.last_reading_date ? new Date(streak.last_reading_date) : null;
+    const current = streak?.current_streak ?? 0;
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(today);
+      day.setDate(today.getDate() - (6 - i));
+      const dayLabel = DAY_LABELS[day.getDay() === 0 ? 6 : day.getDay() - 1];
+      let active = false;
+      if (lastReadDate && current > 0) {
+        const diffDays = Math.floor(
+          (lastReadDate.getTime() - day.getTime()) / (1000 * 60 * 60 * 24)
+        );
+        active = diffDays >= 0 && diffDays < current;
+      }
+      return { label: dayLabel, active };
+    });
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="light-content" backgroundColor="#282828" />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={appColors.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const weekDays = buildWeekDots();
+  const currentStreak = streak?.current_streak ?? 0;
+  const longestStreak = streak?.longest_streak ?? 0;
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#282828" />
-      
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Icon name="chevron-left" size={32} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Reading Streaks</Text>
         <View style={styles.headerRight} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+
         {/* Current Streak Card */}
         <View style={styles.streakCard}>
           <View style={styles.streakCardTop}>
             <View>
               <Text style={styles.streakLabel}>Current Streak</Text>
               <Text style={styles.streakValue}>
-                12 <Text style={styles.streakUnit}>days</Text>
+                {currentStreak} <Text style={styles.streakUnit}>days</Text>
               </Text>
             </View>
-            <TouchableOpacity style={styles.letsGoButton}>
-              <Text style={styles.letsGoText}>Let's Go</Text>
-            </TouchableOpacity>
+            {currentStreak === 0 ? (
+              <View style={styles.letsGoButton}>
+                <Text style={styles.letsGoText}>Start today!</Text>
+              </View>
+            ) : (
+              <View style={[styles.letsGoButton, { backgroundColor: appColors.primary, flexDirection: 'row', alignItems: 'center' }]}>
+                <Icon name="fire" size={16} color="#282828" />
+                <Text style={[styles.letsGoText, { color: '#282828', marginLeft: 4 }]}>On fire!</Text>
+              </View>
+            )}
           </View>
 
           <View style={styles.daysRow}>
             {weekDays.map((item, index) => (
               <View key={index} style={styles.dayContainer}>
                 <View style={[styles.dayCircle, item.active ? styles.dayCircleActive : styles.dayCircleInactive]}>
-                  {item.active && <Icon name="fire" size={20} color="#282828" />}
+                  {item.active
+                    ? <Icon name="fire" size={20} color="#282828" />
+                    : <Icon name="circle-outline" size={14} color="#777" />
+                  }
                 </View>
-                <Text style={styles.dayText}>{item.day}</Text>
+                <Text style={styles.dayText}>{item.label}</Text>
               </View>
             ))}
-          </View>
-        </View>
-
-        {/* Level & Progress */}
-        <View style={styles.levelSection}>
-          <View style={styles.levelHeader}>
-            <Text style={styles.levelText}>
-              Level 5: <Text style={styles.levelRole}>Scholar</Text>
-            </Text>
-            <Text style={styles.levelProgressText}>75/100 Books</Text>
-          </View>
-          <View style={styles.progressBarContainer}>
-            <View style={[styles.progressBarFill, { width: '75%' }]} />
           </View>
         </View>
 
@@ -111,39 +131,61 @@ const ReadingStreaksScreen = () => {
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <View style={styles.statIconContainer}>
-              <Icon name="book-outline" size={24} color="#EAB352" />
+              <Icon name="fire" size={24} color="#EAB352" />
             </View>
-            <Text style={styles.statValue}>14</Text>
-            <Text style={styles.statLabel}>Books</Text>
+            <Text style={styles.statValue}>{currentStreak}</Text>
+            <Text style={styles.statLabel}>Current</Text>
           </View>
           <View style={styles.statCard}>
             <View style={styles.statIconContainer}>
-              <Icon name="clock-outline" size={24} color="#EAB352" />
+              <Icon name="trophy-outline" size={24} color="#EAB352" />
             </View>
-            <Text style={styles.statValue}>48H</Text>
-            <Text style={styles.statLabel}>Time</Text>
+            <Text style={styles.statValue}>{longestStreak}</Text>
+            <Text style={styles.statLabel}>Best</Text>
+          </View>
+          <View style={styles.statCard}>
+            <View style={styles.statIconContainer}>
+              <Icon name="calendar-check-outline" size={24} color="#EAB352" />
+            </View>
+            <Text style={styles.statValue}>
+              {streak?.last_reading_date
+                ? new Date(streak.last_reading_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                : '—'}
+            </Text>
+            <Text style={styles.statLabel}>Last Read</Text>
           </View>
         </View>
 
-        {/* Recent Achievements */}
-        <Text style={styles.sectionTitle}>Recent Achievements</Text>
+        {/* Streak Milestones */}
+        <Text style={styles.sectionTitle}>Streak Milestones</Text>
         <View style={styles.achievementsList}>
-          {achievements.map((item) => (
-            <View key={item.id} style={styles.achievementCard}>
-              <View style={[styles.achievementIconContainer, { backgroundColor: item.iconBg }]}>
-                <Icon name={item.icon} size={24} color={item.iconColor} />
+          {[7, 14, 30, 60, 100].map(milestone => {
+            const reached = longestStreak >= milestone;
+            return (
+              <View key={milestone} style={styles.achievementCard}>
+                <View style={[styles.achievementIconContainer, { backgroundColor: reached ? appColors.primary : '#5A5A5A' }]}>
+                  <Icon name={reached ? 'check-circle' : 'lock-outline'} size={22} color={reached ? '#282828' : '#FFF'} />
+                </View>
+                <View style={styles.achievementTextContainer}>
+                  <Text style={styles.achievementTitle}>{milestone}-Day Streak</Text>
+                  <Text style={styles.achievementSubtitle}>
+                    {reached ? 'Achieved!' : `Read for ${milestone} consecutive days`}
+                  </Text>
+                </View>
+                <View style={[styles.badge, !reached && styles.badgeLocked]}>
+                  <Text style={[styles.badgeText, !reached && styles.badgeTextLocked]}>
+                    {milestone}d
+                  </Text>
+                </View>
               </View>
-              <View style={styles.achievementTextContainer}>
-                <Text style={styles.achievementTitle}>{item.title}</Text>
-                <Text style={styles.achievementSubtitle}>{item.subtitle}</Text>
-              </View>
-              <View style={[styles.badge, item.isLocked && styles.badgeLocked]}>
-                <Text style={[styles.badgeText, item.isLocked && styles.badgeTextLocked]}>
-                  {item.badge}
-                </Text>
-              </View>
-            </View>
-          ))}
+            );
+          })}
+        </View>
+
+        {/* Tip */}
+        <View style={styles.tipCard}>
+          <Icon name="lightbulb-outline" size={20} color="#EAB352" />
+          <Text style={styles.tipText}>Reading even 10 minutes a day keeps your streak alive!</Text>
         </View>
 
       </ScrollView>
@@ -151,7 +193,7 @@ const ReadingStreaksScreen = () => {
   );
 };
 
-const colors = {
+const palette = {
   background: '#282828',
   cardBg: '#333333',
   primary: '#EAB352',
@@ -164,11 +206,11 @@ const colors = {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: palette.background,
   },
   scrollContent: {
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 50,
   },
   header: {
     flexDirection: 'row',
@@ -177,24 +219,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    borderBottomColor: palette.divider,
   },
   backButton: {
     padding: 5,
   },
   headerTitle: {
-    color: colors.textWhite,
+    color: palette.textWhite,
     fontSize: 18,
     fontWeight: '500',
   },
   headerRight: {
-    width: 32, // Balances the header based on the back button's icon size
+    width: 32,
   },
   streakCard: {
-    backgroundColor: colors.cardBg,
+    backgroundColor: palette.cardBg,
     borderRadius: 16,
     padding: 20,
-    marginBottom: 25,
+    marginBottom: 20,
   },
   streakCardTop: {
     flexDirection: 'row',
@@ -203,30 +245,30 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   streakLabel: {
-    color: colors.textWhite,
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 5,
+    color: palette.textGrey,
+    fontSize: 13,
+    marginBottom: 4,
   },
   streakValue: {
-    color: colors.textWhite,
-    fontSize: 32,
+    color: palette.textWhite,
+    fontSize: 36,
     fontWeight: '700',
   },
   streakUnit: {
-    fontSize: 16,
-    fontWeight: '500',
+    fontSize: 18,
+    fontWeight: '400',
+    color: palette.textGrey,
   },
   letsGoButton: {
     backgroundColor: '#594B31',
     paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderRadius: 20,
   },
   letsGoText: {
-    color: colors.primary,
+    color: palette.primary,
     fontWeight: '600',
-    fontSize: 14,
+    fontSize: 13,
   },
   daysRow: {
     flexDirection: 'row',
@@ -235,6 +277,7 @@ const styles = StyleSheet.create({
   },
   dayContainer: {
     alignItems: 'center',
+    gap: 6,
   },
   dayCircle: {
     width: 36,
@@ -242,125 +285,90 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
   },
   dayCircleActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: palette.primary,
   },
   dayCircleInactive: {
     backgroundColor: '#5A5A5A',
   },
   dayText: {
-    color: colors.textWhite,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  levelSection: {
-    marginBottom: 25,
-  },
-  levelHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    marginBottom: 10,
-  },
-  levelText: {
-    color: colors.textWhite,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  levelRole: {
-    color: colors.primary,
-  },
-  levelProgressText: {
-    color: colors.textGrey,
-    fontSize: 12,
-  },
-  progressBarContainer: {
-    height: 8,
-    backgroundColor: '#5A5A5A',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: colors.primary,
-    borderRadius: 4,
+    color: palette.textGrey,
+    fontSize: 11,
   },
   statsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 35,
+    gap: 10,
+    marginBottom: 28,
   },
   statCard: {
-    backgroundColor: colors.cardBg,
-    borderRadius: 16,
-    width: '47%',
-    padding: 20,
+    flex: 1,
+    backgroundColor: palette.cardBg,
+    borderRadius: 14,
+    padding: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
   statIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#4E422D', // Slightly darker backing for the stats icons
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#4E422D',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
   statValue: {
-    color: colors.textWhite,
-    fontSize: 24,
+    color: palette.textWhite,
+    fontSize: 16,
     fontWeight: '700',
-    marginBottom: 4,
   },
   statLabel: {
-    color: colors.textWhite,
-    fontSize: 14,
-    fontWeight: '600',
+    color: palette.textGrey,
+    fontSize: 11,
   },
   sectionTitle: {
-    color: colors.textWhite,
-    fontSize: 20,
-    fontWeight: '700',
-    marginBottom: 15,
+    color: palette.textWhite,
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 14,
   },
   achievementsList: {
-    gap: 12,
+    gap: 10,
+    marginBottom: 20,
   },
   achievementCard: {
-    backgroundColor: colors.cardBg,
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: palette.cardBg,
+    borderRadius: 14,
+    padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
   achievementIconContainer: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 16,
+    marginRight: 14,
   },
   achievementTextContainer: {
     flex: 1,
-    paddingRight: 10,
+    paddingRight: 8,
   },
   achievementTitle: {
-    color: colors.textWhite,
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 4,
+    color: palette.textWhite,
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 3,
   },
   achievementSubtitle: {
-    color: colors.textGrey,
+    color: palette.textGrey,
     fontSize: 12,
     lineHeight: 16,
   },
   badge: {
-    backgroundColor: colors.badgeBg,
+    backgroundColor: palette.badgeBg,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -369,12 +377,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#4A4A4A',
   },
   badgeText: {
-    color: colors.primary,
+    color: palette.primary,
     fontSize: 10,
     fontWeight: '700',
   },
   badgeTextLocked: {
-    color: colors.textWhite,
+    color: palette.textWhite,
+  },
+  tipCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: palette.cardBg,
+    borderRadius: 12,
+    padding: 16,
+    gap: 10,
+    marginTop: 4,
+  },
+  tipText: {
+    flex: 1,
+    color: palette.textGrey,
+    fontSize: 13,
+    lineHeight: 20,
   },
 });
 

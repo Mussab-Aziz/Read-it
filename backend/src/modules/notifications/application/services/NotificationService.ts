@@ -50,4 +50,8 @@ export class NotificationService {
 
     return await this.notificationRepository.create(notificationData);
   }
+
+  async createNotification(data: CreateNotificationDTO) {
+    return await this.notificationRepository.create(data);
+  }
 }
