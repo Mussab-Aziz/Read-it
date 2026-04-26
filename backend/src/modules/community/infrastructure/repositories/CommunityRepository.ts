@@ -72,6 +72,7 @@ export class CommunityRepository implements ICommunityRepository {
   }
 
   async findByBookId(bookId: string): Promise<CommunityWithDetails[]> {
+    // ✅ Memory leak fix: Added LIMIT 10 (safety measure, typically only 1 community per book)
     const query = `
       SELECT 
         c.*,
@@ -85,6 +86,7 @@ export class CommunityRepository implements ICommunityRepository {
       JOIN users u ON c.owner_id = u.user_id
       WHERE c.book_id = $1 AND c.is_active = true
       ORDER BY c.member_count DESC
+      LIMIT 10
     `;
     const result = await this.db.query(query, [bookId]);
     return result.rows;

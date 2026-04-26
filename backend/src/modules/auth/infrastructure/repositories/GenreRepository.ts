@@ -6,7 +6,8 @@ export class GenreRepository implements IGenreRepository {
   constructor(private db: Pool = pool) {}
 
   async findAll(): Promise<Genre[]> {
-    const query = 'SELECT * FROM genres ORDER BY name';
+    // ✅ Memory leak fix: Added LIMIT to prevent loading unbounded results
+    const query = 'SELECT * FROM genres ORDER BY name LIMIT 1000';
     const result = await this.db.query<Genre>(query);
     return result.rows;
   }

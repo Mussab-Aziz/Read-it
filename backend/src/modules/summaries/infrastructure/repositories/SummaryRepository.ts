@@ -148,6 +148,7 @@ export class SummaryRepository implements ISummaryRepository {
   }
 
   async findByUserId(userId: string): Promise<SummaryWithPages[]> {
+    // ✅ Memory leak fix: Added LIMIT 100 to prevent loading unbounded summaries
     const summariesQuery = `
       SELECT 
         s.*,
@@ -162,15 +163,18 @@ export class SummaryRepository implements ISummaryRepository {
       JOIN users u ON s.user_id = u.user_id
       WHERE s.user_id = $1 AND s.is_active = true
       ORDER BY s.created_at DESC
+      LIMIT 100
     `;
     const summariesResult = await this.db.query(summariesQuery, [userId]);
 
     const summaries: SummaryWithPages[] = [];
     for (const row of summariesResult.rows) {
+      // ✅ Memory leak fix: Added LIMIT 500 to prevent loading too many pages per summary
       const pagesQuery = `
         SELECT * FROM summary_pages
         WHERE summary_id = $1
         ORDER BY page_number ASC
+        LIMIT 500
       `;
       const pagesResult = await this.db.query(pagesQuery, [row.summary_id]);
       summaries.push({

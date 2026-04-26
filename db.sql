@@ -1,4 +1,4 @@
-﻿-- Read-it Database Schema
+﻿﻿-- Read-it Database Schema
 -- PostgreSQL Database
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;

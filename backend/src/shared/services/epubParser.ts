@@ -258,6 +258,7 @@ export function getChapterContent(manuscriptPath: string, chapterNumber: number)
                 if (validChapterCount === chapterNumber) {
                   const chapter = chaptersArray[i]!;
                   console.log(`📖 [epubParser] Retrieved chapter ${chapterNumber}: "${chapter.title}"`);
+                  cleanup();  // ✅ CRITICAL FIX: Clean up event listeners before resolving
                   return resolve({
                     chapter_number: chapterNumber,
                     title: chapter.title,
