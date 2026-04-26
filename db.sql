@@ -609,12 +609,12 @@ BEGIN
 END $$;
 
 -- ============================================================================
--- AUDIOBOOKS TABLES
+-- AUDIOBOOKS MODULE TABLES (UPDATED - Using SERIAL INTEGER instead of UUID)
 -- ============================================================================
 
--- Audiobooks Table (linked to existing books)
-CREATE TABLE audiobooks (
-    audiobook_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+-- Main Audiobooks Table
+CREATE TABLE IF NOT EXISTS audiobooks (
+    audiobook_id SERIAL PRIMARY KEY,
     book_id UUID NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
     uploader_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
@@ -638,9 +638,9 @@ CREATE TABLE audiobooks (
 );
 
 -- Audiobook Playback History (tracks listening progress)
-CREATE TABLE audiobook_playback_history (
-    history_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    audiobook_id UUID NOT NULL REFERENCES audiobooks(audiobook_id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS audiobook_playback_history (
+    history_id SERIAL PRIMARY KEY,
+    audiobook_id INTEGER NOT NULL REFERENCES audiobooks(audiobook_id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     current_position_milliseconds INTEGER DEFAULT 0,
     total_duration_milliseconds INTEGER NOT NULL,
@@ -654,9 +654,9 @@ CREATE TABLE audiobook_playback_history (
 );
 
 -- Audiobook Downloads (track who downloaded what)
-CREATE TABLE audiobook_downloads (
-    download_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    audiobook_id UUID NOT NULL REFERENCES audiobooks(audiobook_id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS audiobook_downloads (
+    download_id SERIAL PRIMARY KEY,
+    audiobook_id INTEGER NOT NULL REFERENCES audiobooks(audiobook_id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     download_url TEXT,
     expires_at TIMESTAMP,
@@ -666,9 +666,9 @@ CREATE TABLE audiobook_downloads (
 );
 
 -- Audiobook Reviews
-CREATE TABLE audiobook_reviews (
-    review_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    audiobook_id UUID NOT NULL REFERENCES audiobooks(audiobook_id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS audiobook_reviews (
+    review_id SERIAL PRIMARY KEY,
+    audiobook_id INTEGER NOT NULL REFERENCES audiobooks(audiobook_id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     rating INTEGER CHECK (rating >= 1 AND rating <= 5),
     review_text TEXT CHECK (char_length(review_text) <= 1000),
@@ -678,26 +678,33 @@ CREATE TABLE audiobook_reviews (
     UNIQUE(audiobook_id, user_id)
 );
 
+-- ============================================================================
+-- INDEXES (for query performance)
+-- ============================================================================
+
 -- Audiobooks Indexes
-CREATE INDEX idx_audiobooks_book_id ON audiobooks(book_id);
-CREATE INDEX idx_audiobooks_uploader_id ON audiobooks(uploader_id);
-CREATE INDEX idx_audiobooks_is_published ON audiobooks(is_published);
-CREATE INDEX idx_audiobooks_is_available ON audiobooks(is_available);
-CREATE INDEX idx_audiobooks_pricing_type ON audiobooks(pricing_type);
-CREATE INDEX idx_audiobooks_created_at ON audiobooks(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audiobooks_book_id ON audiobooks(book_id);
+CREATE INDEX IF NOT EXISTS idx_audiobooks_uploader_id ON audiobooks(uploader_id);
+CREATE INDEX IF NOT EXISTS idx_audiobooks_is_published ON audiobooks(is_published);
+CREATE INDEX IF NOT EXISTS idx_audiobooks_is_available ON audiobooks(is_available);
+CREATE INDEX IF NOT EXISTS idx_audiobooks_pricing_type ON audiobooks(pricing_type);
+CREATE INDEX IF NOT EXISTS idx_audiobooks_created_at ON audiobooks(created_at DESC);
 
-CREATE INDEX idx_playback_history_audiobook_id ON audiobook_playback_history(audiobook_id);
-CREATE INDEX idx_playback_history_user_id ON audiobook_playback_history(user_id);
-CREATE INDEX idx_playback_history_is_completed ON audiobook_playback_history(is_completed);
-CREATE INDEX idx_playback_history_last_played ON audiobook_playback_history(last_played_at DESC);
+-- Playback History Indexes
+CREATE INDEX IF NOT EXISTS idx_playback_history_audiobook_id ON audiobook_playback_history(audiobook_id);
+CREATE INDEX IF NOT EXISTS idx_playback_history_user_id ON audiobook_playback_history(user_id);
+CREATE INDEX IF NOT EXISTS idx_playback_history_is_completed ON audiobook_playback_history(is_completed);
+CREATE INDEX IF NOT EXISTS idx_playback_history_last_played ON audiobook_playback_history(last_played_at DESC);
 
-CREATE INDEX idx_audiobook_downloads_audiobook_id ON audiobook_downloads(audiobook_id);
-CREATE INDEX idx_audiobook_downloads_user_id ON audiobook_downloads(user_id);
-CREATE INDEX idx_audiobook_downloads_completed ON audiobook_downloads(completed);
+-- Downloads Indexes
+CREATE INDEX IF NOT EXISTS idx_audiobook_downloads_audiobook_id ON audiobook_downloads(audiobook_id);
+CREATE INDEX IF NOT EXISTS idx_audiobook_downloads_user_id ON audiobook_downloads(user_id);
+CREATE INDEX IF NOT EXISTS idx_audiobook_downloads_completed ON audiobook_downloads(completed);
 
-CREATE INDEX idx_audiobook_reviews_audiobook_id ON audiobook_reviews(audiobook_id);
-CREATE INDEX idx_audiobook_reviews_user_id ON audiobook_reviews(user_id);
-CREATE INDEX idx_audiobook_reviews_rating ON audiobook_reviews(rating DESC);
+-- Reviews Indexes
+CREATE INDEX IF NOT EXISTS idx_audiobook_reviews_audiobook_id ON audiobook_reviews(audiobook_id);
+CREATE INDEX IF NOT EXISTS idx_audiobook_reviews_user_id ON audiobook_reviews(user_id);
+CREATE INDEX IF NOT EXISTS idx_audiobook_reviews_rating ON audiobook_reviews(rating DESC);
 
 -- Messaging Module Tables
 
