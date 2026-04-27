@@ -6,24 +6,20 @@ import {
   TouchableOpacity,
   ScrollView,
   Dimensions,
-  Platform,
+  Modal,
+  FlatList,
   ActivityIndicator,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { 
-  ChevronLeft, 
-  Sun,
-  ChevronRight,
-  ChevronLeft as ChevronLeftIcon,
-  Type,
-} from 'lucide-react-native';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { colors } from '../../theme/colors';
 import { addFreeBookToLibrary } from '../../services/bookService';
 import bookReaderService from '../../services/bookReaderService';
 import { sanitizeContent } from '../../utils/htmlSanitizer';
 import { recordReadingActivity, notifyBookCompleted } from '../../services/gamificationService';
 
-const { width, height } = Dimensions.get('window');
+const { width: _w } = Dimensions.get('window');
 
 interface Chapter {
   chapter_number: number;
@@ -48,22 +44,23 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
   // Safety check for missing params
   if (!params || !params.book) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <ChevronLeft color="#E5E5E5" size={24} />
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background.primary }]}>
+        <View style={[styles.header, { backgroundColor: colors.background.secondary, borderBottomColor: colors.border.primary }]}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn}>
+            <Icon name="chevron-left" size={26} color={colors.primary} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Book Reader</Text>
+          <Text style={[styles.headerBookTitle, { color: colors.text.primary }]}>Book Reader</Text>
+          <View style={styles.headerBtn} />
         </View>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <Text style={{ color: '#E5E5E5', fontSize: 16, textAlign: 'center', paddingHorizontal: 20 }}>
+          <Text style={{ color: colors.text.primary, fontSize: 16, textAlign: 'center', paddingHorizontal: 20 }}>
             Book information not found. Please select a book from your library.
           </Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => navigation.navigate('ReaderLibrary')}
-            style={{ marginTop: 20, backgroundColor: '#F3BD55', paddingHorizontal: 30, paddingVertical: 12, borderRadius: 8 }}
+            style={{ marginTop: 20, backgroundColor: colors.primary, paddingHorizontal: 30, paddingVertical: 12, borderRadius: 8 }}
           >
-            <Text style={{ color: '#000', fontSize: 16, fontWeight: '600' }}>Go to Library</Text>
+            <Text style={{ color: colors.text.dark, fontSize: 16, fontWeight: '600' }}>Go to Library</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -79,12 +76,8 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
   const [chapterTitle, setChapterTitle] = useState<string>('');
   const [fontSize, setFontSize] = useState(18);
   const [darkMode, setDarkMode] = useState(true);
-  const [showFontSizeMenu, setShowFontSizeMenu] = useState(false);
+  const [showChapterMenu, setShowChapterMenu] = useState(false);
   const chapterStartTime = React.useRef<number>(Date.now());
-
-  const changeFontSize = (size: number) => {
-    setFontSize(size);
-  };
   
   useEffect(() => {
     initializeBook();
@@ -179,149 +172,179 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={[styles.container, { backgroundColor: darkMode ? '#0F0F0F' : '#FFF8F0' }]}>
         <View style={[styles.container, styles.centerContent]}>
           <ActivityIndicator size="large" color="#FDBA36" />
-          <Text style={styles.loadingText}>Loading book...</Text>
+          <Text style={[styles.loadingText, { color: darkMode ? '#E5E5E5' : '#2C2C2C' }]}>Loading book...</Text>
         </View>
       </SafeAreaView>
     );
   }
 
-  const contentBgColor = darkMode ? '#1A1A1A' : '#FFF8F0';
-  const contentTextColor = darkMode ? '#E5E5E5' : '#2C2C2C';
+  // Theme-aware color values — dark uses app colors, light uses warm reading palette
+  const bg = darkMode ? colors.background.primary : '#FFF8F0';
+  const surface = darkMode ? colors.background.secondary : '#FAFAFA';
+  const border = darkMode ? colors.border.primary : '#E0E0E0';
+  const textPrimary = darkMode ? colors.text.primary : '#2C2C2C';
+  const textSecondary = darkMode ? colors.text.secondary : '#666666';
+  const textTertiary = darkMode ? colors.text.tertiary : '#AAAAAA';
+  const accent = colors.primary;
+  const contentBg = darkMode ? colors.background.tertiary : '#FFF8F0';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: darkMode ? '#0F0F0F' : '#FFF8F0' }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: bg }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: darkMode ? '#1A1A1A' : '#FAFAFA' }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <ChevronLeft size={24} color={darkMode ? '#FFF' : '#2C2C2C'} />
+      <View style={[styles.header, { backgroundColor: surface, borderBottomColor: border }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn}>
+          <Icon name="chevron-left" size={26} color={accent} />
         </TouchableOpacity>
-        
-        <View style={styles.centerHeaderContent}>
-          <Text style={[styles.bookTitleHeader, { color: darkMode ? '#FFF' : '#2C2C2C' }]} numberOfLines={1}>
+
+        <View style={styles.headerCenter}>
+          <Text style={[styles.headerBookTitle, { color: textPrimary }]} numberOfLines={1}>
             {book.title}
           </Text>
-          <Text style={[styles.chapterNameHeader, { color: '#FDBA36' }]} numberOfLines={1}>
-            {chapterTitle}
-          </Text>
+          {chapterTitle ? (
+            <Text style={[styles.headerChapterName, { color: accent }]} numberOfLines={1}>
+              {chapterTitle}
+            </Text>
+          ) : null}
         </View>
 
-        <View style={styles.headerRightControls}>
-          <TouchableOpacity 
-            style={styles.headerIconButton}
-            onPress={() => setShowFontSizeMenu(!showFontSizeMenu)}
-          >
-            <Type size={24} color={darkMode ? '#FFF' : '#2C2C2C'} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={styles.headerIconButton}
-            onPress={() => setDarkMode(!darkMode)}
-          >
-            <Sun size={24} color={darkMode ? '#FDBA36' : '#444'} />
-          </TouchableOpacity>
-        </View>
+        {/* Spacer to balance back button */}
+        <View style={styles.headerBtn} />
       </View>
 
-      {/* Font Size Menu with Horizontal Scroll */}
-      {showFontSizeMenu && (
-        <View style={[styles.fontSizeMenuContainer, { backgroundColor: darkMode ? '#252525' : '#F5F5F5' }]}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            bounces={true}
-            scrollEventThrottle={16}
-            contentContainerStyle={styles.fontSizeMenuScroll}
-          >
-            {[16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40].map((size) => (
-              <TouchableOpacity
-                key={size}
-                style={[
-                  styles.fontSizeOption,
-                  fontSize === size && styles.fontSizeOptionActive,
-                ]}
-                onPress={() => changeFontSize(size)}
-              >
-                <Text
-                  style={[
-                    styles.fontSizeOptionText,
-                    { fontSize: size },
-                    {
-                      color: fontSize === size 
-                        ? '#FDBA36' 
-                        : darkMode ? '#E5E5E5' : '#2C2C2C',
-                    },
-                  ]}
-                >
-                  Aa
-                </Text>
-                <Text
-                  style={[
-                    styles.fontSizeLabel,
-                    {
-                      color: fontSize === size 
-                        ? '#FDBA36' 
-                        : darkMode ? '#999' : '#666',
-                    },
-                  ]}
-                >
-                  {size}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      )}
+      {/* Controls Bar */}
+      <View style={[styles.controlsBar, { backgroundColor: surface, borderBottomColor: border }]}>
+        <TouchableOpacity
+          style={[styles.controlBtn, { backgroundColor: `${accent}20` }]}
+          onPress={() => setShowChapterMenu(true)}
+        >
+          <Icon name="format-list-bulleted" size={20} color={textPrimary} />
+          <Text style={[styles.controlText, { color: textPrimary }]}>Chapters</Text>
+        </TouchableOpacity>
 
-      {/* Book Content */}
+        <View style={[styles.fontSizeControl, { backgroundColor: `${accent}20` }]}>
+          <TouchableOpacity style={styles.fontBtn} onPress={() => setFontSize(Math.max(12, fontSize - 2))}>
+            <Icon name="format-font-size-decrease" size={20} color={textPrimary} />
+          </TouchableOpacity>
+          <Text style={[styles.fontSizeText, { color: textPrimary }]}>{fontSize}px</Text>
+          <TouchableOpacity style={styles.fontBtn} onPress={() => setFontSize(Math.min(32, fontSize + 2))}>
+            <Icon name="format-font-size-increase" size={20} color={textPrimary} />
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.controlBtn, { backgroundColor: `${accent}20` }]}
+          onPress={() => setDarkMode(!darkMode)}
+        >
+          <Icon name={darkMode ? 'weather-sunny' : 'weather-night'} size={20} color={textPrimary} />
+          <Text style={[styles.controlText, { color: textPrimary }]}>{darkMode ? 'Light' : 'Dark'}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Content Area */}
       {loadingChapter ? (
-        <View style={[styles.contentContainer, { backgroundColor: contentBgColor }, styles.centerContent]}>
-          <ActivityIndicator size="large" color="#FDBA36" />
-          <Text style={[styles.loadingText, { color: contentTextColor, marginTop: 12 }]}>
-            Loading chapter...
+        <View style={[styles.contentLoadingContainer, { backgroundColor: contentBg }]}>
+          <ActivityIndicator size="large" color={accent} />
+          <Text style={[styles.loadingText, { color: textSecondary }]}>
+            Loading chapter {currentChapter}...
           </Text>
         </View>
       ) : (
-        <ScrollView 
-          style={[styles.contentContainer, { backgroundColor: contentBgColor }]} 
-          contentContainerStyle={styles.contentWrapper}
+        <ScrollView
+          style={[styles.scrollView, { backgroundColor: contentBg }]}
+          contentContainerStyle={styles.scrollContent}
         >
-          <Text style={[styles.bookText, { fontSize, lineHeight: fontSize * 1.6, color: contentTextColor }]}>
+          {chapterTitle ? (
+            <Text style={[styles.chapterHeading, { fontSize: fontSize + 6, color: accent }]}>
+              {chapterTitle}
+            </Text>
+          ) : null}
+          <Text style={[styles.contentText, { fontSize, lineHeight: fontSize * 1.7, color: textPrimary }]}>
             {chapterContent}
           </Text>
         </ScrollView>
       )}
 
-      {/* Bottom Navigation */}
-      <View style={[styles.footer, { backgroundColor: darkMode ? '#1F1F1F' : '#F5F5F5' }]}>
-        <TouchableOpacity 
-          style={styles.navButton}
+      {/* Fixed Bottom Navigation — stays in place when zooming/scrolling */}
+      <View style={[styles.footer, { backgroundColor: surface, borderTopColor: border }]}>
+        <TouchableOpacity
+          style={[styles.navButton, { backgroundColor: `${accent}20` }, currentChapter <= 1 && styles.navButtonDisabled]}
           onPress={handlePreviousChapter}
-          disabled={currentChapter === 1}
+          disabled={currentChapter <= 1}
         >
-          <ChevronLeftIcon size={20} color={currentChapter === 1 ? '#CCC' : darkMode ? '#FFF' : '#000'} />
-          <Text style={[styles.navText, { color: currentChapter === 1 ? '#CCC' : darkMode ? '#FFF' : '#000' }]}>
-            Prev
-          </Text>
+          <Icon name="chevron-left" size={24} color={currentChapter <= 1 ? textTertiary : accent} />
+          <Text style={[styles.navText, { color: currentChapter <= 1 ? textTertiary : accent }]}>Previous</Text>
         </TouchableOpacity>
-        
-        <Text style={[styles.pageNumber, { color: darkMode ? '#888' : '#666' }]}>
-          {chapters.length > 0 ? `${currentChapter} / ${chapters.length}` : 'No chapters'}
+
+        <Text style={[styles.pageIndicator, { color: textSecondary }]}>
+          {chapters.length > 0 ? `Ch ${currentChapter} of ${chapters.length}` : 'No chapters'}
         </Text>
-        
-        <TouchableOpacity 
-          style={styles.navButton}
+
+        <TouchableOpacity
+          style={[styles.navButton, { backgroundColor: `${accent}20` }, currentChapter >= chapters.length && styles.navButtonDisabled]}
           onPress={handleNextChapter}
           disabled={currentChapter >= chapters.length}
         >
-          <Text style={[styles.navText, { color: currentChapter >= chapters.length ? '#CCC' : darkMode ? '#FFF' : '#000' }]}>
-            Next
-          </Text>
-          <ChevronRight size={20} color={currentChapter >= chapters.length ? '#CCC' : darkMode ? '#FFF' : '#000'} />
+          <Text style={[styles.navText, { color: currentChapter >= chapters.length ? textTertiary : accent }]}>Next</Text>
+          <Icon name="chevron-right" size={24} color={currentChapter >= chapters.length ? textTertiary : accent} />
         </TouchableOpacity>
       </View>
+
+      {/* Chapter Menu Modal */}
+      <Modal visible={showChapterMenu} transparent animationType="slide">
+        <View style={styles.modalContainer}>
+          <View style={[styles.modalContent, { backgroundColor: surface }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: border }]}>
+              <Text style={[styles.modalTitle, { color: textPrimary }]}>Chapters</Text>
+              <TouchableOpacity onPress={() => setShowChapterMenu(false)}>
+                <Icon name="close" size={24} color={textPrimary} />
+              </TouchableOpacity>
+            </View>
+            {chapters.length === 0 ? (
+              <View style={styles.emptyChapters}>
+                <Text style={[styles.emptyChaptersText, { color: textTertiary }]}>No chapters available</Text>
+              </View>
+            ) : (
+              <FlatList
+                data={chapters}
+                keyExtractor={(item) => item.chapter_number.toString()}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={[
+                      styles.chapterItem,
+                      { borderBottomColor: `${border}80` },
+                      item.chapter_number === currentChapter && { backgroundColor: `${accent}15` },
+                    ]}
+                    onPress={() => {
+                      setShowChapterMenu(false);
+                      loadChapter(item.chapter_number);
+                    }}
+                  >
+                    <Text style={[
+                      styles.chapterNumber,
+                      { color: item.chapter_number === currentChapter ? accent : textTertiary },
+                    ]}>
+                      {item.chapter_number}
+                    </Text>
+                    <Text style={[
+                      styles.chapterTitleText,
+                      { color: item.chapter_number === currentChapter ? accent : textPrimary },
+                      item.chapter_number === currentChapter && { fontWeight: '600' },
+                    ]}>
+                      {item.title}
+                    </Text>
+                    {item.chapter_number === currentChapter && (
+                      <Icon name="check-circle" size={20} color={accent} />
+                    )}
+                  </TouchableOpacity>
+                )}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -329,7 +352,6 @@ export default function BookReaderScreen({ navigation, route }: { navigation: an
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1A1A1A',
   },
   centerContent: {
     justifyContent: 'center',
@@ -338,129 +360,171 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 16,
-    color: '#E5E5E5',
   },
-  // Header Styles
+  // Header
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 16,
-    backgroundColor: '#1A1A1A',
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#2A2A2A',
-    zIndex: 10,
   },
-  backButton: {
-    padding: 8,
-    marginRight: 12,
+  headerBtn: {
+    padding: 4,
+    width: 38,
   },
-  centerHeaderContent: {
+  headerCenter: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  bookTitleHeader: {
-    color: '#FFF',
-    fontSize: 16,
+  headerBookTitle: {
+    fontSize: 15,
     fontWeight: '700',
     textAlign: 'center',
-    letterSpacing: 0.3,
   },
-  chapterNameHeader: {
-    color: '#FDBA36',
-    fontSize: 13,
-    marginTop: 4,
-    textAlign: 'center',
+  headerChapterName: {
+    fontSize: 12,
     fontWeight: '600',
+    marginTop: 3,
+    textAlign: 'center',
   },
-  headerRightControls: {
+  // Controls Bar
+  controlsBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+  },
+  controlBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginLeft: 12,
-  },
-  headerIconButton: {
-    padding: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 8,
   },
-
-  // Font Size Menu
-  fontSizeMenuContainer: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#333',
+  controlText: {
+    fontSize: 13,
+    marginLeft: 6,
+    fontWeight: '500',
   },
-  fontSizeMenuScroll: {
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  fontSizeOption: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  fontSizeOptionActive: {
-    backgroundColor: 'rgba(253, 186, 54, 0.2)',
-  },
-  fontSizeOptionText: {
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  fontSizeLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  
-  // Reader Container
-  contentContainer: {
-    flex: 1,
-    backgroundColor: '#FFF8F0',
-  },
-  contentWrapper: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  bookText: {
-    color: '#2A2A2A',
-    textAlign: 'left',
-    letterSpacing: 0.3,
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-  },
-
-  // Footer Styles
-  footer: {
+  fontSizeControl: {
     flexDirection: 'row',
     alignItems: 'center',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  fontBtn: {
+    padding: 4,
+  },
+  fontSizeText: {
+    fontSize: 13,
+    fontWeight: '600',
+    marginHorizontal: 8,
+    minWidth: 38,
+    textAlign: 'center',
+  },
+  // Content
+  contentLoadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 60,
+  },
+  chapterHeading: {
+    fontWeight: '700',
+    marginBottom: 20,
+    lineHeight: 36,
+  },
+  contentText: {
+    letterSpacing: 0.3,
+    marginBottom: 30,
+  },
+  // Fixed Footer Navigation
+  footer: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: '#1F1F1F',
-    paddingHorizontal: 24,
-    paddingVertical: 18,
-    paddingBottom: Platform.OS === 'ios' ? 30 : 18,
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: '#333',
   },
   navButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  navButtonDisabled: {
+    backgroundColor: 'transparent',
+    opacity: 0.4,
   },
   navText: {
-    color: '#FFF',
-    fontSize: 16,
+    fontSize: 14,
+    fontWeight: '600',
+    marginHorizontal: 4,
+  },
+  pageIndicator: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  // Chapter Modal
+  modalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 20,
+    maxHeight: '70%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 15,
+    borderBottomWidth: 1,
+  },
+  modalTitle: {
+    fontSize: 20,
     fontWeight: '700',
   },
-  pageNumber: {
-    color: '#AAA',
+  emptyChapters: {
+    padding: 40,
+    alignItems: 'center',
+  },
+  emptyChaptersText: {
     fontSize: 15,
-    fontWeight: '600',
+  },
+  chapterItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  chapterNumber: {
+    fontSize: 18,
+    fontWeight: '700',
+    width: 40,
+  },
+  chapterTitleText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
   },
 });

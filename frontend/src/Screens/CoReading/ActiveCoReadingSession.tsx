@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -19,8 +19,16 @@ import {
   updateParticipantLocation,
   CoReadingParticipant,
 } from '../../services/coReadingService';
+import bookReaderService from '../../services/bookReaderService';
+import { sanitizeContent } from '../../utils/htmlSanitizer';
 
 const { width } = Dimensions.get('window');
+
+interface Chapter {
+  chapter_number: number;
+  title: string;
+  id?: string;
+}
 
 interface ActiveCoReadingSessionProps {
   navigation: any;
@@ -29,78 +37,94 @@ interface ActiveCoReadingSessionProps {
 
 const ActiveCoReadingSession: React.FC<ActiveCoReadingSessionProps> = ({ navigation, route }) => {
   const { sessionId, sessionName, book } = route.params || {};
-  
+
   const [fontSize, setFontSize] = useState(16);
   const [showChapterMenu, setShowChapterMenu] = useState(false);
   const [showParticipants, setShowParticipants] = useState(false);
   const [currentChapter, setCurrentChapter] = useState(1);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [chapterContent, setChapterContent] = useState('');
+  const [chapterTitle, setChapterTitle] = useState('');
+  const [contentLoading, setContentLoading] = useState(true);
+  const [chapterLoading, setChapterLoading] = useState(false);
   const [participants, setParticipants] = useState<CoReadingParticipant[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [participantsLoading, setParticipantsLoading] = useState(true);
+
+  // ─── Load Book Content ─────────────────────────────────────────────
+
+  useEffect(() => {
+    if (book?.book_id) {
+      initBook();
+    } else {
+      setChapterContent('Book content not available. The session may be missing book information.');
+      setContentLoading(false);
+    }
+  }, [book?.book_id]);
+
+  const initBook = async () => {
+    try {
+      setContentLoading(true);
+      const chapterList = await bookReaderService.getBookChapters(book.book_id);
+      setChapters(chapterList);
+      if (chapterList.length > 0) {
+        await loadChapter(1);
+      } else {
+        setChapterContent('No chapters found in this book.');
+        setContentLoading(false);
+      }
+    } catch (error) {
+      console.error('Error initializing co-reading book:', error);
+      setChapterContent('Failed to load book content. Please go back and try again.');
+      setContentLoading(false);
+    }
+  };
+
+  const loadChapter = async (chapterNumber: number) => {
+    try {
+      setChapterLoading(true);
+      const content = await bookReaderService.getChapterContent(book.book_id, chapterNumber);
+      const clean = sanitizeContent(content.content || '');
+      setChapterContent(clean);
+      setChapterTitle(content.title || `Chapter ${chapterNumber}`);
+      setCurrentChapter(chapterNumber);
+
+      // Sync location with other participants
+      if (sessionId) {
+        updateParticipantLocation(sessionId, {
+          current_chapter: chapterNumber,
+          current_page: 1,
+        }).catch(() => {});
+      }
+    } catch (error) {
+      console.error(`Error loading chapter ${chapterNumber}:`, error);
+      Alert.alert('Error', `Failed to load chapter ${chapterNumber}`);
+    } finally {
+      setChapterLoading(false);
+      setContentLoading(false);
+    }
+  };
+
+  // ─── Participants Polling ──────────────────────────────────────────
 
   useEffect(() => {
     if (sessionId) {
       loadParticipants();
-      // Set up polling for participant updates every 5 seconds
       const interval = setInterval(loadParticipants, 5000);
       return () => clearInterval(interval);
     }
   }, [sessionId]);
 
-  useEffect(() => {
-    // Update location when chapter or page changes
-    if (sessionId) {
-      updateLocation();
-    }
-  }, [currentChapter, currentPage]);
-
   const loadParticipants = async () => {
     if (!sessionId) return;
-    
     try {
       const data = await getSessionParticipants(sessionId);
       setParticipants(data);
     } catch (error) {
       console.error('Error loading participants:', error);
     } finally {
-      setLoading(false);
+      setParticipantsLoading(false);
     }
   };
-
-  const updateLocation = async () => {
-    if (!sessionId) return;
-    
-    try {
-      await updateParticipantLocation(sessionId, {
-        current_chapter: currentChapter,
-        current_page: currentPage,
-      });
-    } catch (error) {
-      console.error('Error updating location:', error);
-    }
-  };
-
-  const mockChapters = [
-    { id: 1, title: 'Introduction to Co-Reading' },
-    { id: 2, title: 'The Benefits of Reading Together' },
-    { id: 3, title: 'Effective Communication' },
-    { id: 4, title: 'Building Reading Habits' },
-    { id: 5, title: 'Collaborative Notes' },
-  ];
-
-  const SAMPLE_CONTENT = `Chapter ${currentChapter}: Introduction
-
-The art of reading together brings a unique dimension to the solitary act of reading. When we share our thoughts and experiences with fellow readers, we open ourselves to new perspectives and deeper understanding.
-
-Co-reading allows us to:
-• Share insights in real-time
-• Discuss different interpretations
-• Stay motivated and accountable
-• Build stronger connections through shared experiences
-
-Research shows that readers who engage in collaborative reading retain information 40% better than those who read alone. The social aspect creates memorable moments that anchor the content in our minds.
-
-As you progress through this chapter, notice how your co-readers respond to different passages. Their reactions might highlight aspects you hadn't considered, enriching your overall comprehension.`;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -111,7 +135,7 @@ As you progress through this chapter, notice how your co-readers respond to diff
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
-          <Text style={styles.sessionName}>{sessionName || 'Co-Reading'}</Text>
+          <Text style={styles.sessionName} numberOfLines={1}>{sessionName || 'Co-Reading'}</Text>
           <Text style={styles.bookTitle} numberOfLines={1}>
             {book?.title || 'Book Title'}
           </Text>
@@ -128,7 +152,7 @@ As you progress through this chapter, notice how your co-readers respond to diff
       </View>
 
       {/* Co-Readers Status Bar */}
-      {loading ? (
+      {participantsLoading ? (
         <View style={styles.loadingBar}>
           <ActivityIndicator size="small" color={colors.primary} />
         </View>
@@ -142,9 +166,7 @@ As you progress through this chapter, notice how your co-readers respond to diff
                   {reader.is_online && <View style={styles.onlineIndicator} />}
                 </View>
                 <Text style={styles.readerName} numberOfLines={1}>{reader.user_name || 'User'}</Text>
-                <Text style={styles.readerStatus}>
-                  Ch {reader.current_chapter}, Pg {reader.current_page}
-                </Text>
+                <Text style={styles.readerStatus}>Ch {reader.current_chapter}</Text>
               </View>
             ))}
           </ScrollView>
@@ -159,17 +181,11 @@ As you progress through this chapter, notice how your co-readers respond to diff
         </TouchableOpacity>
 
         <View style={styles.fontSizeControl}>
-          <TouchableOpacity
-            style={styles.fontBtn}
-            onPress={() => setFontSize(Math.max(12, fontSize - 2))}
-          >
+          <TouchableOpacity style={styles.fontBtn} onPress={() => setFontSize(Math.max(12, fontSize - 2))}>
             <Icon name="format-font-size-decrease" size={20} color={colors.text.primary} />
           </TouchableOpacity>
           <Text style={styles.fontSizeText}>{fontSize}px</Text>
-          <TouchableOpacity
-            style={styles.fontBtn}
-            onPress={() => setFontSize(Math.min(24, fontSize + 2))}
-          >
+          <TouchableOpacity style={styles.fontBtn} onPress={() => setFontSize(Math.min(28, fontSize + 2))}>
             <Icon name="format-font-size-increase" size={20} color={colors.text.primary} />
           </TouchableOpacity>
         </View>
@@ -181,31 +197,46 @@ As you progress through this chapter, notice how your co-readers respond to diff
       </View>
 
       {/* Content Area */}
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <Text style={[styles.contentText, { fontSize }]}>{SAMPLE_CONTENT}</Text>
-
-        {/* Page Navigation */}
-        <View style={styles.pageNavigation}>
-          <TouchableOpacity
-            style={[styles.navButton, currentPage === 1 && styles.navButtonDisabled]}
-            onPress={() => setCurrentPage(Math.max(1, currentPage - 1))}
-            disabled={currentPage === 1}
-          >
-            <Icon name="chevron-left" size={24} color={currentPage === 1 ? colors.text.tertiary : colors.primary} />
-            <Text style={[styles.navText, currentPage === 1 && styles.navTextDisabled]}>Previous</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.pageIndicator}>Page {currentPage} of 120</Text>
-
-          <TouchableOpacity
-            style={styles.navButton}
-            onPress={() => setCurrentPage(currentPage + 1)}
-          >
-            <Text style={styles.navText}>Next</Text>
-            <Icon name="chevron-right" size={24} color={colors.primary} />
-          </TouchableOpacity>
+      {contentLoading || chapterLoading ? (
+        <View style={styles.contentLoadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.contentLoadingText}>
+            {contentLoading ? 'Loading book...' : `Loading chapter ${currentChapter}...`}
+          </Text>
         </View>
-      </ScrollView>
+      ) : (
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+          {chapterTitle ? (
+            <Text style={[styles.chapterHeading, { fontSize: fontSize + 6 }]}>{chapterTitle}</Text>
+          ) : null}
+          <Text style={[styles.contentText, { fontSize }]}>{chapterContent}</Text>
+        </ScrollView>
+      )}
+
+      {/* Fixed Bottom Navigation */}
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={[styles.navButton, currentChapter <= 1 && styles.navButtonDisabled]}
+          onPress={() => loadChapter(currentChapter - 1)}
+          disabled={currentChapter <= 1}
+        >
+          <Icon name="chevron-left" size={24} color={currentChapter <= 1 ? colors.text.tertiary : colors.primary} />
+          <Text style={[styles.navText, currentChapter <= 1 && styles.navTextDisabled]}>Previous</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.pageIndicator}>
+          {chapters.length > 0 ? `Ch ${currentChapter} of ${chapters.length}` : `Ch ${currentChapter}`}
+        </Text>
+
+        <TouchableOpacity
+          style={[styles.navButton, currentChapter >= chapters.length && styles.navButtonDisabled]}
+          onPress={() => loadChapter(currentChapter + 1)}
+          disabled={currentChapter >= chapters.length}
+        >
+          <Text style={[styles.navText, currentChapter >= chapters.length && styles.navTextDisabled]}>Next</Text>
+          <Icon name="chevron-right" size={24} color={currentChapter >= chapters.length ? colors.text.tertiary : colors.primary} />
+        </TouchableOpacity>
+      </View>
 
       {/* Chapter Menu Modal */}
       <Modal visible={showChapterMenu} transparent animationType="slide">
@@ -217,29 +248,35 @@ As you progress through this chapter, notice how your co-readers respond to diff
                 <Icon name="close" size={24} color={colors.text.primary} />
               </TouchableOpacity>
             </View>
-            <FlatList
-              data={mockChapters}
-              keyExtractor={(item) => item.id.toString()}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[styles.chapterItem, item.id === currentChapter && styles.chapterItemActive]}
-                  onPress={() => {
-                    setCurrentChapter(item.id);
-                    setShowChapterMenu(false);
-                  }}
-                >
-                  <Text style={[styles.chapterNumber, item.id === currentChapter && styles.chapterNumberActive]}>
-                    {item.id}
-                  </Text>
-                  <Text style={[styles.chapterTitle, item.id === currentChapter && styles.chapterTitleActive]}>
-                    {item.title}
-                  </Text>
-                  {item.id === currentChapter && (
-                    <Icon name="check-circle" size={20} color={colors.primary} />
-                  )}
-                </TouchableOpacity>
-              )}
-            />
+            {chapters.length === 0 ? (
+              <View style={styles.emptyChapters}>
+                <Text style={styles.emptyChaptersText}>No chapters available</Text>
+              </View>
+            ) : (
+              <FlatList
+                data={chapters}
+                keyExtractor={(item) => item.chapter_number.toString()}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={[styles.chapterItem, item.chapter_number === currentChapter && styles.chapterItemActive]}
+                    onPress={() => {
+                      setShowChapterMenu(false);
+                      loadChapter(item.chapter_number);
+                    }}
+                  >
+                    <Text style={[styles.chapterNumber, item.chapter_number === currentChapter && styles.chapterNumberActive]}>
+                      {item.chapter_number}
+                    </Text>
+                    <Text style={[styles.chapterTitleText, item.chapter_number === currentChapter && styles.chapterTitleActive]}>
+                      {item.title}
+                    </Text>
+                    {item.chapter_number === currentChapter && (
+                      <Icon name="check-circle" size={20} color={colors.primary} />
+                    )}
+                  </TouchableOpacity>
+                )}
+              />
+            )}
           </View>
         </View>
       </Modal>
@@ -429,23 +466,41 @@ const styles = StyleSheet.create({
     minWidth: 38,
     textAlign: 'center',
   },
+  contentLoadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
+  },
+  contentLoadingText: {
+    color: colors.text.secondary,
+    fontSize: 15,
+  },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 30,
+  },
+  chapterHeading: {
+    color: colors.primary,
+    fontWeight: '700',
+    marginBottom: 20,
+    lineHeight: 36,
   },
   contentText: {
     color: colors.text.primary,
     lineHeight: 28,
     marginBottom: 30,
   },
-  pageNavigation: {
+  footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    backgroundColor: colors.background.secondary,
     borderTopWidth: 1,
     borderTopColor: colors.border.primary,
   },
@@ -521,11 +576,19 @@ const styles = StyleSheet.create({
   chapterNumberActive: {
     color: colors.primary,
   },
-  chapterTitle: {
+  chapterTitleText: {
     flex: 1,
     color: colors.text.primary,
     fontSize: 15,
     fontWeight: '500',
+  },
+  emptyChapters: {
+    padding: 40,
+    alignItems: 'center',
+  },
+  emptyChaptersText: {
+    color: colors.text.tertiary,
+    fontSize: 15,
   },
   chapterTitleActive: {
     color: colors.primary,
