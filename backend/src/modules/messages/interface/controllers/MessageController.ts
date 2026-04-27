@@ -1,7 +1,10 @@
 import { Request, Response } from 'express';
 import { MessageService } from '../../application/MessageService';
+import { NotificationService } from '../../../notifications/application/services/NotificationService';
+import pool from '../../../../shared/database/config';
 
 const messageService = new MessageService();
+const notificationService = new NotificationService();
 
 export class MessageController {
   
@@ -48,6 +51,21 @@ export class MessageController {
       const { content } = req.body;
       
       const message = await messageService.sendMessage(conversationId, senderId, content);
+
+      // Notify recipient (non-critical)
+      try {
+        const recipientResult = await pool.query(
+          'SELECT user_id FROM conversation_participants WHERE conversation_id = $1 AND user_id != $2',
+          [conversationId, senderId]
+        );
+        const recipientId = recipientResult.rows[0]?.user_id;
+        if (recipientId) {
+          const senderResult = await pool.query('SELECT name FROM users WHERE user_id = $1', [senderId]);
+          const senderName = senderResult.rows[0]?.name || 'Someone';
+          await notificationService.createMessageNotification(recipientId, senderName, senderId);
+        }
+      } catch (_) { /* non-critical */ }
+
       res.status(201).json({ success: true, data: message });
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message });

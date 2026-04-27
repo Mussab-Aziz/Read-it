@@ -5,16 +5,19 @@ import { CommunityRepository } from '../../infrastructure/repositories/Community
 import { AuthRequest } from '../../../../shared/middleware/auth';
 import { ValidationError, NotFoundError } from '../../../../shared/utils/AppError';
 import pool from '../../../../shared/database/config';
+import { NotificationService } from '../../../notifications/application/services/NotificationService';
 
 export class CommunityController {
   private createCommunityUseCase: CreateCommunityUseCase;
   private createPostUseCase: CreatePostUseCase;
   private communityRepository: CommunityRepository;
+  private notificationService: NotificationService;
 
   constructor() {
     this.communityRepository = new CommunityRepository();
     this.createCommunityUseCase = new CreateCommunityUseCase(this.communityRepository);
     this.createPostUseCase = new CreatePostUseCase(this.communityRepository);
+    this.notificationService = new NotificationService();
   }
 
   // ─── Create Community ────────────────────────────────────────────────
@@ -211,6 +214,20 @@ export class CommunityController {
       }
 
       const member = await this.communityRepository.addMember(communityId, userId);
+
+      // Notify community owner (non-critical)
+      if (community.owner_id !== userId) {
+        try {
+          const joinerResult = await pool.query('SELECT name FROM users WHERE user_id = $1', [userId]);
+          const joinerName = joinerResult.rows[0]?.name || 'Someone';
+          await this.notificationService.createCommunityJoinNotification(
+            community.owner_id,
+            joinerName,
+            community.name,
+            userId
+          );
+        } catch (_) { /* non-critical */ }
+      }
 
       res.status(201).json({
         status: 'success',

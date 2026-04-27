@@ -15,6 +15,7 @@ import {
   Search,
   MessageCircle,
   Bookmark,
+  Bell,
 } from 'lucide-react-native';
 import BottomNav from '../../components/BottomNav';
 import { 
@@ -27,6 +28,7 @@ import {
 import savedBooksService from '../../services/savedBooksService';
 import ReadingOptionsModal from '../../components/ReadingOptionsModal';
 import { getMyStreak } from '../../services/gamificationService';
+import { getUnreadCount } from '../../services/notificationService';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 interface BookCardProps {
@@ -76,11 +78,13 @@ function HomeScreen({ navigation }: { navigation: any }) {
   const [savedBookIds, setSavedBookIds] = useState<Set<string>>(new Set());
   const [showReadingOptions, setShowReadingOptions] = useState(false);
   const [currentStreak, setCurrentStreak] = useState<number>(0);
+  const [unreadNotifCount, setUnreadNotifCount] = useState<number>(0);
 
   useEffect(() => {
     loadBooks();
     loadSavedBooks();
     loadStreak();
+    loadUnreadCount();
   }, []);
 
   const loadStreak = async () => {
@@ -89,6 +93,15 @@ function HomeScreen({ navigation }: { navigation: any }) {
       setCurrentStreak(streak.current_streak ?? 0);
     } catch {
       // silent fail — streak banner is non-critical
+    }
+  };
+
+  const loadUnreadCount = async () => {
+    try {
+      const count = await getUnreadCount();
+      setUnreadNotifCount(count);
+    } catch {
+      // silent fail
     }
   };
 
@@ -187,6 +200,24 @@ function HomeScreen({ navigation }: { navigation: any }) {
           </TouchableOpacity>
           <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('MessagesHome')}>
             <MessageCircle size={28} color="#FDFCF7" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => {
+              setUnreadNotifCount(0);
+              navigation.navigate('NotificationPage');
+            }}
+          >
+            <View>
+              <Bell size={28} color="#FDFCF7" />
+              {unreadNotifCount > 0 && (
+                <View style={styles.notifBadge}>
+                  <Text style={styles.notifBadgeText}>
+                    {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                  </Text>
+                </View>
+              )}
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -349,6 +380,23 @@ const styles = StyleSheet.create({
   },
   iconButton: {
     padding: 4,
+  },
+  notifBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: '#E53935',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  notifBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '700',
   },
   content: {
     flex: 1,

@@ -15,6 +15,7 @@ import {
   Search,
   MessageCircle,
   Bookmark,
+  Bell,
 } from 'lucide-react-native';
 import BottomNav from '../../components/BottomNav';
 import UploadOptionsModal from '../../components/UploadOptionsModal';
@@ -25,6 +26,7 @@ import {
   formatPrice,
   Book 
 } from '../../services/bookService';
+import { getUnreadCount } from '../../services/notificationService';
 
 interface BookCardProps {
   book: Book;
@@ -52,10 +54,21 @@ function HomeScreen({ navigation }: { navigation: any }) {
   const [bookOfDay, setBookOfDay] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [showUploadOptions, setShowUploadOptions] = useState(false);
+  const [unreadNotifCount, setUnreadNotifCount] = useState<number>(0);
 
   useEffect(() => {
     loadBooks();
+    loadUnreadCount();
   }, []);
+
+  const loadUnreadCount = async () => {
+    try {
+      const count = await getUnreadCount();
+      setUnreadNotifCount(count);
+    } catch {
+      // silent fail
+    }
+  };
 
   const loadBooks = async () => {
     try {
@@ -112,6 +125,24 @@ function HomeScreen({ navigation }: { navigation: any }) {
           </TouchableOpacity>
           <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('MessagesHome')}>
             <MessageCircle size={28} color="#FDFCF7" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => {
+              setUnreadNotifCount(0);
+              navigation.navigate('NotificationPage');
+            }}
+          >
+            <View>
+              <Bell size={28} color="#FDFCF7" />
+              {unreadNotifCount > 0 && (
+                <View style={styles.notifBadge}>
+                  <Text style={styles.notifBadgeText}>
+                    {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                  </Text>
+                </View>
+              )}
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -251,6 +282,23 @@ const styles = StyleSheet.create({
   },
   iconButton: {
     padding: 4,
+  },
+  notifBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: '#E53935',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  notifBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '700',
   },
   content: {
     flex: 1,

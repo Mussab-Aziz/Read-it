@@ -14,12 +14,16 @@ import {
 } from '../../domain/entities/CoReadingSession';
 import { ICoReadingRepository } from '../../domain/repositories/ICoReadingRepository';
 import { CoReadingRepository } from '../../infrastructure/repositories/CoReadingRepository';
+import { NotificationService } from '../../../notifications/application/services/NotificationService';
+import pool from '../../../../shared/database/config';
 
 export class CoReadingService {
   private repository: ICoReadingRepository;
+  private notificationService: NotificationService;
 
   constructor() {
     this.repository = new CoReadingRepository();
+    this.notificationService = new NotificationService();
   }
 
   async createSession(data: CreateSessionDTO): Promise<CoReadingSession> {
@@ -41,6 +45,22 @@ export class CoReadingService {
     // Send invitations to all requested participants
     if (inviteeIds.length > 0) {
       await this.repository.createInvitations(session.session_id, data.creator_id, inviteeIds);
+
+      // Notify each invitee
+      try {
+        const creatorResult = await pool.query('SELECT name FROM users WHERE user_id = $1', [data.creator_id]);
+        const creatorName = creatorResult.rows[0]?.name || 'Someone';
+        await Promise.all(
+          inviteeIds.map(inviteeId =>
+            this.notificationService.createCoReadingInvitationNotification(
+              inviteeId,
+              creatorName,
+              data.session_name,
+              data.creator_id
+            )
+          )
+        );
+      } catch (_) { /* non-critical */ }
     }
 
     return session;
