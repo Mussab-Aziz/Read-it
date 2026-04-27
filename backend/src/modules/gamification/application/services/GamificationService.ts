@@ -70,7 +70,6 @@ export class GamificationService {
   async getStreak(userId: string): Promise<ReadingStreak> {
     const streak = await this.repository.getStreak(userId);
     if (!streak) {
-      // Return a default zero-streak object (no DB row yet)
       return {
         streak_id: '',
         user_id: userId,
@@ -80,6 +79,22 @@ export class GamificationService {
         updated_at: new Date(),
       };
     }
+
+    // Check if the streak is broken (last read was not today or yesterday)
+    if (streak.current_streak > 0 && streak.last_reading_date) {
+      const today = new Date().toISOString().slice(0, 10);
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toISOString().slice(0, 10);
+      const lastDate = new Date(streak.last_reading_date).toISOString().slice(0, 10);
+
+      if (lastDate !== today && lastDate !== yesterdayStr) {
+        // Streak is broken — reset in DB and return 0
+        await this.repository.resetCurrentStreak(userId);
+        return { ...streak, current_streak: 0 };
+      }
+    }
+
     return streak;
   }
 

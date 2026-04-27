@@ -17,6 +17,7 @@ export interface IGamificationRepository {
   // Streaks
   getStreak(userId: string): Promise<ReadingStreak | null>;
   upsertStreak(userId: string): Promise<ReadingStreak>;
+  resetCurrentStreak(userId: string): Promise<void>;
 
   // Challenges
   createChallenge(data: CreateChallengeDTO): Promise<ReadingChallenge>;

@@ -76,6 +76,13 @@ export class GamificationRepository implements IGamificationRepository {
     return result.rows[0] || null;
   }
 
+  async resetCurrentStreak(userId: string): Promise<void> {
+    await this.db.query(
+      `UPDATE reading_streaks SET current_streak = 0, updated_at = NOW() WHERE user_id = $1`,
+      [userId]
+    );
+  }
+
   async upsertStreak(userId: string): Promise<ReadingStreak> {
     const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
 

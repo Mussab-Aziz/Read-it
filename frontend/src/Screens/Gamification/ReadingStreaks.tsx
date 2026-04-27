@@ -44,17 +44,31 @@ const ReadingStreaksScreen: React.FC<ReadingStreaksScreenProps> = ({ navigation 
 
   const buildWeekDots = () => {
     const today = new Date();
+    const todayStr = today.toISOString().slice(0, 10);
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().slice(0, 10);
+
     const lastReadDate = streak?.last_reading_date ? new Date(streak.last_reading_date) : null;
-    const current = streak?.current_streak ?? 0;
+    const lastReadStr = lastReadDate ? new Date(lastReadDate.getTime()).toISOString().slice(0, 10) : null;
+
+    // If last_reading_date is not today or yesterday the streak is broken — show no active dots
+    const streakBroken = !lastReadStr || (lastReadStr !== todayStr && lastReadStr !== yesterdayStr);
+    const current = streakBroken ? 0 : (streak?.current_streak ?? 0);
+
     return Array.from({ length: 7 }, (_, i) => {
       const day = new Date(today);
       day.setDate(today.getDate() - (6 - i));
       const dayLabel = DAY_LABELS[day.getDay() === 0 ? 6 : day.getDay() - 1];
+
       let active = false;
-      if (lastReadDate && current > 0) {
-        const diffDays = Math.floor(
-          (lastReadDate.getTime() - day.getTime()) / (1000 * 60 * 60 * 24)
-        );
+      if (!streakBroken && lastReadDate && current > 0) {
+        // Compute difference in calendar days between lastReadDate and this day
+        const lastMidnight = new Date(lastReadDate);
+        lastMidnight.setHours(0, 0, 0, 0);
+        const dayMidnight = new Date(day);
+        dayMidnight.setHours(0, 0, 0, 0);
+        const diffDays = Math.round((lastMidnight.getTime() - dayMidnight.getTime()) / (1000 * 60 * 60 * 24));
         active = diffDays >= 0 && diffDays < current;
       }
       return { label: dayLabel, active };
@@ -73,7 +87,14 @@ const ReadingStreaksScreen: React.FC<ReadingStreaksScreenProps> = ({ navigation 
   }
 
   const weekDays = buildWeekDots();
-  const currentStreak = streak?.current_streak ?? 0;
+
+  // Mirror the backend broken-streak check on the frontend for instant display accuracy
+  const today2 = new Date().toISOString().slice(0, 10);
+  const yest2 = new Date(); yest2.setDate(yest2.getDate() - 1);
+  const yest2Str = yest2.toISOString().slice(0, 10);
+  const lastRead2 = streak?.last_reading_date ? new Date(streak.last_reading_date).toISOString().slice(0, 10) : null;
+  const streakIsBroken = !lastRead2 || (lastRead2 !== today2 && lastRead2 !== yest2Str);
+  const currentStreak = streakIsBroken ? 0 : (streak?.current_streak ?? 0);
   const longestStreak = streak?.longest_streak ?? 0;
 
   return (
