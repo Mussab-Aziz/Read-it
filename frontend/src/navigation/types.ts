@@ -62,7 +62,7 @@ export type RootStackParamList = {
   // Content Creation
   CreateSummary: undefined;
   CreateShort: undefined;
-  AddAudioBook: undefined;
+  AddAudioBook: { audiobookId?: string };
 
   // Community
   CommunityPage: undefined;
@@ -133,6 +133,7 @@ export type MainStackParamList = {
   GenrePreferencesEdit: undefined;
   UploadBook: undefined;
   MyUploads: undefined;
+  MyAudiobooks: undefined;
   EditBook: { bookId?: string };
   ExplorePage: undefined;
   CartPage: undefined;
@@ -148,6 +149,7 @@ export type MainStackParamList = {
   CreateSummary: undefined;
   CreateShort: undefined;
   AddAudioBook: undefined;
+  EditAudiobook: { audiobookId: string };
   CommunityPage: undefined;
   CommunitySetUpPage: undefined;
   CommunityFeed: {
@@ -192,6 +194,7 @@ export const SCREENS = {
   // Books
   UPLOAD_BOOK: 'UploadBook',
   MY_UPLOADS: 'MyUploads',
+  MY_AUDIOBOOKS: 'MyAudiobooks',
   EDIT_BOOK: 'EditBook',
   EXPLORE: 'ExplorePage',
 

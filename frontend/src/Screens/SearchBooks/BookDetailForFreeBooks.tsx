@@ -11,10 +11,11 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen, CheckCircle } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen, CheckCircle, Headphones } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../../config/api';
 import { getBookCoverUrl, formatPrice, addFreeBookToLibrary, getBookById, SummaryWithPages, getAuthorInfo } from '../../services/bookService';
+import { audiobookService, Audiobook } from '../../services/audiobookService';
 import savedBooksService from '../../services/savedBooksService';
 import { addToCart } from '../../features/cart/api/cartApi';
 import Toast from '../../components/Toast';
@@ -47,6 +48,7 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
   const [activeTab, setActiveTab] = useState('about');
   const [book, setBook] = useState<Book | null>(params?.book || null);
   const [summaries, setSummaries] = useState<SummaryWithPages[]>([]);
+  const [audiobook, setAudiobook] = useState<Audiobook | null>(null);
   const [authorInfo, setAuthorInfo] = useState<{ publishedBooksCount: number } | null>(null);
   const [loading, setLoading] = useState(!params?.book);
   const [isSaved, setIsSaved] = useState(false);
@@ -65,9 +67,10 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
       // If book is already passed, no need to fetch
       if (params?.book) {
         setBook(params.book);
-        // Still fetch summaries and author info for the book
+        // Still fetch summaries, audiobook and author info for the book
         await Promise.all([
           fetchSummaries(params.book.book_id),
+          fetchAudiobook(params.book.book_id),
           fetchAuthorInfo(params.book.author_id)
         ]);
         setLoading(false);
@@ -80,8 +83,11 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
           const { book: fetchedBook, summaries: fetchedSummaries } = await getBookById(params.bookId);
           setBook(fetchedBook);
           setSummaries(fetchedSummaries);
-          // Fetch author info
-          await fetchAuthorInfo(fetchedBook.author_id);
+          // Fetch audiobook and author info
+          await Promise.all([
+            fetchAudiobook(fetchedBook.book_id),
+            fetchAuthorInfo(fetchedBook.author_id)
+          ]);
         } catch (error) {
           console.error('Error fetching book with summaries:', error);
           // Fallback to direct fetch
@@ -99,7 +105,10 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
           if (data.status === 'success') {
             setBook(data.data.book);
             setSummaries(data.data.summaries || []);
-            await fetchAuthorInfo(data.data.book.author_id);
+            await Promise.all([
+              fetchAudiobook(data.data.book.book_id),
+              fetchAuthorInfo(data.data.book.author_id)
+            ]);
           } else {
             Alert.alert('Error', 'Failed to load book details');
           }
@@ -120,6 +129,18 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
     } catch (error) {
       console.error('Error fetching summaries:', error);
       setSummaries([]);
+    }
+  };
+
+  const fetchAudiobook = async (bookId: string) => {
+    try {
+      const fetchedAudiobook = await audiobookService.getAudiobookByBook(bookId);
+      if (fetchedAudiobook && fetchedAudiobook.is_published) {
+        setAudiobook(fetchedAudiobook);
+      }
+    } catch (error) {
+      console.error('Error fetching audiobook:', error);
+      setAudiobook(null);
     }
   };
 
@@ -309,6 +330,37 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
                 <Text style={styles.summaryTitle}>No Summary Available</Text>
                 <Text style={styles.summarySubtitle}>
                   No preview summaries for this book yet
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* Audiobook Indicator */}
+        {audiobook ? (
+          <View 
+            style={[styles.summaryIndicator, styles.audiobookIndicator]}
+          >
+            <View style={styles.summaryContent}>
+              <Headphones size={20} color="#FF9800" strokeWidth={2} />
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryTitle}>
+                  {audiobook.pricing_type === 'free' ? 'Free Audiobook Available' : 'Paid Audiobook Available'}
+                </Text>
+                <Text style={styles.summarySubtitle}>
+                  {audiobook.pricing_type === 'paid' ? `$${audiobook.selling_price}` : 'Included with book'} • Tap to listen
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View style={[styles.summaryIndicatorEmpty, styles.audiobookIndicatorEmpty]}>
+            <View style={styles.summaryContent}>
+              <Headphones size={20} color="#9E9E9E" strokeWidth={2} />
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryTitle}>No Audiobook Available</Text>
+                <Text style={styles.summarySubtitle}>
+                  No audiobook for this book yet
                 </Text>
               </View>
             </View>
@@ -658,6 +710,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#424242',
     borderWidth: 1,
+    borderColor: '#616161',
+  },
+  audiobookIndicator: {
+    backgroundColor: '#E8F5E9',
+    borderColor: '#FF9800',
+  },
+  audiobookIndicatorEmpty: {
+    backgroundColor: '#424242',
     borderColor: '#616161',
   },
   summaryContent: {

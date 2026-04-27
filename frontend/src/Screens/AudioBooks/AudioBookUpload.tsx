@@ -144,9 +144,13 @@ BookItem.displayName = 'BookItem';
 // Main Component
 // ────────────────────────────────────────────────────────────
 
-const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
+const AddAudioBook: React.FC<{ navigation?: any; route?: any }> = ({ navigation, route }) => {
   // Track if component is still mounted to prevent state updates after unmount
   const isMountedRef = useRef(true);
+  
+  // Check if we're in edit mode
+  const audiobookId = route?.params?.audiobookId;
+  const isEditMode = !!audiobookId;
 
   // --- Linked ebook state ---
   const [linkedBook, setLinkedBook] = useState<Book | null>(null);
@@ -170,6 +174,7 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(isEditMode);
 
 
 
@@ -207,6 +212,9 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
   }, []);
 
   useEffect(() => {
+    // Skip fetching books in edit mode
+    if (isEditMode) return;
+
     let cleanup: (() => void) | undefined;
     
     const initBooks = async () => {
@@ -219,7 +227,7 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
     return () => {
       cleanup?.();
     };
-  }, []);
+  }, [isEditMode, fetchMyBooks]);
 
   // Cleanup on unmount - prevent state updates after unmount
   useEffect(() => {
@@ -227,6 +235,36 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
       isMountedRef.current = false;
     };
   }, []);
+
+  // --- Load audiobook data in edit mode ---
+  useEffect(() => {
+    if (!isEditMode || !audiobookId) return;
+
+    const loadAudiobook = async () => {
+      try {
+        setIsLoading(true);
+        const audiobook = await audiobookService.getAudiobook(audiobookId);
+        if (isMountedRef.current) {
+          setTitle(audiobook.title || '');
+          setDescription(audiobook.description || '');
+          setNarratorName(audiobook.narrator_name || '');
+          setPricingType(audiobook.pricing_type as 'free' | 'paid');
+          setSellingPrice(audiobook.selling_price ? String(audiobook.selling_price) : '');
+        }
+      } catch (err: any) {
+        console.error('Failed to load audiobook:', err);
+        if (isMountedRef.current) {
+          setError('Failed to load audiobook details');
+        }
+      } finally {
+        if (isMountedRef.current) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadAudiobook();
+  }, [isEditMode, audiobookId]);
 
   // --- Filtered books for search (memoized) ---
   const filteredBooks = useMemo(() => {
@@ -278,7 +316,7 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
       const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
       if (!VALID_AUDIO_EXTENSIONS.includes(ext)) {
         if (isMountedRef.current) {
-          Alert.alert('Invalid Audio File', `Unsupported format: ${ext}\n\nSupported: ${VALID_AUDIO_EXTENSIONS.join(', ')}`);
+          setError(`Unsupported format: ${ext}\n\nSupported: ${VALID_AUDIO_EXTENSIONS.join(', ')}`);
         }
         return;
       }
@@ -298,12 +336,12 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
       if (isMountedRef.current) {
         setAudioFile(audioFileData);
         setError(null);
-        Alert.alert('✓ Success', `Audio file selected!\n\n${file.name}`);
+        console.log('✓ Audio file selected: ' + file.name);
       }
     } catch (error) {
       console.error('Error in handleAudioFilePicked:', error);
       if (isMountedRef.current) {
-        Alert.alert('Error', 'Failed to process audio file. Please try again.');
+        setError('Failed to process audio file. Please try again.');
       }
     }
   };
@@ -313,81 +351,169 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
     setError(null);
   };
 
-  // Submit audiobook upload
+  // Submit audiobook upload or update
   const handleSubmit = async () => {
-    if (!linkedBook || !audioFile) {
-      if (isMountedRef.current) {
-        setError('Please select a book and audio file');
+    if (isEditMode) {
+      // Edit mode: only need metadata
+      if (!title.trim() || !narratorName.trim()) {
+        if (isMountedRef.current) {
+          setError('Title and narrator name are required');
+        }
+        return;
       }
-      return;
-    }
 
-    if (!isMountedRef.current) return;
-    
-    setIsUploading(true);
-    setError(null);
-    setUploadProgress(0);
+      if (!isMountedRef.current) return;
+      
+      setIsUploading(true);
+      setError(null);
 
-    try {
-      // Validate metadata
-      const uploadMetadata = {
-        title: linkedBook.title,
-        narrator_name: narratorName.trim() || 'Unknown Narrator',
-        description: description.trim() || linkedBook.description || '',
-        pricing_type: pricingType,
-        selling_price:
-          pricingType === 'paid' && sellingPrice
-            ? parseFloat(sellingPrice)
-            : 0,
-      };
+      try {
+        const token = await AsyncStorage.getItem('token');
+        if (!token) {
+          if (isMountedRef.current) {
+            setError('Please login to update audiobooks');
+          }
+          return;
+        }
 
-      // Call backend upload service
-      const response = await audiobookService.uploadAudiobook(
-        linkedBook.book_id,
-        audioFile,
-        uploadMetadata
-      );
+        const updateData = {
+          title: title.trim(),
+          description: description.trim(),
+          narrator_name: narratorName.trim(),
+          pricing_type: pricingType,
+          selling_price: pricingType === 'paid' ? parseFloat(sellingPrice) : 0,
+        };
 
-      if (response && isMountedRef.current) {
-        // Only update state if component is still mounted
-        // Reset form on success
-        setLinkedBook(null);
-        setAudioFile(null);
-        setTitle('');
-        setDescription('');
-        setNarratorName('');
-        setPricingType('free');
-        setSellingPrice('');
+        const { API_URL } = require('../../config/api');
+        const response = await fetch(`${API_URL}/api/audiobooks/${audiobookId}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updateData),
+        });
 
-        // Show success message and navigate back
-        Alert.alert(
-          'Success',
-          'Audiobook uploaded successfully!',
-          [
-            {
-              text: 'OK',
-              onPress: () => navigation?.goBack(),
-            },
-          ]
+        const result = await response.json();
+
+        if (response.ok && result.status === 'success') {
+          if (isMountedRef.current) {
+            setIsUploading(false);
+            // Delay alert to ensure activity is ready on Android
+            setTimeout(() => {
+              if (isMountedRef.current) {
+                Alert.alert(
+                  'Success',
+                  'Audiobook updated successfully!',
+                  [
+                    {
+                      text: 'OK',
+                      onPress: () => navigation?.goBack(),
+                    },
+                  ]
+                );
+              }
+            }, 300);
+          }
+        } else {
+          const errorMsg = result.message || 'Failed to update audiobook';
+          if (isMountedRef.current) {
+            setError(errorMsg);
+          }
+        }
+      } catch (err: any) {
+        console.error('Update error:', err);
+        if (isMountedRef.current) {
+          setError(err.message || 'Failed to update audiobook. Please try again.');
+        }
+      } finally {
+        if (isMountedRef.current) {
+          setIsUploading(false);
+        }
+      }
+    } else {
+      // Upload mode: need book and audio file
+      if (!linkedBook || !audioFile) {
+        if (isMountedRef.current) {
+          setError('Please select a book and audio file');
+        }
+        return;
+      }
+
+      if (!isMountedRef.current) return;
+      
+      setIsUploading(true);
+      setError(null);
+      setUploadProgress(0);
+
+      try {
+        // Validate metadata
+        const uploadMetadata = {
+          title: linkedBook.title,
+          narrator_name: narratorName.trim() || 'Unknown Narrator',
+          description: description.trim() || linkedBook.description || '',
+          pricing_type: pricingType,
+          selling_price:
+            pricingType === 'paid' && sellingPrice
+              ? parseFloat(sellingPrice)
+              : 0,
+        };
+
+        // Call backend upload service
+        const response = await audiobookService.uploadAudiobook(
+          linkedBook.book_id,
+          audioFile,
+          uploadMetadata
         );
-      }
-    } catch (err: any) {
-      console.error('Upload error:', err);
-      if (isMountedRef.current) {
-        setError(err.message || 'Failed to upload audiobook. Please try again.');
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsUploading(false);
-        setUploadProgress(0);
+
+        if (response && isMountedRef.current) {
+          // Only update state if component is still mounted
+          // Reset form on success
+          setLinkedBook(null);
+          setAudioFile(null);
+          setTitle('');
+          setDescription('');
+          setNarratorName('');
+          setPricingType('free');
+          setSellingPrice('');
+          setIsUploading(false);
+
+          // Show success message and navigate back (with delay for Android)
+          setTimeout(() => {
+            if (isMountedRef.current) {
+              Alert.alert(
+                'Success',
+                'Audiobook uploaded successfully!',
+                [
+                  {
+                    text: 'OK',
+                    onPress: () => navigation?.goBack(),
+                  },
+                ]
+              );
+            }
+          }, 300);
+        }
+      } catch (err: any) {
+        console.error('Upload error:', err);
+        if (isMountedRef.current) {
+          setError(err.message || 'Failed to upload audiobook. Please try again.');
+        }
+      } finally {
+        if (isMountedRef.current) {
+          setIsUploading(false);
+          setUploadProgress(0);
+        }
       }
     }
   };
 
-  const canSubmit = !!linkedBook && !!audioFile && narratorName.trim().length > 0;
+  const canSubmit = isEditMode 
+    ? title.trim().length > 0 && narratorName.trim().length > 0
+    : !!linkedBook && !!audioFile && narratorName.trim().length > 0;
   
-  // Pricing is locked to the linked ebook's pricing
-  const pricingLocked = !!linkedBook;
+  // Pricing is locked to the linked ebook's pricing (only in upload mode)
+  const pricingLocked = !!linkedBook && !isEditMode;
 
   // ──────────────────────────────────────────────────────────
   // Render
@@ -398,23 +524,31 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
       <StatusBar barStyle="light-content" backgroundColor={colors.background.primary} />
 
       <Header
-        title="Add Audio Book"
+        title={isEditMode ? "Edit Audio Book" : "Add Audio Book"}
         onBack={() => navigation?.goBack()}
       />
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* ─── Link Ebook Section ─── */}
-        <Text style={styles.sectionTitle}>
-          Link an Ebook<Text style={styles.requiredStar}> *</Text>
-        </Text>
-        <Text style={styles.sectionSubtitle}>
-          Select one of your uploaded ebooks to create an audio version
-        </Text>
+      {isLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading audiobook...</Text>
+        </View>
+      ) : (
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+        {/* ─── Link Ebook Section (only in upload mode) ─── */}
+        {!isEditMode && (
+          <>
+            <Text style={styles.sectionTitle}>
+              Link an Ebook<Text style={styles.requiredStar}> *</Text>
+            </Text>
+            <Text style={styles.sectionSubtitle}>
+              Select one of your uploaded ebooks to create an audio version
+            </Text>
 
         {linkedBook ? (
           <View style={styles.linkedBookCard}>
@@ -461,9 +595,12 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
             <ChevronRight size={moderateScale(20)} color={colors.text.tertiary} />
           </TouchableOpacity>
         )}
+          </>
+        )}
 
-        {/* ─── Audio Upload Section ─── */}
-        <View style={styles.uploadSection}>
+        {/* ─── Audio Upload Section (only in upload mode) ─── */}
+        {!isEditMode && (
+          <View style={styles.uploadSection}>
           <Text style={styles.sectionTitle}>
             Upload Audio File<Text style={styles.requiredStar}> *</Text>
           </Text>
@@ -514,10 +651,10 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
             </TouchableOpacity>
           )}
         </View>
+        )}
 
         {/* ─── Metadata Section ─── */}
-        {audioFile && (
-          <View style={styles.metadataSection}>
+        <View style={styles.metadataSection}>
             <Text style={styles.sectionTitle}>
               Audiobook Details<Text style={styles.requiredStar}> *</Text>
             </Text>
@@ -631,9 +768,7 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
               )}
             </View>
             )}
-
-          </View>
-        )}
+        </View>
 
         {/* ─── Error Message ─── */}
         {error && (
@@ -675,6 +810,7 @@ const AddAudioBook: React.FC<{ navigation?: any }> = ({ navigation }) => {
 
         <View style={{ height: spacing['3xl'] }} />
       </ScrollView>
+      )}
 
       {/* ═══════════════════════════════════════════════════════ */}
       {/*  Book Picker Modal                                     */}
@@ -1208,6 +1344,7 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.semiBold,
   },
   priceInput: {
+    flex: 1,
     paddingHorizontal: spacing.md,
   },
 
@@ -1236,8 +1373,6 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginBottom: spacing.md,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
   },
   pricingInfoLabel: {
     color: colors.text.secondary,
@@ -1304,8 +1439,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     backgroundColor: 'rgba(243, 189, 85, 0.1)',
     borderRadius: borderRadius.md,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
     fontWeight: fontWeight.semiBold,
   },
   errorBanner: {

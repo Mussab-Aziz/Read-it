@@ -99,6 +99,8 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
     { id: '3', name: 'Self-Help', selected: true },
     { id: '4', name: 'Money Making', selected: true },
   ]);
+  
+  const [customTagInput, setCustomTagInput] = useState('');
 
   const earnings = Math.max(0, (parseFloat(sellingPrice) || 0) - (parseFloat(platformFee) || 0));
 
@@ -185,6 +187,35 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
         tag.id === id ? { ...tag, selected: !tag.selected } : tag
       )
     );
+  };
+
+  const handleAddCustomTag = () => {
+    const trimmedInput = customTagInput.trim();
+    if (!trimmedInput) {
+      Alert.alert('Error', 'Please enter a tag name');
+      return;
+    }
+
+    // Check if tag already exists (case-insensitive)
+    const tagExists = tags.some((tag) => tag.name.toLowerCase() === trimmedInput.toLowerCase());
+    if (tagExists) {
+      Alert.alert('Error', 'This tag already exists');
+      return;
+    }
+
+    // Add new custom tag
+    const newTag: Tag = {
+      id: Date.now().toString(),
+      name: trimmedInput,
+      selected: true,
+    };
+
+    setTags([...tags, newTag]);
+    setCustomTagInput('');
+  };
+
+  const handleRemoveTag = (id: string) => {
+    setTags(tags.filter((tag) => tag.id !== id));
   };
 
   const handleSubmit = async () => {
@@ -311,7 +342,8 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
             setManuscriptFile(null);
             setPricingType('paid');
             // Navigate to MyUploads to see the newly uploaded book
-            navigation.navigate('MyUploads' as any);
+            // Use replace to prevent back button going to upload page
+            navigation.replace('MyUploads' as any);
           },
         },
       ]);
@@ -451,13 +483,36 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
         {/* Tags Section */}
         <View style={styles.formSection}>
           <Text style={styles.sectionTitle}>Tags</Text>
+          
+          {/* Custom Tag Input */}
+          <View style={styles.customTagContainer}>
+            <TextInput
+              style={styles.customTagInput}
+              placeholder="Add custom tag"
+              placeholderTextColor="#919191"
+              value={customTagInput}
+              onChangeText={setCustomTagInput}
+              onSubmitEditing={handleAddCustomTag}
+            />
+            <TouchableOpacity
+              style={styles.addTagButton}
+              onPress={handleAddCustomTag}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.addTagButtonText}>Add</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Tags Grid */}
           <View style={styles.tagsGrid}>
             {tags.map((tag) => (
               <TagBadge
                 key={tag.id}
+                id={tag.id}
                 name={tag.name}
                 selected={tag.selected}
                 onPress={() => toggleTag(tag.id)}
+                onRemove={() => handleRemoveTag(tag.id)}
               />
             ))}
           </View>
@@ -653,22 +708,29 @@ const CategoryTag: React.FC<CategoryTagProps> = ({ name, selected, onPress }) =>
 // ============================================
 
 interface TagBadgeProps {
+  id: string;
   name: string;
   selected: boolean;
   onPress: () => void;
+  onRemove: () => void;
 }
 
-const TagBadge: React.FC<TagBadgeProps> = ({ name, selected, onPress }) => {
+const TagBadge: React.FC<TagBadgeProps> = ({ id, name, selected, onPress, onRemove }) => {
   return (
-    <TouchableOpacity
-      style={[styles.tag, selected && styles.tagSelected]}
-      onPress={onPress}
-    >
+    <View style={[styles.tag, selected && styles.tagSelected]}>
       {selected && <Text style={styles.checkmark}>✓</Text>}
       <Text style={[styles.tagText, selected && styles.tagTextSelected]}>
         {name}
       </Text>
-    </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.tagRemoveButton}
+        onPress={onRemove}
+        activeOpacity={0.7}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <Text style={styles.tagRemoveIcon}>✕</Text>
+      </TouchableOpacity>
+    </View>
   );
 };
 
@@ -849,6 +911,34 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     marginBottom: 12,
   },
+  customTagContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  customTagInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 4,
+    backgroundColor: '#272828',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#FFFFFF',
+  },
+  addTagButton: {
+    backgroundColor: '#F3BD55',
+    borderRadius: 4,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addTagButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#3A3A3A',
+  },
   tagsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -858,8 +948,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 50,
+    paddingVertical: 6,
+    borderRadius: 20,
     backgroundColor: '#E0E0E0',
     marginBottom: 8,
   },
@@ -867,18 +957,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3BD55',
   },
   tagText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '500',
     color: '#272828',
-    marginLeft: 4,
   },
   tagTextSelected: {
     color: '#272828',
   },
   checkmark: {
-    fontSize: 16,
+    fontSize: 14,
     color: '#3A3A3A',
-    marginRight: 4,
+    marginRight: 6,
+    fontWeight: '600',
+  },
+  tagRemoveButton: {
+    marginLeft: 6,
+    padding: 2,
+  },
+  tagRemoveIcon: {
+    fontSize: 12,
+    color: '#3A3A3A',
+    fontWeight: 'bold',
   },
   priceRow: {
     flexDirection: 'row',

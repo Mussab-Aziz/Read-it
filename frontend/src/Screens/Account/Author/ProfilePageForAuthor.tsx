@@ -27,7 +27,8 @@ import {
   Plus,
   Coins,
   Smartphone,
-  FileBarChart2
+  FileBarChart2,
+  Headphones,
 } from 'lucide-react-native';
 import BottomNav from '../../../components/BottomNav';
 import UploadOptionsModal from '../../../components/UploadOptionsModal';
@@ -223,7 +224,8 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
           {/* Section 2 */}
           <MenuItem icon={Smartphone} label="Shorts" />
           <MenuItem icon={FileBarChart2} label="Summaries" />
-          <MenuItem icon={BookOpen} label="Books Uploaded" onPress={() => navigation.navigate('MyUploads')} hasDivider />
+          <MenuItem icon={BookOpen} label="Books Uploaded" onPress={() => navigation.navigate('MyUploads')} />
+          <MenuItem icon={Headphones} label="Audiobooks" onPress={() => navigation.navigate('MyAudiobooks')} hasDivider />
           
           {/* Section 3 - Standard Account Actions */}
           <MenuItem icon={Clock} label="Deactivate Account" onPress={() => navigation.navigate('DeactivateAccount')} />

@@ -120,7 +120,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
         </View>
 
         <View style={[styles.headerSide, styles.headerRight]}>
-          <TouchableOpacity style={styles.iconButton}>
+          <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('ExplorePage')}>
             <Search size={28} color="#FDFCF7" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.iconButton} onPress={() => navigation.navigate('MessagesHome')}>

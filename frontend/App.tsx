@@ -19,6 +19,7 @@ import ProfilePageForAuthor from './src/Screens/Account/Author/ProfilePageForAut
 import ReaderEditProfile from './src/Screens/Account/Reader/ReaderEditProfilePage';
 import UploadBook from './src/Screens/AuthorUploads/UploadBook';
 import MyUploads from './src/Screens/AuthorUploads/MyUploads';
+import MyAudiobooks from './src/Screens/AuthorUploads/MyAudiobooks';
 import EditBook from './src/Screens/AuthorUploads/EditBook';
 import NotificationPage from './src/Screens/Notifications/NotificationPage';
 import EditProfile from './src/Screens/Account/Author/EditProfile';
@@ -76,6 +77,7 @@ export type RootStackParamList = {
   ReaderEditProfile: undefined;
   UploadBook: undefined;
   MyUploads: undefined;
+  MyAudiobooks: undefined;
   EditBook: { bookId: number };
   NotificationPage: undefined;
   EditProfile: undefined;
@@ -95,7 +97,7 @@ export type RootStackParamList = {
   CreateSummary: undefined;
   CreateShort: undefined;
   ShortsView: undefined;
-  AddAudioBook: undefined;
+  AddAudioBook: { audiobookId?: string };
   AudioBooksView: undefined;
   SummaryFeed: undefined;
   ReadSummaryPage: { summaryId: string };
@@ -173,6 +175,7 @@ export default function App() {
             <Stack.Screen name="ReaderEditProfile" component={ReaderEditProfile} />
             <Stack.Screen name="UploadBook" component={UploadBook} />
             <Stack.Screen name="MyUploads" component={MyUploads} />
+            <Stack.Screen name="MyAudiobooks" component={MyAudiobooks} />
             <Stack.Screen name="EditBook" component={EditBook} />
             <Stack.Screen name="NotificationPage" component={NotificationPage} />
             <Stack.Screen name="EditProfile" component={EditProfile} />

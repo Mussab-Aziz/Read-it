@@ -10,10 +10,11 @@ import {
   Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen, CheckCircle } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen, CheckCircle, Headphones } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../../config/api';
 import { getAuthorInfo } from '../../services/bookService';
+import { audiobookService, Audiobook } from '../../services/audiobookService';
 
 const { width } = Dimensions.get('window');
 
@@ -24,6 +25,7 @@ interface BookDetailsScreenProps {
 const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('about');
   const [hasSummaries] = useState(true); // Mock data - in real app, fetch from backend
+  const [audiobook, setAudiobook] = useState<Audiobook | null>(null);
   const [authorInfo, setAuthorInfo] = useState<{ publishedBooksCount: number } | null>(null);
   const mockAuthorId = '550e8400-e29b-41d4-a716-446655440000'; // Mock author ID for demo
 
@@ -44,6 +46,28 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
   useEffect(() => {
     // Fetch author info when component mounts
     fetchAuthorInfo();
+    // Set mock audiobook for demo purposes
+    setAudiobook({
+      audiobook_id: 'mock-1',
+      book_id: 'mock-book-1',
+      uploader_id: 'mock-uploader',
+      title: 'Rich Dad Poor Dad - Audiobook',
+      narrator_name: 'Professional Narrator',
+      file_url: '',
+      file_size_mb: 250,
+      file_format: 'mp3',
+      duration_milliseconds: 36000000,
+      duration_seconds: 36000,
+      pricing_type: 'free',
+      selling_price: 0,
+      platform_fee: 0,
+      is_published: true,
+      is_available: true,
+      view_count: 1250,
+      download_count: 450,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
   }, []);
 
   const fetchAuthorInfo = async () => {
@@ -125,6 +149,37 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
                 <Text style={styles.summaryTitle}>No Summary Available</Text>
                 <Text style={styles.summarySubtitle}>
                   No preview summaries for this book yet
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* Audiobook Indicator */}
+        {audiobook ? (
+          <View 
+            style={[styles.summaryIndicator, styles.audiobookIndicator]}
+          >
+            <View style={styles.summaryContent}>
+              <Headphones size={20} color="#FF9800" strokeWidth={2} />
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryTitle}>
+                  {audiobook.pricing_type === 'free' ? 'Free Audiobook Available' : 'Paid Audiobook Available'}
+                </Text>
+                <Text style={styles.summarySubtitle}>
+                  {audiobook.pricing_type === 'paid' ? `$${audiobook.selling_price}` : 'Included with book'} • Tap to listen
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View style={[styles.summaryIndicatorEmpty, styles.audiobookIndicatorEmpty]}>
+            <View style={styles.summaryContent}>
+              <Headphones size={20} color="#9E9E9E" strokeWidth={2} />
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryTitle}>No Audiobook Available</Text>
+                <Text style={styles.summarySubtitle}>
+                  No audiobook for this book yet
                 </Text>
               </View>
             </View>
@@ -453,6 +508,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#424242',
     borderWidth: 1,
+    borderColor: '#616161',
+  },
+  audiobookIndicator: {
+    backgroundColor: '#E8F5E9',
+    borderColor: '#FF9800',
+  },
+  audiobookIndicatorEmpty: {
+    backgroundColor: '#424242',
     borderColor: '#616161',
   },
   summaryContent: {
