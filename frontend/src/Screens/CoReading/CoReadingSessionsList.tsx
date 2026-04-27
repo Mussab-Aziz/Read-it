@@ -98,6 +98,7 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
                 sessionId: session_id,
                 sessionName: invitation.session_name,
                 book: {
+                  book_id: invitation.book_id,
                   title: invitation.book_title,
                   author_name: invitation.book_author_name,
                   cover_image_url: invitation.book_cover_image_url,
@@ -237,6 +238,7 @@ const CoReadingSessionsList: React.FC<CoReadingSessionsListProps> = ({ navigatio
             sessionId: item.session_id,
             sessionName: item.session_name,
             book: {
+              book_id: item.book_id,
               title: item.book_title || 'Untitled',
               author_name: item.book_author_name || 'Unknown Author',
               cover_image_url: item.book_cover_image_url,
