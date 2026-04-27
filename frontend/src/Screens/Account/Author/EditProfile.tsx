@@ -45,6 +45,7 @@ export default function EditProfile({ navigation }: { navigation: any }) {
       if (result) {
         // Successfully picked image
         setProfileImage(result.uri);
+        setSelectedImage(result);
         console.log('Image selected successfully');
       }
       // If result is null, user cancelled - no action needed
