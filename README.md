@@ -12,7 +12,6 @@ A full-stack mobile application for book reading, publishing, and discovery. Bui
 
 Digital platform connecting readers with authors. Features book discovery, secure payments, and personalized reading experiences. Two user roles: **Readers** (discover and purchase) and **Authors** (publish and manage content).
 
-> **Platform Support:** Android & iOS (React Native cross-platform)
 
 ### Key Highlights
 
