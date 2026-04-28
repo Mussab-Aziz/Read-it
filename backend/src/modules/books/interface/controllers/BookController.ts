@@ -1,22 +1,28 @@
 import { Request, Response, NextFunction } from 'express';
+import * as crypto from 'crypto';
+import * as fs from 'fs/promises';
 import { CreateBookUseCase } from '../../application/usecases/CreateBookUseCase';
 import { BookRepository } from '../../infrastructure/repositories/BookRepository';
 import { SummaryRepository } from '../../../summaries/infrastructure/repositories/SummaryRepository';
 import { AuthRequest } from '../../../../shared/middleware/auth';
 import { NotificationService } from '../../../notifications/application/services/NotificationService';
+import { DuplicateDetectionService } from '../../application/services/DuplicateDetectionService';
 import { extractChapters, getChapterContent, getEpubMetadata } from '../../../../shared/services/epubParser';
+import { ValidationError } from '../../../../shared/utils/AppError';
 
 export class BookController {
   private createBookUseCase: CreateBookUseCase;
   private bookRepository: BookRepository;
   private summaryRepository: SummaryRepository;
   private notificationService: NotificationService;
+  private duplicateDetectionService: DuplicateDetectionService;
 
   constructor() {
     this.bookRepository = new BookRepository();
     this.summaryRepository = new SummaryRepository();
     this.createBookUseCase = new CreateBookUseCase(this.bookRepository);
     this.notificationService = new NotificationService();
+    this.duplicateDetectionService = new DuplicateDetectionService(this.bookRepository);
   }
 
   createBook = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -83,24 +89,86 @@ export class BookController {
   uploadManuscript = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
       const { bookId } = req.params;
+      console.log(`\n📤 [MANUSCRIPT UPLOAD] Starting upload for book: ${bookId}`);
       
       if (!req.file) {
+        console.log(`❌ [MANUSCRIPT UPLOAD] No file provided`);
         return res.status(400).json({
           status: 'error',
           message: 'No file uploaded',
         });
       }
 
+      console.log(`📤 [MANUSCRIPT UPLOAD] File received: ${req.file.filename} (${req.file.size} bytes)`);
+
+      // Fetch book details to get title and author for duplicate checking
+      const book = await this.bookRepository.findById(bookId);
+      if (!book) {
+        console.log(`❌ [MANUSCRIPT UPLOAD] Book not found: ${bookId}`);
+        return res.status(404).json({
+          status: 'error',
+          message: 'Book not found',
+        });
+      }
+
+      console.log(`📤 [MANUSCRIPT UPLOAD] Book found: "${book.title}" by ${book.author_name}`);
+
+      // Calculate content hash for duplicate detection
+      const contentHash = await this.duplicateDetectionService.getContentHashForStorage(req.file.path);
+      console.log(`📤 [MANUSCRIPT UPLOAD] Content hash calculated: ${contentHash.substring(0, 16)}...`);
+
+      // Check for manuscript duplicates globally across ALL books
+      // This catches: uploading same file to multiple books with different titles
+      console.log(`📤 [MANUSCRIPT UPLOAD] Checking for duplicate manuscripts...`);
+      const manuscriptDuplicateResult = await this.duplicateDetectionService.checkManuscriptUploadDuplicate(
+        req.file.path,
+        bookId
+      );
+
+      if (manuscriptDuplicateResult.isDuplicate) {
+        console.log(`❌ [MANUSCRIPT UPLOAD] DUPLICATE DETECTED - Rejecting upload`);
+        // Delete the uploaded file since it's a duplicate
+        try {
+          await fs.unlink(req.file.path);
+        } catch (err) {
+          console.error('Error deleting duplicate file:', err);
+        }
+
+        const errorMessage = this.duplicateDetectionService.formatDuplicateError(manuscriptDuplicateResult);
+        return res.status(409).json({
+          status: 'error',
+          message: errorMessage,
+          conflictingBookId: manuscriptDuplicateResult.existingBook?.book_id,
+          type: 'manuscript_already_uploaded',
+        });
+      }
+
       // Generate URL for the uploaded file
       const manuscriptUrl = `/uploads/manuscripts/${req.file.filename}`;
       
+      // Update manuscript URL and content hash
+      console.log(`📤 [MANUSCRIPT UPLOAD] Saving to database...`);
       await this.bookRepository.updateManuscript(bookId, manuscriptUrl);
+      await this.bookRepository.updateContentHash(bookId, contentHash);
+      console.log(`✅ [MANUSCRIPT UPLOAD] Upload successful!`);
 
       res.status(200).json({
         status: 'success',
-        data: { manuscriptUrl },
+        data: { 
+          manuscriptUrl,
+          contentHash,
+        },
       });
     } catch (error) {
+      console.log(`❌ [MANUSCRIPT UPLOAD] Error:`, error);
+      // Clean up uploaded file on error
+      if (req.file) {
+        try {
+          await fs.unlink(req.file.path);
+        } catch (err) {
+          console.error('Error cleaning up file:', err);
+        }
+      }
       next(error);
     }
   };

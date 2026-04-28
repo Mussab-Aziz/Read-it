@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomNav from '../../components/BottomNav';
 import UploadOptionsModal from '../../components/UploadOptionsModal';
+import ErrorModal from '../../components/ErrorModal';
 import Icon from '../../components/Icon';
 import { colors } from '../../theme';
 import { Asset } from 'react-native-image-picker';
@@ -63,6 +64,11 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
   const [manuscriptFile, setManuscriptFile] = useState<{name: string; uri: string; type?: string; data?: string} | null>(null);
   const [showFilePicker, setShowFilePicker] = useState(false);
   const [showUploadOptions, setShowUploadOptions] = useState(false);
+
+  // Error modal state
+  const [errorModalVisible, setErrorModalVisible] = useState(false);
+  const [errorTitle, setErrorTitle] = useState('Error');
+  const [errorMessage, setErrorMessage] = useState('');
 
   // Use native image picker hook
   const { pickImage } = useImagePickerNative();
@@ -299,13 +305,18 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
           name: 'cover.jpg',
         } as any);
 
-        await fetch(API_ENDPOINTS.BOOKS.UPLOAD_COVER(bookId), {
+        const coverResponse = await fetch(API_ENDPOINTS.BOOKS.UPLOAD_COVER(bookId), {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
           },
           body: coverFormData,
         });
+
+        if (!coverResponse.ok) {
+          const coverError = await coverResponse.json();
+          throw new Error(coverError.message || 'Failed to upload cover image');
+        }
       }
 
       // Upload manuscript if selected
@@ -317,13 +328,40 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
           name: manuscriptFile.name,
         } as any);
 
-        await fetch(API_ENDPOINTS.BOOKS.UPLOAD_MANUSCRIPT(bookId), {
+        const manuscriptResponse = await fetch(API_ENDPOINTS.BOOKS.UPLOAD_MANUSCRIPT(bookId), {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
           },
           body: manuscriptFormData,
         });
+
+        if (!manuscriptResponse.ok) {
+          const manuscriptError = await manuscriptResponse.json();
+          
+          // Delete the book if manuscript upload fails (to prevent incomplete entries)
+          try {
+            await fetch(API_ENDPOINTS.BOOKS.DELETE(bookId), {
+              method: 'DELETE',
+              headers: {
+                'Authorization': `Bearer ${token}`,
+              },
+            });
+          } catch (deleteErr) {
+            console.log('Warning: Could not delete book after failed manuscript upload');
+          }
+          
+          // Handle duplicate manuscript error (409 Conflict)
+          if (manuscriptResponse.status === 409) {
+            throw new Error(
+              `${manuscriptError.message}\n\n` +
+              `Conflicting book: "${manuscriptError.conflictingBookId ? 'See existing entry' : ''}"\n\n` +
+              'To protect copyright, the same manuscript cannot be uploaded to multiple books.'
+            );
+          }
+          
+          throw new Error(manuscriptError.message || 'Failed to upload manuscript');
+        }
       }
 
       Alert.alert('Success', 'Book uploaded successfully!', [
@@ -348,8 +386,15 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
         },
       ]);
     } catch (error: any) {
-      console.error('Upload error:', error);
-      Alert.alert('Error', error.message || 'Failed to upload book');
+      // Show styled error modal instead of native Alert
+      const errorMsg = error.message || 'Failed to upload book';
+      
+      // Determine if this is a duplicate manuscript error
+      const isDuplicateError = error.message?.includes('already been uploaded');
+      
+      setErrorTitle(isDuplicateError ? 'Duplicate Manuscript' : 'Upload Error');
+      setErrorMessage(errorMsg);
+      setErrorModalVisible(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -611,6 +656,14 @@ const AddBookPage: React.FC<AddBookPageProps> = ({ onBack, onSubmit, navigation 
         onClose={() => setShowFilePicker(false)}
         onFilePicked={handleFilePicked}
         accept=".pdf,.epub,application/pdf,application/epub+zip,text/html"
+      />
+
+      {/* Error Modal */}
+      <ErrorModal
+        visible={errorModalVisible}
+        title={errorTitle}
+        message={errorMessage}
+        onClose={() => setErrorModalVisible(false)}
       />
     </SafeAreaView>
   );

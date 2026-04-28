@@ -16,6 +16,7 @@ export interface Book {
   created_at: Date;
   updated_at: Date;
   is_published: boolean;
+  content_hash?: string;
 }
 
 export interface CreateBookDTO {
@@ -31,4 +32,6 @@ export interface CreateBookDTO {
   is_reader_upload?: boolean;
   categories?: string[];
   tags?: string[];
+  content_hash?: string;
+  manuscript_file_path?: string;
 }

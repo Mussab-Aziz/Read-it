@@ -23,6 +23,7 @@ export { default as FilePicker } from './FilePicker';
 
 // Modals
 export { UploadOptionsModal, type UploadOptionsModalProps } from './UploadOptionsModal';
+export { default as ErrorModal, type ErrorModalProps } from './ErrorModal';
 
 // Re-export lucide icons for convenience (directly from lucide-react-native)
 export {

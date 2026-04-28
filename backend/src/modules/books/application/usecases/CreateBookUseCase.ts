@@ -1,9 +1,14 @@
 import { IBookRepository } from '../../domain/repositories/IBookRepository';
 import { CreateBookDTO, Book } from '../../domain/entities/Book';
 import { ValidationError } from '../../../../shared/utils/AppError';
+import { DuplicateDetectionService } from '../services/DuplicateDetectionService';
 
 export class CreateBookUseCase {
-  constructor(private bookRepository: IBookRepository) {}
+  private duplicateDetectionService: DuplicateDetectionService;
+
+  constructor(private bookRepository: IBookRepository) {
+    this.duplicateDetectionService = new DuplicateDetectionService(bookRepository);
+  }
 
   async execute(bookData: CreateBookDTO): Promise<Book> {
     // Auto-populate author_name if not provided (for reader uploads)
@@ -22,10 +27,26 @@ export class CreateBookUseCase {
     // Validate required fields
     this.validateInput(bookData);
 
+    // Check for duplicates before creating book
+    await this.checkForDuplicates(bookData);
+
     // Create book record
     const book = await this.bookRepository.create(bookData);
 
     return book;
+  }
+
+  private async checkForDuplicates(bookData: CreateBookDTO): Promise<void> {
+    const duplicateResult = await this.duplicateDetectionService.checkForDuplicates(
+      bookData.title,
+      bookData.author_name || 'Unknown Author',
+      bookData.manuscript_file_path
+    );
+
+    if (duplicateResult.isDuplicate) {
+      const errorMessage = this.duplicateDetectionService.formatDuplicateError(duplicateResult);
+      throw new ValidationError(errorMessage);
+    }
   }
 
   private validateInput(bookData: CreateBookDTO): void {

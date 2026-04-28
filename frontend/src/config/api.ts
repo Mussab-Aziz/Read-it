@@ -30,6 +30,7 @@ export const API_ENDPOINTS = {
     GET_BY_ID: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
     AUTHOR_INFO: (authorId: string) => `${API_BASE_URL}/books/author/${authorId}/info`,
     UPDATE: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
+    DELETE: (bookId: string) => `${API_BASE_URL}/books/${bookId}`,
     UPLOAD_COVER: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-cover`,
     UPLOAD_MANUSCRIPT: (bookId: string) => `${API_BASE_URL}/books/${bookId}/upload-manuscript`,
   },

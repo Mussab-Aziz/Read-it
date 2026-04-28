@@ -18,9 +18,9 @@ export class BookRepository implements IBookRepository {
     const query = `
       INSERT INTO books (
         author_id, title, author_name, description, pages, 
-        publisher, language, pricing_type, selling_price, platform_fee, is_reader_upload, is_published
+        publisher, language, pricing_type, selling_price, platform_fee, is_reader_upload, is_published, content_hash
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       RETURNING *
     `;
 
@@ -37,6 +37,7 @@ export class BookRepository implements IBookRepository {
       platformFee,
       bookData.is_reader_upload || false,
       true, // Set is_published to true by default
+      bookData.content_hash || null,
     ];
 
     const result = await this.db.query(query, values);
@@ -249,5 +250,66 @@ export class BookRepository implements IBookRepository {
       userName: result.rows[0].name,
       publishedBooksCount: parseInt(result.rows[0].published_books_count, 10),
     };
+  }
+
+  /**
+   * Find book by content hash (perfect duplicate detection)
+   */
+  async findByContentHash(contentHash: string): Promise<Book | null> {
+    const query = 'SELECT * FROM books WHERE content_hash = $1 LIMIT 1';
+    const result = await this.db.query(query, [contentHash]);
+    return result.rows[0] || null;
+  }
+
+  /**
+   * Find book by content hash excluding a specific book
+   * Useful for detecting if same manuscript was uploaded to different book
+   */
+  async findByContentHashExcluding(contentHash: string, excludeBookId: string): Promise<Book | null> {
+    const query = 'SELECT * FROM books WHERE content_hash = $1 AND book_id != $2 LIMIT 1';
+    console.log(`🔍 [DB QUERY] Finding duplicate: hash=${contentHash.substring(0, 16)}... (excluding book ${excludeBookId})`);
+    
+    const result = await this.db.query(query, [contentHash, excludeBookId]);
+    
+    console.log(`🔍 [DB QUERY] Result: ${result.rows.length} row(s)`);
+    if (result.rows.length > 0) {
+      console.log(`🔍 [DB QUERY] Found: "${result.rows[0].title}" (${result.rows[0].book_id})`);
+    }
+    
+    return result.rows[0] || null;
+  }
+
+  /**
+   * Find books by approximate author name (for fuzzy metadata matching)
+   */
+  async findByAuthorApproximate(authorName: string): Promise<Book[]> {
+    // Use ILIKE for case-insensitive substring matching
+    const query = `
+      SELECT * FROM books 
+      WHERE LOWER(author_name) ILIKE LOWER($1)
+      OR LOWER(author_name) LIKE LOWER($2)
+      OR SIMILARITY(LOWER(author_name), LOWER($3)) > 0.3
+      ORDER BY created_at DESC
+    `;
+    
+    const result = await this.db.query(query, [
+      `%${authorName}%`, // Substring match
+      `%${authorName.split(' ')[0]}%`, // First name match
+      authorName, // Fuzzy match using pg_trgm extension if available
+    ]);
+    
+    return result.rows;
+  }
+
+  /**
+   * Update book with content hash after file upload
+   */
+  async updateContentHash(bookId: string, contentHash: string): Promise<void> {
+    const query = `
+      UPDATE books 
+      SET content_hash = $1, updated_at = NOW() 
+      WHERE book_id = $2
+    `;
+    await this.db.query(query, [contentHash, bookId]);
   }
 }

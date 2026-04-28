@@ -47,6 +47,7 @@ CREATE TABLE books (
     language VARCHAR(50),
     cover_image_url TEXT,
     manuscript_url TEXT,
+    content_hash VARCHAR(255) UNIQUE,
     pricing_type VARCHAR(10) NOT NULL CHECK (pricing_type IN ('free', 'paid')),
     selling_price DECIMAL(10, 2) DEFAULT 0.00,
     platform_fee DECIMAL(10, 2) DEFAULT 0.00,
@@ -233,6 +234,7 @@ CREATE INDEX idx_user_genres_user_id ON user_genres(user_id);
 CREATE INDEX idx_books_author_id ON books(author_id);
 CREATE INDEX idx_books_pricing_type ON books(pricing_type);
 CREATE INDEX idx_books_is_published ON books(is_published);
+CREATE INDEX idx_books_content_hash ON books(content_hash);
 CREATE INDEX idx_book_categories_book_id ON book_categories(book_id);
 CREATE INDEX idx_book_tags_book_id ON book_tags(book_id);
 CREATE INDEX idx_notifications_user_id ON notifications(user_id);

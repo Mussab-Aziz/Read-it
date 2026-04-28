@@ -165,7 +165,7 @@ export const uploadBookCover = async (bookId: string, imageUri: string): Promise
 export const uploadBookManuscript = async (
   bookId: string, 
   file: { uri: string; type?: string; name: string }
-): Promise<void> => {
+): Promise<{ manuscriptUrl: string; contentHash: string }> => {
   const token = await getToken();
   const formData = new FormData();
   formData.append('manuscript', {
@@ -174,11 +174,27 @@ export const uploadBookManuscript = async (
     name: file.name,
   } as any);
 
-  await fetch(BOOKS_ENDPOINTS.UPLOAD_MANUSCRIPT(bookId), {
+  const response = await fetch(BOOKS_ENDPOINTS.UPLOAD_MANUSCRIPT(bookId), {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${token}` },
     body: formData,
   });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    // Handle duplicate manuscript error with helpful message
+    if (response.status === 409) {
+      const errorMsg = data.message || 'This manuscript has already been uploaded';
+      throw new Error(
+        `${errorMsg}\n\n` +
+        'To protect copyright, the same manuscript cannot be uploaded to multiple books.'
+      );
+    }
+    throw new Error(data.message || 'Failed to upload manuscript');
+  }
+
+  return data.data;
 };
 
 /**
