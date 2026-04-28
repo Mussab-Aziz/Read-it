@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -31,13 +31,14 @@ interface ActionButtonProps {
   onPress?: () => void;
 }
 
-const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+const QuoteScreen: React.FC<{ navigation: any; route?: any }> = ({ navigation, route }) => {
   const [shorts, setShorts] = useState<ShortData[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
+  const targetShortId = route?.params?.shortId; // Get shortId from deep link
 
   // Comments modal state
   const [showComments, setShowComments] = useState(false);
@@ -49,10 +50,21 @@ const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [postingComment, setPostingComment] = useState(false);
 
   const LIMIT = 10;
+  const flatListRef = useRef<FlatList>(null);
 
   useEffect(() => {
     loadFeed();
   }, []);
+
+  useEffect(() => {
+    // Scroll to target short if provided via deep link
+    if (targetShortId && shorts.length > 0 && flatListRef.current) {
+      const index = shorts.findIndex(s => s.short_id === targetShortId);
+      if (index !== -1) {
+        flatListRef.current.scrollToIndex({ index, animated: true });
+      }
+    }
+  }, [shorts, targetShortId]);
 
   const loadFeed = async () => {
     setLoading(true);
@@ -135,8 +147,10 @@ const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   const handleShare = async (short: ShortData) => {
     try {
+      const shareLink = `read-it://short/${short.short_id}`;
+      const message = `"${short.quote_text}"\n\n— From "${short.book_title}" by ${short.book_author_name}\n\n${shareLink}`;
       await Share.share({
-        message: `"${short.quote_text}"\n\n— From "${short.book_title}" by ${short.book_author_name}\n\nShared via Read-it`,
+        message,
       });
       await shortsService.shareShort(short.short_id);
       setShorts(prev =>
@@ -201,8 +215,8 @@ const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       <View style={styles.contentContainer}>
         <View style={styles.quoteWrapper}>
           <Text style={styles.quoteIcon}>"</Text>
-          <Text style={styles.quoteText}>{item.quote_text}</Text>
-          <Text style={styles.authorText}>
+          <Text style={styles.quoteText} numberOfLines={16}>{item.quote_text}</Text>
+          <Text style={styles.authorText} numberOfLines={1}>
             — {item.user_pen_name || item.user_name}
           </Text>
 
@@ -281,6 +295,7 @@ const QuoteScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </View>
         ) : (
           <FlatList
+            ref={flatListRef}
             data={shorts}
             keyExtractor={item => item.short_id}
             renderItem={renderShortItem}
@@ -487,8 +502,8 @@ const styles = StyleSheet.create({
   },
   quoteText: {
     color: colors.text.primary,
-    fontSize: 24,
-    lineHeight: 34,
+    fontSize: 18,
+    lineHeight: 28,
     fontWeight: '700',
   },
   authorText: {

@@ -101,6 +101,9 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
       const result = await authService.switchRole(newRole);
       
       if (result.status === 'success') {
+        // Store user data in auth service
+        await authService.storeUser(result.data.user);
+        
         // Update local user state
         setUser(result.data.user);
         setIsAuthorMode(newRole === 'author');
@@ -158,7 +161,7 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
       
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <ArrowLeft size={28} color="#FDFCF7" strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Profile</Text>
@@ -222,8 +225,8 @@ export default function AuthorProfileScreen({ navigation }: { navigation: any })
           <MenuItem icon={Bell} label="Notification" onPress={() => navigation.navigate('NotificationPage')} hasDivider />
           
           {/* Section 2 */}
-          <MenuItem icon={Smartphone} label="Shorts" />
-          <MenuItem icon={FileBarChart2} label="Summaries" />
+          <MenuItem icon={Smartphone} label="Shorts" onPress={() => navigation.navigate('MyShorts')} />
+          <MenuItem icon={FileBarChart2} label="Summaries" onPress={() => navigation.navigate('MySummaries')} />
           <MenuItem icon={BookOpen} label="Books Uploaded" onPress={() => navigation.navigate('MyUploads')} />
           <MenuItem icon={Headphones} label="Audiobooks" onPress={() => navigation.navigate('MyAudiobooks')} hasDivider />
           

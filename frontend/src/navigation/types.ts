@@ -38,6 +38,8 @@ export type RootStackParamList = {
   EditBook: { bookId?: string };
   ExplorePage: undefined;
   BookReaderScreen: { bookId: string; title?: string };
+  BookDetailForFreeBooks: { book?: any; bookId?: string };
+  BookDetailForPaidBooks: { book?: any; bookId?: string };
   
   // Cart & Payment
   CartPage: undefined;
@@ -136,6 +138,8 @@ export type MainStackParamList = {
   MyAudiobooks: undefined;
   EditBook: { bookId?: string };
   ExplorePage: undefined;
+  BookDetailForFreeBooks: { book?: any; bookId?: string };
+  BookDetailForPaidBooks: { book?: any; bookId?: string };
   CartPage: undefined;
   PaymentMethodPage: undefined;
   AddNewCard: undefined;

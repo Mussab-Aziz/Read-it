@@ -59,12 +59,15 @@ export class AudiobookController {
         });
       }
 
-      // Fetch the linked ebook to get pricing info for bundle creation
+      // Fetch the linked ebook to get pricing info and cover image for bundle creation
       let linkedBook: any;
+      let bookCoverUrl: string | undefined;
       try {
         const bookResponse = await fetch(`${process.env.API_URL || 'http://localhost:3000'}/api/books/${book_id}`);
         if (bookResponse.ok) {
           linkedBook = await bookResponse.json();
+          // Extract cover URL from the linked book
+          bookCoverUrl = linkedBook.data?.book?.cover_image_url;
         } else {
           console.warn(`Book with ID ${book_id} not found for bundle creation`);
         }
@@ -124,6 +127,7 @@ export class AudiobookController {
         file_format: fileFormat,
         duration_milliseconds: durationMs,
         duration_seconds: durationSec,
+        cover_image_url: bookCoverUrl,
         pricing_type: pricing_type || 'free',
         selling_price: selling_price ? parseFloat(selling_price) : 0,
         is_published: true,

@@ -28,11 +28,14 @@ interface SelectedBook {
 }
 
 interface PageDraft {
+  page_id?: string;
   title: string;
   content: string;
 }
 
-const CreateSummary: React.FC<{ navigation?: any }> = ({ navigation }) => {
+const CreateSummary: React.FC<{ navigation?: any; route?: any }> = ({ navigation, route }) => {
+  const summaryId = route?.params?.summaryId;
+  const isEditMode = !!summaryId;
   const [pages, setPages] = useState<PageDraft[]>([{ title: '', content: '' }]);
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [selectedBook, setSelectedBook] = useState<SelectedBook | null>(null);
@@ -42,7 +45,7 @@ const CreateSummary: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const [showBookPicker, setShowBookPicker] = useState(false);
   const [showCustomInput, setShowCustomInput] = useState(false);
   const [customBookTitle, setCustomBookTitle] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(isEditMode);
   const [publishing, setPublishing] = useState(false);
   const { width } = useWindowDimensions();
   const contentInputRef = useRef<TextInput>(null);
@@ -55,7 +58,11 @@ const CreateSummary: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const canPublish = hasContent && selectedBook !== null;
 
   useEffect(() => {
-    loadBooks();
+    if (isEditMode) {
+      loadSummary();
+    } else {
+      loadBooks();
+    }
   }, []);
 
   useEffect(() => {
@@ -86,6 +93,56 @@ const CreateSummary: React.FC<{ navigation?: any }> = ({ navigation }) => {
     }
   };
 
+  const loadSummary = async () => {
+    try {
+      setLoading(true);
+      if (!summaryId) {
+        Alert.alert('Error', 'No summary found');
+        navigation?.goBack();
+        return;
+      }
+      const summary = await summaryService.getSummaryById(summaryId);
+      
+      // Load the book info
+      const authorBooks = await summaryService.getAuthorBooks();
+      setBooks(authorBooks);
+      setFilteredBooks(authorBooks);
+      
+      // Set the book title
+      const bookTitle = summary.custom_book_title || summary.book_title;
+      if (summary.custom_book_title) {
+        setSelectedBook({
+          title: summary.custom_book_title,
+          id: '',
+          isCustom: true,
+        });
+      } else {
+        const book = authorBooks.find(b => b.title === summary.book_title);
+        if (book) {
+          setSelectedBook({
+            title: book.title,
+            id: book.book_id,
+            isCustom: false,
+          });
+        }
+      }
+      
+      // Convert pages to PageDraft format
+      const pageDrafts = summary.pages.map(p => ({
+        page_id: p.page_id,
+        title: p.title,
+        content: p.content,
+      }));
+      setPages(pageDrafts.length > 0 ? pageDrafts : [{ title: '', content: '' }]);
+    } catch (error: any) {
+      console.error('Failed to load summary:', error);
+      Alert.alert('Error', error.message || 'Failed to load summary');
+      navigation?.goBack();
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handlePublish = async () => {
     if (!canPublish || publishing) return;
 
@@ -101,16 +158,27 @@ const CreateSummary: React.FC<{ navigation?: any }> = ({ navigation }) => {
 
     setPublishing(true);
     try {
-      await summaryService.createSummary({
-        book_id: selectedBook!.isCustom ? undefined : selectedBook!.id,
-        custom_book_title: selectedBook!.isCustom ? selectedBook!.title : undefined,
-        pages: validPages,
-      });
-      Alert.alert('Success', 'Your summary has been published!', [
-        { text: 'OK', onPress: () => navigation?.goBack() },
-      ]);
+      if (isEditMode) {
+        await summaryService.updateSummary(summaryId, {
+          book_id: selectedBook!.isCustom ? undefined : selectedBook!.id,
+          custom_book_title: selectedBook!.isCustom ? selectedBook!.title : undefined,
+          pages: validPages,
+        });
+        Alert.alert('Success', 'Your summary has been updated!', [
+          { text: 'OK', onPress: () => navigation?.goBack() },
+        ]);
+      } else {
+        await summaryService.createSummary({
+          book_id: selectedBook!.isCustom ? undefined : selectedBook!.id,
+          custom_book_title: selectedBook!.isCustom ? selectedBook!.title : undefined,
+          pages: validPages,
+        });
+        Alert.alert('Success', 'Your summary has been published!', [
+          { text: 'OK', onPress: () => navigation?.goBack() },
+        ]);
+      }
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to publish summary');
+      Alert.alert('Error', error.message || (isEditMode ? 'Failed to update summary' : 'Failed to publish summary'));
     } finally {
       setPublishing(false);
     }
@@ -201,7 +269,7 @@ const CreateSummary: React.FC<{ navigation?: any }> = ({ navigation }) => {
       >
         {/* Header */}
         <Header
-          title="Create Summary"
+          title={isEditMode ? 'Edit Summary' : 'Create Summary'}
           onBack={() => navigation?.goBack()}
           style={{ backgroundColor: colors.background.secondary }}
           rightAction={
@@ -223,7 +291,7 @@ const CreateSummary: React.FC<{ navigation?: any }> = ({ navigation }) => {
                     !canPublish && styles.publishButtonTextDisabled,
                   ]}
                 >
-                  Publish
+                  {isEditMode ? 'Save' : 'Publish'}
                 </Text>
               )}
             </TouchableOpacity>

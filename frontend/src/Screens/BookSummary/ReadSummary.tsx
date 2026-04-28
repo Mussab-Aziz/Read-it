@@ -70,8 +70,10 @@ const SummaryViewer: React.FC<ReadSummaryProps> = ({ navigation, route }) => {
   const handleShare = async () => {
     if (!summary) return;
     try {
+      const shareLink = `read-it://summary/${summary.summary_id}`;
+      const message = `Check out this summary of "${summary.book_title}" by ${summary.user_pen_name || summary.user_name}\n\n${shareLink}`;
       await Share.share({
-        message: `Check out this summary of "${summary.book_title}" by ${summary.user_pen_name || summary.user_name} on Read-it!`,
+        message,
       });
     } catch (_) {
       // user cancelled

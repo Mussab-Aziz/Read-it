@@ -114,6 +114,17 @@ class ShortsService {
     return data.data.short;
   }
 
+  async updateShort(shortId: string, payload: { quote_text: string; custom_book_title?: string }): Promise<ShortData> {
+    const headers = await this.getAuthHeaders();
+    const response = await fetch(API_ENDPOINTS.SHORTS.UPDATE(shortId), {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const data = await this.parseResponse(response);
+    return data.data.short;
+  }
+
   async deleteShort(shortId: string): Promise<void> {
     const headers = await this.getAuthHeaders();
     const response = await fetch(API_ENDPOINTS.SHORTS.DELETE(shortId), {

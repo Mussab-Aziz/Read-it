@@ -14,6 +14,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen, CheckCircle, Headphones } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../../config/api';
+import authService from '../../services/authService';
+import * as authApi from '../../features/auth/api/authApi';
 import { getBookCoverUrl, formatPrice, addFreeBookToLibrary, getBookById, SummaryWithPages, getAuthorInfo } from '../../services/bookService';
 import { audiobookService, Audiobook } from '../../services/audiobookService';
 import savedBooksService from '../../services/savedBooksService';
@@ -58,11 +60,23 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
   const [reportSheetVisible, setReportSheetVisible] = useState(false);
+  const [currentUserRole, setCurrentUserRole] = useState<'reader' | 'author' | null>(null);
 
   useEffect(() => {
     loadBook();
     checkIfSaved();
+    syncCurrentUserRole();
   }, []);
+
+  const syncCurrentUserRole = async () => {
+    try {
+      const user = await authService.getUser();
+      setCurrentUserRole(user?.role || null);
+    } catch (error) {
+      console.error('Error loading current user role:', error);
+      setCurrentUserRole(null);
+    }
+  };
 
   const loadBook = async () => {
     try {
@@ -174,6 +188,95 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
     setToastVisible(true);
   };
 
+  const promptReaderModeSwitch = (continueAction: () => Promise<void>) => {
+    Alert.alert(
+      'Switch to Reader Mode',
+      'You are currently in Author Mode. Switch to Reader Mode to view, add, or purchase this book, then continue here.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Switch & Continue',
+          onPress: async () => {
+            try {
+              setIsAddingToLibrary(true);
+              const result = await authService.switchRole('reader');
+              if (result?.status === 'success' && result.data?.user) {
+                await authService.storeUser(result.data.user);
+                await authApi.storeUser(result.data.user);
+                // Update local role state to reflect the change
+                setCurrentUserRole('reader');
+                await continueAction();
+                // After book is added, navigate to HomepageReader with reset to clear stack
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'HomepageReader' }],
+                });
+              } else {
+                throw new Error(result?.message || 'Failed to switch to reader mode');
+              }
+            } catch (error: any) {
+              console.error('Role switch error:', error);
+              showToast(error?.message || 'Failed to switch to reader mode', 'error');
+            } finally {
+              setIsAddingToLibrary(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleGetBookAction = async (skipRoleCheck = false) => {
+    if (!book) return;
+
+    const user = await authService.getUser();
+    if (!skipRoleCheck && user?.role === 'author') {
+      promptReaderModeSwitch(handleGetBookAction);
+      return;
+    }
+
+    if (book.pricing_type === 'free') {
+      setIsAddingToLibrary(true);
+      try {
+        const success = await addFreeBookToLibrary(book.book_id);
+
+        if (success) {
+          showToast('Book added to your library!', 'success');
+        } else {
+          showToast('This book is already in your library!', 'info');
+        }
+      } catch (error) {
+        console.error('Error adding book to library:', error);
+        showToast('Failed to add book to library', 'error');
+      } finally {
+        setIsAddingToLibrary(false);
+      }
+    } else {
+      setIsAddingToLibrary(true);
+      try {
+        await addToCart(book.book_id);
+        showToast('Book added to cart!', 'success');
+
+        setTimeout(() => {
+          navigation.navigate('CartPage');
+        }, 1500);
+      } catch (error) {
+        console.error('Error adding to cart:', error);
+        showToast('Failed to add to cart', 'error');
+      } finally {
+        setIsAddingToLibrary(false);
+      }
+    }
+  };
+
+  const getCtaLabel = () => {
+    if (currentUserRole === 'author') {
+      return 'Switch to Reader Mode';
+    }
+
+    return book.pricing_type === 'free' ? 'Get this Book' : 'Add to Cart';
+  };
+
   const handleToggleSave = async () => {
     if (!book) return;
     
@@ -195,43 +298,7 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
   };
 
   const handleGetBook = async () => {
-    if (!book) return;
-
-    if (book.pricing_type === 'free') {
-      setIsAddingToLibrary(true);
-      try {
-        // Add to library
-        const success = await addFreeBookToLibrary(book.book_id);
-        setIsAddingToLibrary(false);
-        
-        if (success) {
-          showToast('Book added to your library!', 'success');
-        } else {
-          showToast('This book is already in your library!', 'info');
-        }
-      } catch (error) {
-        setIsAddingToLibrary(false);
-        console.error('Error adding book to library:', error);
-        showToast('Failed to add book to library', 'error');
-      }
-    } else {
-      // For paid books, add to cart
-      setIsAddingToLibrary(true);
-      try {
-        await addToCart(book.book_id);
-        setIsAddingToLibrary(false);
-        showToast('Book added to cart!', 'success');
-        
-        // Navigate to cart page
-        setTimeout(() => {
-          navigation.navigate('CartPage');
-        }, 1500);
-      } catch (error) {
-        setIsAddingToLibrary(false);
-        console.error('Error adding to cart:', error);
-        showToast('Failed to add to cart', 'error');
-      }
-    }
+    await handleGetBookAction();
   };
 
   if (loading) {
@@ -315,9 +382,8 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
         {summaries && summaries.length > 0 ? (
           <TouchableOpacity 
             style={styles.summaryIndicator}
-            onPress={() => navigation.navigate('SummaryReader', { 
-              summary: summaries[0],
-              bookTitle: book.title 
+            onPress={() => navigation.navigate('ReadSummaryPage', { 
+              summaryId: summaries[0]?.summary_id
             })}
           >
             <View style={styles.summaryContent}>
@@ -495,9 +561,7 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
           {isAddingToLibrary ? (
             <ActivityIndicator color="#272828" />
           ) : (
-            <Text style={styles.ctaButtonText}>
-              {book.pricing_type === 'free' ? 'Get this Book' : 'Add to Cart'}
-            </Text>
+            <Text style={styles.ctaButtonText}>{getCtaLabel()}</Text>
           )}
         </TouchableOpacity>
 

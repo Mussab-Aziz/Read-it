@@ -15,6 +15,7 @@ router.get('/feed', shortsController.getFeed);
 router.post('/create', shortsController.createShort);
 router.get('/my-shorts', shortsController.getMyShorts);
 router.get('/:shortId', shortsController.getShortById);
+router.patch('/:shortId', shortsController.updateShort);
 router.delete('/:shortId', shortsController.deleteShort);
 
 // Likes

@@ -11,9 +11,9 @@ import {
   Modal,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Dimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertCircle, X } from 'lucide-react-native';
 import { colors, spacing } from '../theme';
 

@@ -119,6 +119,35 @@ export class ShortsRepository implements IShortsRepository {
     }));
   }
 
+  async update(shortId: string, updateData: { quote_text?: string; custom_book_title?: string }): Promise<Short> {
+    const updates: string[] = [];
+    const values: any[] = [shortId];
+    let paramCount = 1;
+
+    if (updateData.quote_text !== undefined) {
+      paramCount++;
+      updates.push(`quote_text = $${paramCount}`);
+      values.push(updateData.quote_text);
+    }
+
+    if (updateData.custom_book_title !== undefined) {
+      paramCount++;
+      updates.push(`custom_book_title = $${paramCount}`);
+      values.push(updateData.custom_book_title);
+    }
+
+    if (updates.length === 0) {
+      // No updates provided, return the existing short
+      const result = await this.db.query('SELECT * FROM shorts WHERE short_id = $1', [shortId]);
+      return result.rows[0];
+    }
+
+    updates.push('updated_at = NOW()');
+    const query = `UPDATE shorts SET ${updates.join(', ')} WHERE short_id = $1 RETURNING *`;
+    const result = await this.db.query(query, values);
+    return result.rows[0];
+  }
+
   async delete(shortId: string): Promise<void> {
     await this.db.query('UPDATE shorts SET is_active = false, updated_at = NOW() WHERE short_id = $1', [shortId]);
   }

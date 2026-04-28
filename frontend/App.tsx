@@ -39,10 +39,13 @@ import OrderCompletionPage from './src/Screens/PurchaseBook/OrderCompletionPage'
 import CreateSummary from './src/Screens/BookSummary/CreateSummaryPage';
 import CreateShortScreen from './src/Screens/Shorts/ShortsCreationPage';
 import ShortsView from './src/Screens/Shorts/ShortsFeed';
+import MyShorts from './src/Screens/Shorts/MyShorts';
+import EditShorts from './src/Screens/Shorts/EditShorts';
 import AddAudioBook from './src/Screens/AudioBooks/AudioBookUpload';
 import AudioBooksLibrary from './src/Screens/AudioBooks/AudioBooksLibrary';
 import AudioBooksView from './src/Screens/AudioBooks/AudioBooksListen';
 import ReadSummaryPage from './src/Screens/BookSummary/ReadSummary';
+import MySummaries from './src/Screens/BookSummary/MySummaries';
 import SummaryFeed from './src/Screens/BookSummary/SummaryFeed';
 import CoReaderCreationPage from './src/Screens/CoReading/CoReaderCreationPage';
 import ActiveCoReadingSession from './src/Screens/CoReading/ActiveCoReadingSession';
@@ -97,13 +100,16 @@ export type RootStackParamList = {
   OrderCompletionPage: undefined;
   MyUploadsReader: undefined;
   UploadBookReader: undefined;
-  CreateSummary: undefined;
+  CreateSummary: { summaryId?: string };
   CreateShort: undefined;
-  ShortsView: undefined;
+  ShortsView: { shortId?: string };
+  MyShorts: undefined;
+  EditShorts: { shortId: string };
   AddAudioBook: { audiobookId?: string };
   AudioBooksLibrary: undefined;
   AudioBooksView: { audiobookId: string; bookId?: string };
   SummaryFeed: undefined;
+  MySummaries: undefined;
   ReadSummaryPage: { summaryId: string };
   CoReaderCreationPage: undefined;
   ActiveCoReadingSession: {
@@ -150,6 +156,17 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const STRIPE_PUBLISHABLE_KEY = 'pk_test_51SgVZeL6VrL3eYjcapYnwHmTbGqaqEtSgsvMX2HpRZM0OtqlL3pUMiirdL7xacoEyf9cZdGUgqpIHMeK94HkufG300xR0A5SDF';
 
+// Deep Linking Configuration
+const linking = {
+  prefixes: ['read-it://', 'https://readit.app'],
+  config: {
+    screens: {
+      ReadSummaryPage: 'summary/:summaryId',
+      ShortsView: 'short/:shortId',
+    },
+  },
+};
+
 export default function App() {
   useEffect(() => {
     // Social auth initialization removed (Google Auth removed)
@@ -158,7 +175,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY}>
-        <NavigationContainer>
+        <NavigationContainer linking={linking}>
           <Stack.Navigator 
             initialRouteName="SignupOptions" 
             screenOptions={({ route }) => ({
@@ -201,10 +218,13 @@ export default function App() {
             <Stack.Screen name="CreateSummary" component={CreateSummary} />
             <Stack.Screen name="CreateShort" component={CreateShortScreen} />
             <Stack.Screen name="ShortsView" component={ShortsView} />
+            <Stack.Screen name="MyShorts" component={MyShorts} />
+            <Stack.Screen name="EditShorts" component={EditShorts} />
             <Stack.Screen name="AddAudioBook" component={AddAudioBook} />
             <Stack.Screen name="AudioBooksLibrary" component={AudioBooksLibrary} />
             <Stack.Screen name="AudioBooksView" component={AudioBooksView} />
             <Stack.Screen name="SummaryFeed" component={SummaryFeed} />
+            <Stack.Screen name="MySummaries" component={MySummaries} />
             <Stack.Screen name="ReadSummaryPage" component={ReadSummaryPage} />
             <Stack.Screen name="CoReaderCreationPage" component={CoReaderCreationPage} />
             <Stack.Screen name="ActiveCoReadingSession" component={ActiveCoReadingSession} />

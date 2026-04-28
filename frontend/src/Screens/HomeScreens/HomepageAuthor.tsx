@@ -31,23 +31,26 @@ import { getUnreadCount } from '../../services/notificationService';
 interface BookCardProps {
   book: Book;
   showBookmark?: boolean;
+  onPress?: () => void;
 }
 
-const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true }) => (
-  <View style={styles.bookCard}>
-    <Image source={{ uri: getBookCoverUrl(book.cover_image_url) }} style={styles.bookImage} />
-    <View style={styles.bookInfo}>
-      <Text style={styles.bookTitle} numberOfLines={2}>{book.title}</Text>
-      <Text style={styles.bookAuthor}>{book.author_name}</Text>
-      <Text style={styles.bookPrice}>{formatPrice(book.selling_price)}</Text>
-      {showBookmark && (
-        <TouchableOpacity style={styles.bookmarkButton}>
-          <Bookmark size={13} color="#FDFCF7" />
-        </TouchableOpacity>
-      )}
-    </View>
-  </View>
-);
+const BookCard: React.FC<BookCardProps> = ({ book, showBookmark = true, onPress }) => {
+  return (
+    <TouchableOpacity style={styles.bookCard} onPress={onPress} activeOpacity={0.85} disabled={!onPress}>
+      <Image source={{ uri: getBookCoverUrl(book.cover_image_url) }} style={styles.bookImage} />
+      <View style={styles.bookInfo}>
+        <Text style={styles.bookTitle} numberOfLines={2}>{book.title}</Text>
+        <Text style={styles.bookAuthor}>{book.author_name}</Text>
+        <Text style={styles.bookPrice}>{formatPrice(book.selling_price)}</Text>
+        {showBookmark && (
+          <TouchableOpacity style={styles.bookmarkButton}>
+            <Bookmark size={13} color="#FDFCF7" />
+          </TouchableOpacity>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+};
 
 function HomeScreen({ navigation }: { navigation: any }) {
   const [books, setBooks] = useState<Book[]>([]);
@@ -86,7 +89,10 @@ function HomeScreen({ navigation }: { navigation: any }) {
   };
 
   const renderBookItem = ({ item }: { item: Book }) => (
-    <BookCard book={item} />
+    <BookCard
+      book={item}
+      onPress={() => navigation.navigate('BookDetailForFreeBooks', { book: item })}
+    />
   );
 
   if (loading) {
@@ -189,19 +195,25 @@ function HomeScreen({ navigation }: { navigation: any }) {
             <Text style={styles.sectionTitle}>Book of the day</Text>
 
             <View style={styles.featuredCard}>
-              <Image
-                source={{ uri: getBookCoverUrl(bookOfDay.cover_image_url) }}
-                style={styles.featuredImage}
-              />
-              <View style={styles.featuredContent}>
-                <Text style={styles.featuredCategory}>
-                  {formatPrice(bookOfDay.selling_price)}
-                </Text>
-                <Text style={styles.featuredTitle}>{bookOfDay.title}</Text>
-                <Text style={styles.featuredSubtitle} numberOfLines={3}>
-                  {bookOfDay.description || 'A must-read book!'}
-                </Text>
-              </View>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => navigation.navigate('BookDetailForFreeBooks', { book: bookOfDay })}
+                style={{ flexDirection: 'row', flex: 1 }}
+              >
+                <Image
+                  source={{ uri: getBookCoverUrl(bookOfDay.cover_image_url) }}
+                  style={styles.featuredImage}
+                />
+                <View style={styles.featuredContent}>
+                  <Text style={styles.featuredCategory}>
+                    {formatPrice(bookOfDay.selling_price)}
+                  </Text>
+                  <Text style={styles.featuredTitle}>{bookOfDay.title}</Text>
+                  <Text style={styles.featuredSubtitle} numberOfLines={3}>
+                    {bookOfDay.description || 'A must-read book!'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
             </View>
           </View>
         )}

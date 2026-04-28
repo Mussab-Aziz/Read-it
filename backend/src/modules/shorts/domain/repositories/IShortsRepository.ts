@@ -5,6 +5,7 @@ export interface IShortsRepository {
   findById(shortId: string): Promise<Short | null>;
   findByIdWithDetails(shortId: string, currentUserId?: string): Promise<ShortWithDetails | null>;
   findByUserId(userId: string): Promise<ShortWithDetails[]>;
+  update(shortId: string, updateData: { quote_text?: string; custom_book_title?: string }): Promise<Short>;
   delete(shortId: string): Promise<void>;
   addTags(shortId: string, tags: string[]): Promise<void>;
   getTagsByShortId(shortId: string): Promise<string[]>;

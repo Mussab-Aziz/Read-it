@@ -85,6 +85,43 @@ export class ShortsController {
     }
   };
 
+  // ─── Update Short ────────────────────────────────────────────────────
+
+  updateShort = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { shortId } = req.params;
+      const userId = req.user?.userId;
+      const { quote_text, custom_book_title } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ status: 'error', message: 'User not authenticated' });
+      }
+
+      const short = await this.shortsRepository.findById(shortId);
+      if (!short) {
+        return res.status(404).json({ status: 'error', message: 'Short not found' });
+      }
+      if (short.user_id !== userId) {
+        return res.status(403).json({ status: 'error', message: 'You can only edit your own shorts' });
+      }
+
+      const updatedShort = await this.shortsRepository.update(shortId, {
+        quote_text: quote_text || short.quote_text,
+        custom_book_title: custom_book_title || short.custom_book_title,
+      });
+
+      // Fetch with full details to return
+      const shortWithDetails = await this.shortsRepository.findByIdWithDetails(updatedShort.short_id, userId);
+
+      res.status(200).json({
+        status: 'success',
+        data: { short: shortWithDetails },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   // ─── Delete Short ────────────────────────────────────────────────────
 
   deleteShort = async (req: AuthRequest, res: Response, next: NextFunction) => {

@@ -121,6 +121,20 @@ class SummaryService {
     await this.parseResponse(response);
   }
 
+  async updateSummary(
+    summaryId: string,
+    payload: CreateSummaryPayload,
+  ): Promise<SummaryData> {
+    const headers = await this.getAuthHeaders();
+    const response = await fetch(API_ENDPOINTS.SUMMARIES.UPDATE(summaryId), {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const data = await this.parseResponse(response);
+    return data.data.summary;
+  }
+
   // ─── Feed ────────────────────────────────────────────────────────────
 
   async getFeed(limit = 10, offset = 0): Promise<SummaryData[]> {

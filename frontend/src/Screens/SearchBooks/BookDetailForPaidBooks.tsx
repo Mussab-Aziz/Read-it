@@ -132,7 +132,12 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
 
         {/* Summary Indicator */}
         {hasSummaries ? (
-          <TouchableOpacity style={styles.summaryIndicator}>
+          <TouchableOpacity 
+            style={styles.summaryIndicator}
+            onPress={() => navigation.navigate('ReadSummaryPage', { 
+              summaryId: 'summary-1'
+            })}
+          >
             <View style={styles.summaryContent}>
               <CheckCircle size={20} color="#4CAF50" strokeWidth={2} />
               <View style={styles.summaryText}>
