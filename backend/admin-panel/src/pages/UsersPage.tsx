@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { getUsers, toggleUserStatus, deleteUser } from '../api/adminApi';
+import ConfirmModal from '../components/ConfirmModal';
 
 interface User {
   user_id: string; name: string; email: string; phone: string;
@@ -16,6 +17,7 @@ export default function UsersPage() {
   const [role, setRole] = useState('all');
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ message: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -39,12 +41,19 @@ export default function UsersPage() {
     setActionLoading(null);
   };
 
-  const handleDelete = async (u: User) => {
-    if (!window.confirm(`Delete user "${u.name}"? This cannot be undone.`)) return;
-    setActionLoading(u.user_id);
-    try { await deleteUser(u.user_id); load(); }
-    catch { /* ignore */ }
-    setActionLoading(null);
+  const handleDelete = (u: User) => {
+    setConfirm({
+      message: `Permanently delete "${u.name}"? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: async () => {
+        setConfirm(null);
+        setActionLoading(u.user_id);
+        try { await deleteUser(u.user_id); load(); }
+        catch { /* ignore */ }
+        setActionLoading(null);
+      },
+    });
   };
 
   return (
@@ -138,6 +147,16 @@ export default function UsersPage() {
             )}
           <button className="page-btn" onClick={() => setPage(p => p + 1)} disabled={page === result.totalPages}>Next →</button>
         </div>
+      )}
+
+      {confirm && (
+        <ConfirmModal
+          message={confirm.message}
+          confirmLabel={confirm.confirmLabel}
+          danger={confirm.danger}
+          onConfirm={confirm.onConfirm}
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </div>
   );

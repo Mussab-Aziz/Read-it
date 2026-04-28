@@ -6,10 +6,13 @@ A full-stack mobile application for book reading, publishing, and discovery. Bui
 [![Node.js](https://img.shields.io/badge/Node.js-16+-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-12+-blue.svg)](https://www.postgresql.org/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Overview
 
 Digital platform connecting readers with authors. Features book discovery, secure payments, and personalized reading experiences. Two user roles: **Readers** (discover and purchase) and **Authors** (publish and manage content).
+
+> **Platform Support:** Android & iOS (React Native cross-platform)
 
 ### Key Highlights
 
@@ -22,6 +25,7 @@ Digital platform connecting readers with authors. Features book discovery, secur
 - 🔔 **Notifications** - Real-time updates for purchases and activities
 - 🎨 **Genre Preferences** - Personalized content recommendations
 - 📊 **Analytics Ready** - Built for future analytics integration
+- 🎧 **Audiobooks** - Listen to books with built-in audio player
 
 ---
 
@@ -29,7 +33,8 @@ Digital platform connecting readers with authors. Features book discovery, secur
 
 **Frontend:** React Native 0.82, TypeScript, React Navigation, Stripe SDK, AsyncStorage  
 **Backend:** Node.js, Express, TypeScript, PostgreSQL, Stripe API, JWT, Nodemailer  
-**Architecture:** Clean Architecture with domain-driven design
+**Architecture:** Clean Architecture with domain-driven design  
+**DevOps:** Git, GitHub Actions (CI), environment-based config
 
 ---
 
@@ -328,8 +333,9 @@ cd frontend && npm start
 
 **Backend connection issues:**
 - Verify PostgreSQL is running
-- Check `.env` credentials
+- Check `.env` credentials match your local setup
 - For Android emulator, use `http://10.0.2.2:3000/api`
+- Ensure port 3000 is not blocked by a firewall
 
 **Native module errors:**
 ```bash
@@ -342,11 +348,22 @@ cd ../.. && npm run android
 npx react-native start --reset-cache
 ```
 
+**iOS pod issues:**
+```bash
+cd frontend/ios && pod install
+```
+
 ---
 
 ## License
 
 MIT License - See LICENSE file for details
+
+---
+
+## Contributing
+
+Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
 
 ---
 
