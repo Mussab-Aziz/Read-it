@@ -1,38 +1,46 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 14px;
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 
 .statCard {
   background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--primary);
+  border: 1px solid var(--border-plain);
+  border-left: 3px solid var(--primary);
   border-radius: var(--radius);
-  padding: 18px 16px;
+  padding: 20px 18px;
+  transition: border-color 0.18s ease;
+}
+
+.statCard:hover {
+  border-color: rgba(255,255,255,0.1);
+  border-left-color: var(--primary);
 }
 
 .statValue {
-  font-size: 26px;
+  font-size: 30px;
   font-weight: 700;
   color: var(--text);
-  line-height: 1.1;
+  line-height: 1;
+  letter-spacing: -0.5px;
 }
 
 .statLabel {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-top: 6px;
+  letter-spacing: 0.6px;
+  margin-top: 8px;
 }
 
 .statSub {
   font-size: 11px;
   color: var(--text-muted);
-  margin-top: 4px;
+  margin-top: 5px;
+  opacity: 0.75;
 }
 
 .bottomGrid {
@@ -43,8 +51,10 @@
 
 .sectionTitle {
   font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 14px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--text);
+  letter-spacing: -0.2px;
 }
 
 @media (max-width: 900px) {

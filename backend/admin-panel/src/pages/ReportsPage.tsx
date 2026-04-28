@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { getReports, updateReportStatus } from '../api/adminApi';
+import ConfirmModal from '../components/ConfirmModal';
 
 interface Report {
   report_id: string; reason: string; description: string; status: string;
@@ -19,6 +20,7 @@ export default function ReportsPage() {
   const [status, setStatus] = useState('all');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [confirm, setConfirm] = useState<{ message: string; confirmLabel: string; onConfirm: () => void } | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -30,11 +32,19 @@ export default function ReportsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const handleStatus = async (r: Report, newStatus: string) => {
-    setActionLoading(r.report_id);
-    try { await updateReportStatus(r.report_id, newStatus); load(); }
-    catch { /* ignore */ }
-    setActionLoading(null);
+  const handleStatus = (r: Report, newStatus: string) => {
+    const label = newStatus === 'reviewed' ? 'Mark as Reviewed' : 'Dismiss';
+    setConfirm({
+      message: `${label} this report from ${r.reporter_name}?`,
+      confirmLabel: label,
+      onConfirm: async () => {
+        setConfirm(null);
+        setActionLoading(r.report_id);
+        try { await updateReportStatus(r.report_id, newStatus); load(); }
+        catch { /* ignore */ }
+        setActionLoading(null);
+      },
+    });
   };
 
   return (
@@ -117,6 +127,15 @@ export default function ReportsPage() {
           <span style={{ color: 'var(--text-muted)' }}>Page {page} of {result.totalPages}</span>
           <button className="page-btn" onClick={() => setPage(p => p + 1)} disabled={page === result.totalPages}>Next →</button>
         </div>
+      )}
+
+      {confirm && (
+        <ConfirmModal
+          message={confirm.message}
+          confirmLabel={confirm.confirmLabel}
+          onConfirm={confirm.onConfirm}
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </div>
   );

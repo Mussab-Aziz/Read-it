@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { getBooks, toggleBookPublish, deleteBook } from '../api/adminApi';
+import ConfirmModal from '../components/ConfirmModal';
 
 interface Book {
   book_id: string; title: string; author_name: string; pricing_type: string;
@@ -18,6 +19,7 @@ export default function BooksPage() {
   const [publishFilter, setPublishFilter] = useState('all');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [confirm, setConfirm] = useState<{ message: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -30,19 +32,34 @@ export default function BooksPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const handleTogglePublish = async (b: Book) => {
-    setActionLoading(b.book_id);
-    try { await toggleBookPublish(b.book_id, !b.is_published); load(); }
-    catch { /* ignore */ }
-    setActionLoading(null);
+  const handleTogglePublish = (b: Book) => {
+    const action = b.is_published ? 'Unpublish' : 'Publish';
+    setConfirm({
+      message: `${action} "${b.title}"?`,
+      confirmLabel: action,
+      onConfirm: async () => {
+        setConfirm(null);
+        setActionLoading(b.book_id);
+        try { await toggleBookPublish(b.book_id, !b.is_published); load(); }
+        catch { /* ignore */ }
+        setActionLoading(null);
+      },
+    });
   };
 
-  const handleDelete = async (b: Book) => {
-    if (!window.confirm(`Delete "${b.title}"? This cannot be undone.`)) return;
-    setActionLoading(b.book_id);
-    try { await deleteBook(b.book_id); load(); }
-    catch { /* ignore */ }
-    setActionLoading(null);
+  const handleDelete = (b: Book) => {
+    setConfirm({
+      message: `Permanently delete "${b.title}"? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: async () => {
+        setConfirm(null);
+        setActionLoading(b.book_id);
+        try { await deleteBook(b.book_id); load(); }
+        catch { /* ignore */ }
+        setActionLoading(null);
+      },
+    });
   };
 
   return (
@@ -132,6 +149,16 @@ export default function BooksPage() {
           <span style={{ color: 'var(--text-muted)' }}>Page {page} of {result.totalPages}</span>
           <button className="page-btn" onClick={() => setPage(p => p + 1)} disabled={page === result.totalPages}>Next →</button>
         </div>
+      )}
+
+      {confirm && (
+        <ConfirmModal
+          message={confirm.message}
+          confirmLabel={confirm.confirmLabel}
+          danger={confirm.danger}
+          onConfirm={confirm.onConfirm}
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </div>
   );

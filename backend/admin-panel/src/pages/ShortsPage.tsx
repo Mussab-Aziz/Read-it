@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { getShorts, toggleShortStatus } from '../api/adminApi';
+import ConfirmModal from '../components/ConfirmModal';
 
 interface Short {
   short_id: string; quote_text: string; likes_count: number;
@@ -14,6 +15,7 @@ export default function ShortsPage() {
   const [page, setPage] = useState(1);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [confirm, setConfirm] = useState<{ message: string; confirmLabel: string; onConfirm: () => void } | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -25,11 +27,19 @@ export default function ShortsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const handleToggle = async (s: Short) => {
-    setActionLoading(s.short_id);
-    try { await toggleShortStatus(s.short_id, !s.is_active); load(); }
-    catch { /* ignore */ }
-    setActionLoading(null);
+  const handleToggle = (s: Short) => {
+    const action = s.is_active ? 'Hide' : 'Show';
+    setConfirm({
+      message: `${action} this short by ${s.author_name}?`,
+      confirmLabel: action,
+      onConfirm: async () => {
+        setConfirm(null);
+        setActionLoading(s.short_id);
+        try { await toggleShortStatus(s.short_id, !s.is_active); load(); }
+        catch { /* ignore */ }
+        setActionLoading(null);
+      },
+    });
   };
 
   return (
@@ -89,6 +99,15 @@ export default function ShortsPage() {
           <span style={{ color: 'var(--text-muted)' }}>Page {page} of {result.totalPages}</span>
           <button className="page-btn" onClick={() => setPage(p => p + 1)} disabled={page === result.totalPages}>Next →</button>
         </div>
+      )}
+
+      {confirm && (
+        <ConfirmModal
+          message={confirm.message}
+          confirmLabel={confirm.confirmLabel}
+          onConfirm={confirm.onConfirm}
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </div>
   );

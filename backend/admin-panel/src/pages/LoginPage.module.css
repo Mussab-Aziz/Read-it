@@ -8,65 +8,71 @@
 
 .card {
   background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 40px 36px;
+  border: 1px solid var(--border-plain);
+  border-radius: 14px;
+  padding: 44px 40px;
   width: 100%;
   max-width: 420px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
 }
 
 .logo {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 
 .logoText {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   color: var(--primary);
+  letter-spacing: -0.3px;
 }
 
 .adminBadge {
-  background: rgba(243,189,85,.15);
+  background: var(--primary-glow);
   color: var(--primary);
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 3px 10px;
+  border-radius: 6px;
   text-transform: uppercase;
   letter-spacing: 1px;
+  border: 1px solid rgba(243,189,85,0.25);
 }
 
 .title {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   margin-bottom: 6px;
+  color: var(--text);
 }
 
 .subtitle {
   color: var(--text-muted);
   font-size: 14px;
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .field label {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .passwordWrapper {
@@ -74,38 +80,43 @@
 }
 
 .passwordWrapper .input {
-  padding-right: 40px;
+  padding-right: 44px;
 }
 
 .eyeBtn {
   position: absolute;
-  right: 10px;
+  right: 12px;
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
   padding: 0;
+  color: var(--text-muted);
+  transition: color var(--transition);
 }
+.eyeBtn:hover { color: var(--text); }
 
 .error {
-  background: rgba(243,139,168,.12);
-  border: 1px solid rgba(243,139,168,.3);
+  background: var(--danger-bg);
+  border: 1px solid rgba(229,57,53,0.3);
   color: var(--danger);
-  border-radius: var(--radius);
-  padding: 10px 14px;
+  border-radius: 8px;
+  padding: 11px 14px;
   font-size: 13px;
 }
 
 .submitBtn {
   width: 100%;
   justify-content: center;
-  padding: 11px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: var(--radius);
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 10px;
+  margin-top: 4px;
+  letter-spacing: 0.2px;
 }
 
 .submitBtn:disabled {

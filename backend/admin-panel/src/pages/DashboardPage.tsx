@@ -14,9 +14,9 @@ interface Stats {
   recentBooks: any[];
 }
 
-function StatCard({ label, value, sub, color }: { label: string; value: string | number; sub?: string; color?: string }) {
+function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className={styles.statCard} style={{ borderTopColor: color }}>
+    <div className={styles.statCard}>
       <div className={styles.statValue}>{value}</div>
       <div className={styles.statLabel}>{label}</div>
       {sub && <div className={styles.statSub}>{sub}</div>}
@@ -49,16 +49,16 @@ export default function DashboardPage() {
 
       {/* Stat Cards */}
       <div className={styles.grid}>
-        <StatCard label="Total Users"     value={stats.users.total}    sub={`+${stats.users.new_this_week} this week`} color="var(--primary)" />
-        <StatCard label="Active Users"    value={stats.users.active}   sub={`${stats.users.readers} readers · ${stats.users.authors} authors`} color="#89dceb" />
-        <StatCard label="Total Books"     value={stats.books.total}    sub={`${stats.books.published} published`} color="#cba6f7" />
-        <StatCard label="Free / Paid"     value={`${stats.books.free_books} / ${stats.books.paid_books}`} sub="books by type" color="#89b4fa" />
-        <StatCard label="Total Orders"    value={stats.orders.total}   sub={`${stats.orders.completed} completed`} color="var(--success)" />
-        <StatCard label="Pending Orders"  value={stats.orders.pending} color="var(--warning)" />
-        <StatCard label="Total Revenue"   value={`$${parseFloat(stats.revenue.total_revenue).toFixed(2)}`} sub={`$${parseFloat(stats.revenue.last_30_days).toFixed(2)} last 30d`} color="var(--primary)" />
-        <StatCard label="Shorts"          value={stats.shorts.total}   sub={`${stats.shorts.active} active`} color="#f9e2af" />
-        <StatCard label="Summaries"       value={stats.summaries.total} sub={`${stats.summaries.active} active`} color="#a6e3a1" />
-        <StatCard label="Communities"     value={stats.communities.total} sub={`${stats.communities.active} active`} color="#89dceb" />
+        <StatCard label="Total Users"     value={stats.users.total}    sub={`+${stats.users.new_this_week} this week`} />
+        <StatCard label="Active Users"    value={stats.users.active}   sub={`${stats.users.readers} readers · ${stats.users.authors} authors`} />
+        <StatCard label="Total Books"     value={stats.books.total}    sub={`${stats.books.published} published`} />
+        <StatCard label="Free / Paid"     value={`${stats.books.free_books} / ${stats.books.paid_books}`} sub="books by type" />
+        <StatCard label="Total Orders"    value={stats.orders.total}   sub={`${stats.orders.completed} completed`} />
+        <StatCard label="Pending Orders"  value={stats.orders.pending} />
+        <StatCard label="Total Revenue"   value={`$${parseFloat(stats.revenue.total_revenue).toFixed(2)}`} sub={`$${parseFloat(stats.revenue.last_30_days).toFixed(2)} last 30d`} />
+        <StatCard label="Shorts"          value={stats.shorts.total}   sub={`${stats.shorts.active} active`} />
+        <StatCard label="Summaries"       value={stats.summaries.total} sub={`${stats.summaries.active} active`} />
+        <StatCard label="Communities"     value={stats.communities.total} sub={`${stats.communities.active} active`} />
       </div>
 
       {/* Recent rows */}

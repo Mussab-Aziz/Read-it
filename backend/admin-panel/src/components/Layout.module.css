@@ -4,13 +4,13 @@
 }
 
 .sidebar {
-  width: 220px;
-  min-width: 220px;
+  width: 230px;
+  min-width: 230px;
   background: var(--sidebar-bg);
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-plain);
   display: flex;
   flex-direction: column;
-  padding: 20px 12px;
+  padding: 20px 14px;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -20,25 +20,29 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 8px 24px;
+  gap: 10px;
+  padding: 10px 8px 28px;
+  border-bottom: 1px solid var(--border-plain);
+  margin-bottom: 16px;
 }
 
 .brandText {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   color: var(--primary);
+  letter-spacing: -0.3px;
 }
 
 .brandBadge {
   font-size: 10px;
   font-weight: 700;
-  background: rgba(243,189,85,.15);
+  background: var(--primary-glow);
   color: var(--primary);
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 3px 9px;
+  border-radius: 6px;
   text-transform: uppercase;
   letter-spacing: 1px;
+  border: 1px solid rgba(243,189,85,0.25);
 }
 
 .nav {
@@ -51,63 +55,68 @@
 .navItem {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: var(--radius);
-  font-size: 13.5px;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-muted);
   transition: background var(--transition), color var(--transition);
 }
 
 .navItem:hover {
-  background: rgba(255,255,255,0.04);
+  background: rgba(255,255,255,0.05);
   color: var(--text);
 }
 
 .navItem.active {
-  background: rgba(243,189,85,.12);
+  background: var(--primary-glow);
   color: var(--primary);
+  font-weight: 600;
 }
 
 .navIcon {
   font-size: 16px;
   width: 22px;
   text-align: center;
+  flex-shrink: 0;
 }
 
 .logoutBtn {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: var(--radius);
-  font-size: 13.5px;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 500;
-  color: var(--danger);
+  color: var(--text-muted);
   background: none;
   border: none;
   cursor: pointer;
   width: 100%;
-  transition: background var(--transition);
+  transition: background var(--transition), color var(--transition);
   margin-top: 8px;
+  border-top: 1px solid var(--border-plain);
+  padding-top: 16px;
 }
 
 .logoutBtn:hover {
-  background: rgba(243,139,168,.08);
+  color: var(--danger);
 }
 
 .main {
   flex: 1;
-  padding: 32px 36px;
+  padding: 36px 40px;
   overflow-y: auto;
   min-width: 0;
 }
 
 @media (max-width: 768px) {
-  .sidebar { width: 60px; min-width: 60px; padding: 16px 6px; }
+  .sidebar { width: 64px; min-width: 64px; padding: 16px 8px; }
   .brandText, .brandBadge, .navItem span:last-child, .logoutBtn span:last-child { display: none; }
+  .brand { justify-content: center; padding-bottom: 16px; }
   .navItem { justify-content: center; padding: 10px; }
-  .navIcon { width: auto; }
+  .logoutBtn { justify-content: center; }
   .main { padding: 20px 16px; }
 }
