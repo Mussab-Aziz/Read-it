@@ -963,3 +963,21 @@ CREATE INDEX IF NOT EXISTS idx_reading_streaks_user_id ON reading_streaks(user_i
 CREATE INDEX IF NOT EXISTS idx_reading_challenges_user_id ON reading_challenges(user_id);
 CREATE INDEX IF NOT EXISTS idx_reading_challenges_status ON reading_challenges(status);
 CREATE INDEX IF NOT EXISTS idx_user_daily_interactions_user_date ON user_daily_interactions(user_id, interaction_date);
+
+-- ============================================================================
+-- ADMIN PANEL
+-- ============================================================================
+
+-- Tracks every moderation action taken from the admin panel
+CREATE TABLE IF NOT EXISTS admin_activity_logs (
+    log_id        UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    action        VARCHAR(60) NOT NULL,
+    target_type   VARCHAR(30) NOT NULL,
+    target_id     TEXT        NOT NULL,
+    details       TEXT,
+    created_at    TIMESTAMP   DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_logs_action      ON admin_activity_logs(action);
+CREATE INDEX IF NOT EXISTS idx_admin_logs_target_type ON admin_activity_logs(target_type);
+CREATE INDEX IF NOT EXISTS idx_admin_logs_created_at  ON admin_activity_logs(created_at DESC);

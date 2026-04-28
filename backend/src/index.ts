@@ -18,6 +18,7 @@ import audiobookRoutes from './modules/audiobooks/interface/routes/audiobook.rou
 import coReadingRoutes from './modules/co_reading/interface/routes/coReading.routes';
 import friendshipRoutes from './modules/friends/interface/routes/friendship.routes';
 import gamificationRoutes from './modules/gamification/interface/routes/gamification.routes';
+import adminRoutes from './modules/admin/interface/routes/admin.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -36,6 +37,14 @@ app.use(express.urlencoded({ extended: true, limit: '1gb' }));
 
 // Serve static files (uploaded files)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Serve admin panel (built via: cd backend/admin-panel && npm run build)
+const adminPanelPath = path.join(__dirname, '../public/admin');
+app.use('/admin', express.static(adminPanelPath));
+// SPA fallback — any /admin/* route returns index.html
+app.get(/^\/admin\/.*/, (_req, res) => {
+  res.sendFile(path.join(adminPanelPath, 'index.html'));
+});
 
 // Request logging middleware (less verbose to avoid memory accumulation)
 let requestCount = 0;
@@ -73,6 +82,7 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/co-reading', coReadingRoutes);
 app.use('/api/friends', friendshipRoutes);
 app.use('/api/gamification', gamificationRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);
