@@ -2,6 +2,7 @@
 -- PostgreSQL Database
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- Users Table
 CREATE TABLE users (
@@ -235,6 +236,8 @@ CREATE INDEX idx_books_author_id ON books(author_id);
 CREATE INDEX idx_books_pricing_type ON books(pricing_type);
 CREATE INDEX idx_books_is_published ON books(is_published);
 CREATE INDEX idx_books_content_hash ON books(content_hash);
+CREATE INDEX idx_books_author_name_trgm ON books USING GIST (author_name gist_trgm_ops);
+CREATE INDEX idx_books_title_trgm ON books USING GIST (title gist_trgm_ops);
 CREATE INDEX idx_book_categories_book_id ON book_categories(book_id);
 CREATE INDEX idx_book_tags_book_id ON book_tags(book_id);
 CREATE INDEX idx_notifications_user_id ON notifications(user_id);
