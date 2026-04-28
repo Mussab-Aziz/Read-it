@@ -338,8 +338,13 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
 
         {/* Audiobook Indicator */}
         {audiobook ? (
-          <View 
+          <TouchableOpacity 
             style={[styles.summaryIndicator, styles.audiobookIndicator]}
+            onPress={() => navigation.navigate('AudioBooksView', { 
+              audiobookId: audiobook.audiobook_id, 
+              bookId: audiobook.book_id 
+            })}
+            activeOpacity={0.75}
           >
             <View style={styles.summaryContent}>
               <Headphones size={20} color="#FF9800" strokeWidth={2} />
@@ -352,7 +357,7 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
                 </Text>
               </View>
             </View>
-          </View>
+          </TouchableOpacity>
         ) : (
           <View style={[styles.summaryIndicatorEmpty, styles.audiobookIndicatorEmpty]}>
             <View style={styles.summaryContent}>

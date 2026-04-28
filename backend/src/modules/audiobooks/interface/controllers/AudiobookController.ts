@@ -126,7 +126,7 @@ export class AudiobookController {
         duration_seconds: durationSec,
         pricing_type: pricing_type || 'free',
         selling_price: selling_price ? parseFloat(selling_price) : 0,
-        is_published: req.body.is_published || false,
+        is_published: true,
       };
 
       const audiobook = await this.audiobookService.uploadAudiobook(audiobookData);

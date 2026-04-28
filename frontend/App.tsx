@@ -40,6 +40,7 @@ import CreateSummary from './src/Screens/BookSummary/CreateSummaryPage';
 import CreateShortScreen from './src/Screens/Shorts/ShortsCreationPage';
 import ShortsView from './src/Screens/Shorts/ShortsFeed';
 import AddAudioBook from './src/Screens/AudioBooks/AudioBookUpload';
+import AudioBooksLibrary from './src/Screens/AudioBooks/AudioBooksLibrary';
 import AudioBooksView from './src/Screens/AudioBooks/AudioBooksListen';
 import ReadSummaryPage from './src/Screens/BookSummary/ReadSummary';
 import SummaryFeed from './src/Screens/BookSummary/SummaryFeed';
@@ -98,7 +99,8 @@ export type RootStackParamList = {
   CreateShort: undefined;
   ShortsView: undefined;
   AddAudioBook: { audiobookId?: string };
-  AudioBooksView: undefined;
+  AudioBooksLibrary: undefined;
+  AudioBooksView: { audiobookId: string; bookId?: string };
   SummaryFeed: undefined;
   ReadSummaryPage: { summaryId: string };
   CoReaderCreationPage: undefined;
@@ -196,6 +198,7 @@ export default function App() {
             <Stack.Screen name="CreateShort" component={CreateShortScreen} />
             <Stack.Screen name="ShortsView" component={ShortsView} />
             <Stack.Screen name="AddAudioBook" component={AddAudioBook} />
+            <Stack.Screen name="AudioBooksLibrary" component={AudioBooksLibrary} />
             <Stack.Screen name="AudioBooksView" component={AudioBooksView} />
             <Stack.Screen name="SummaryFeed" component={SummaryFeed} />
             <Stack.Screen name="ReadSummaryPage" component={ReadSummaryPage} />

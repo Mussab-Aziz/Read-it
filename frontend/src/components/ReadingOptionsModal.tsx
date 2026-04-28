@@ -58,7 +58,7 @@ const READING_OPTIONS: ReadingOption[] = [
     label: 'Audio Book',
     description: 'Listen while on the go',
     icon: Headphones,
-    screen: 'AudioBooksView',
+    screen: 'AudioBooksLibrary',
     accentColor: '#C084FC',
   },
 ];

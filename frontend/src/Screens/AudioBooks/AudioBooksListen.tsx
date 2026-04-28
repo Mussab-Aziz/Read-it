@@ -23,8 +23,15 @@ const AudioBookPlayer: React.FC<{ route?: any; navigation?: any }> = ({
   route,
   navigation,
 }) => {
-  const audiobookId = route?.params?.audiobookId || 1; // Default for demo (convert to string for API)
+  const audiobookId = route?.params?.audiobookId;
   const bookId = route?.params?.bookId;
+
+  // If no audiobookId provided, go back
+  useEffect(() => {
+    if (!audiobookId) {
+      navigation?.goBack();
+    }
+  }, [audiobookId]);
 
   // --- Audio State ---
   const soundRef = useRef<any>(null); // Reference to Audio.Sound
@@ -44,6 +51,7 @@ const AudioBookPlayer: React.FC<{ route?: any; navigation?: any }> = ({
 
   // ─── Load audiobook data and initialize player ───
   useEffect(() => {
+    if (!audiobookId) return;
     const loadAudiobook = async () => {
       try {
         setIsLoading(true);
