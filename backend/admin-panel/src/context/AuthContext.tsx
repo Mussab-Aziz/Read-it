@@ -10,7 +10,15 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('admin_token'));
+  const [token, setToken] = useState<string | null>(() => {
+    const stored = localStorage.getItem('admin_token');
+    // Clear obviously empty/whitespace tokens
+    if (!stored || !stored.trim()) {
+      localStorage.removeItem('admin_token');
+      return null;
+    }
+    return stored;
+  });
 
   const login = (t: string) => {
     localStorage.setItem('admin_token', t);

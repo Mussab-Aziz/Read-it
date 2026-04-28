@@ -19,6 +19,7 @@ import { audiobookService, Audiobook } from '../../services/audiobookService';
 import savedBooksService from '../../services/savedBooksService';
 import { addToCart } from '../../features/cart/api/cartApi';
 import Toast from '../../components/Toast';
+import ReportBookSheet from '../BookDisputes/ReportBookSheet';
 
 const { width } = Dimensions.get('window');
 
@@ -56,6 +57,7 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+  const [reportSheetVisible, setReportSheetVisible] = useState(false);
 
   useEffect(() => {
     loadBook();
@@ -288,6 +290,12 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
                   strokeWidth={2} 
                 />
               </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.iconButton}
+                onPress={() => setReportSheetVisible(true)}
+              >
+                <AlertCircle size={24} color="#FDFCF7" strokeWidth={2} />
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -502,6 +510,20 @@ export default function BookDetailsScreen({ navigation, route }: { navigation: a
         type={toastType}
         onDismiss={() => setToastVisible(false)}
       />
+      {book && (
+        <ReportBookSheet
+          visible={reportSheetVisible}
+          bookId={book.book_id}
+          bookTitle={book.title}
+          onClose={() => setReportSheetVisible(false)}
+          onSuccess={() => {
+            setReportSheetVisible(false);
+            setToastMessage('Report submitted. We\'ll review it shortly.');
+            setToastType('success');
+            setToastVisible(true);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }

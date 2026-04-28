@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, AlertCircle, Share2, Heart, MoreVertical, BookOpen, CheckCircle, Headphones } from 'lucide-react-native';
+import ReportBookSheet from '../BookDisputes/ReportBookSheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../../config/api';
 import { getAuthorInfo } from '../../services/bookService';
@@ -24,6 +25,7 @@ interface BookDetailsScreenProps {
 
 const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('about');
+  const [reportSheetVisible, setReportSheetVisible] = useState(false);
   const [hasSummaries] = useState(true); // Mock data - in real app, fetch from backend
   const [audiobook, setAudiobook] = useState<Audiobook | null>(null);
   const [authorInfo, setAuthorInfo] = useState<{ publishedBooksCount: number } | null>(null);
@@ -104,7 +106,7 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
             </TouchableOpacity>
 
             <View style={styles.rightButtons}>
-              <TouchableOpacity style={styles.iconButton}>
+              <TouchableOpacity style={styles.iconButton} onPress={() => setReportSheetVisible(true)}>
                 <AlertCircle size={24} color="#FDFCF7" strokeWidth={2} />
               </TouchableOpacity>
               <TouchableOpacity style={styles.iconButton}>
@@ -297,6 +299,13 @@ const BookDetailsScreen: React.FC<BookDetailsScreenProps> = ({ navigation }) => 
 
         <View style={{ height: 20 }} />
       </ScrollView>
+      <ReportBookSheet
+        visible={reportSheetVisible}
+        bookId="mock-book-id"
+        bookTitle="Rich Dad Poor Dad"
+        onClose={() => setReportSheetVisible(false)}
+        onSuccess={() => setReportSheetVisible(false)}
+      />
     </SafeAreaView>
   );
 };

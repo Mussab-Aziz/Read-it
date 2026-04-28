@@ -60,6 +60,8 @@ import GamificationHub from './src/Screens/Gamification/GamificationHub';
 import ReadingStreaksScreen from './src/Screens/Gamification/ReadingStreaks';
 import BadgesScreen from './src/Screens/Gamification/BadgesScreen';
 import ReadingChallengesScreen from './src/Screens/Gamification/ReadingChallenges';
+import MyDisputesScreen from './src/Screens/BookDisputes/MyDisputesScreen';
+import DisputeDetailScreen from './src/Screens/BookDisputes/DisputeDetailScreen';
 
 export type RootStackParamList = {
   SignupOptions: undefined;
@@ -140,6 +142,8 @@ export type RootStackParamList = {
   ReadingStreaks: undefined;
   BadgesScreen: undefined;
   ReadingChallenges: undefined;
+  MyDisputesScreen: undefined;
+  DisputeDetail: { disputeId: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -234,6 +238,8 @@ export default function App() {
             <Stack.Screen name="ReadingStreaks" component={ReadingStreaksScreen} />
             <Stack.Screen name="BadgesScreen" component={BadgesScreen} />
             <Stack.Screen name="ReadingChallenges" component={ReadingChallengesScreen} />
+            <Stack.Screen name="MyDisputesScreen" component={MyDisputesScreen} />
+            <Stack.Screen name="DisputeDetail" component={DisputeDetailScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </StripeProvider>

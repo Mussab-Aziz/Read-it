@@ -3,6 +3,7 @@
 // For iOS Simulator use: http://localhost:3000/api
 // For Physical Device use: http://YOUR_IP:3000/api
 const API_BASE_URL = 'http://10.0.2.2:3000/api';
+export const API_SERVER_URL = 'http://10.0.2.2:3000';
 
 export const API_ENDPOINTS = {
   AUTH: {
@@ -159,6 +160,12 @@ export const API_ENDPOINTS = {
     DELETE_CHALLENGE: (id: string) => `${API_BASE_URL}/gamification/challenges/${id}`,
     DAILY_QUOTE: `${API_BASE_URL}/gamification/daily-quote`,
     SUMMARY: `${API_BASE_URL}/gamification/summary`,
+  },
+  DISPUTES: {
+    CREATE: `${API_BASE_URL}/book-disputes`,
+    MY_DISPUTES: `${API_BASE_URL}/book-disputes/my`,
+    GET_BY_ID: (disputeId: string) => `${API_BASE_URL}/book-disputes/${disputeId}`,
+    SEND_MESSAGE: (disputeId: string) => `${API_BASE_URL}/book-disputes/${disputeId}/messages`,
   },
 };
 

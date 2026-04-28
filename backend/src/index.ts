@@ -19,6 +19,7 @@ import coReadingRoutes from './modules/co_reading/interface/routes/coReading.rou
 import friendshipRoutes from './modules/friends/interface/routes/friendship.routes';
 import gamificationRoutes from './modules/gamification/interface/routes/gamification.routes';
 import adminRoutes from './modules/admin/interface/routes/admin.routes';
+import bookDisputeRoutes from './modules/book_disputes/interface/routes/bookDispute.routes';
 import { errorHandler } from './shared/middleware/errorHandler';
 import pool from './shared/database/config';
 
@@ -83,6 +84,7 @@ app.use('/api/co-reading', coReadingRoutes);
 app.use('/api/friends', friendshipRoutes);
 app.use('/api/gamification', gamificationRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/book-disputes', bookDisputeRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

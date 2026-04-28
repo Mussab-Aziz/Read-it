@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { path: '/summaries', label: 'Summaries',    icon: '📝' },
   { path: '/communities', label: 'Communities', icon: '🏘' },
   { path: '/reports',   label: 'Reports',      icon: '🚩' },
+  { path: '/book-disputes', label: 'Book Disputes', icon: '⚖️' },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {

@@ -125,6 +125,41 @@ export const uploadManuscript = multer({
   fileFilter: manuscriptFilter
 }).single('manuscript');
 
+// Storage configuration for dispute attachments
+const disputeAttachmentsDir = path.join(uploadsDir, 'dispute_attachments');
+if (!fs.existsSync(disputeAttachmentsDir)) {
+  fs.mkdirSync(disputeAttachmentsDir, { recursive: true });
+}
+
+const disputeAttachmentStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, disputeAttachmentsDir);
+  },
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const extFromMime: Record<string, string> = {
+      'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png',
+      'image/gif': '.gif', 'application/pdf': '.pdf',
+    };
+    const ext = path.extname(file.originalname) || extFromMime[file.mimetype] || '.jpg';
+    cb(null, 'dispute-' + uniqueSuffix + ext);
+  },
+});
+
+const disputeAttachmentFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowedMime = /image\/(jpeg|jpg|png|gif)|application\/pdf/;
+  if (allowedMime.test(file.mimetype)) {
+    return cb(null, true);
+  }
+  cb(new Error('Only image files (jpeg, jpg, png, gif) and PDF are allowed for attachments'));
+};
+
+export const uploadDisputeAttachment = multer({
+  storage: disputeAttachmentStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: disputeAttachmentFilter,
+}).single('attachment');
+
 // Utility function to safely stringify with size limits
 export const safeStringify = (data: any, maxSizeBytes: number = 10 * 1024 * 1024): string | null => {
   try {

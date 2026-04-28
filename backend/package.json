@@ -19,7 +19,7 @@
     "dotenv": "^17.2.3",
     "epub2": "^3.0.2",
     "express": "^5.2.1",
-    "fuse.js": "^7.0.0",
+    "fuse.js": "^7.3.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "music-metadata": "^8.1.0",

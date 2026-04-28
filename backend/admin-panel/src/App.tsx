@@ -11,6 +11,7 @@ import ShortsPage from './pages/ShortsPage';
 import SummariesPage from './pages/SummariesPage';
 import CommunitiesPage from './pages/CommunitiesPage';
 import ReportsPage from './pages/ReportsPage';
+import BookDisputesPage from './pages/BookDisputesPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -37,6 +38,7 @@ function AppRoutes() {
                 <Route path="summaries"   element={<SummariesPage />} />
                 <Route path="communities" element={<CommunitiesPage />} />
                 <Route path="reports"     element={<ReportsPage />} />
+                <Route path="book-disputes" element={<BookDisputesPage />} />
                 <Route path="*"           element={<Navigate to="/dashboard" replace />} />
               </Routes>
             </Layout>

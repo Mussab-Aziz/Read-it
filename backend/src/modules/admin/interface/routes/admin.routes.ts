@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { AdminController } from '../controllers/AdminController';
 import { authenticateAdmin } from '../../../../shared/middleware/adminAuth';
+import { uploadDisputeAttachment } from '../../../../shared/middleware/upload';
 
 const router = Router();
 const admin = new AdminController();
@@ -41,5 +42,12 @@ router.get('/communities', admin.getCommunities);
 // Reports
 router.get('/reports', admin.getReports);
 router.patch('/reports/:reportId/status', admin.updateReportStatus);
+
+// Book Disputes
+router.get('/book-disputes', admin.getBookDisputes);
+router.get('/book-disputes/:disputeId', admin.getBookDisputeById);
+router.post('/book-disputes/:disputeId/messages', uploadDisputeAttachment, admin.replyToBookDispute);
+router.patch('/book-disputes/:disputeId/status', admin.updateBookDisputeStatus);
+router.delete('/book-disputes/:disputeId/book', admin.deleteDisputedBook);
 
 export default router;

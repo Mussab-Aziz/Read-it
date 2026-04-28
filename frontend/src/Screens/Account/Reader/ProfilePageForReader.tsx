@@ -28,7 +28,8 @@ import {
   LogOut, 
   ChevronRight,
   Book,
-  Users
+  Users,
+  Flag
 } from 'lucide-react-native';
 import authService, { User as UserType } from '../../../services/authService';
 import BottomNav from '../../../components/BottomNav';
@@ -246,6 +247,7 @@ export default function ProfileScreen({ navigation }: { navigation: any }) {
           <MenuItem icon={Bell} label="Notification" onPress={() => navigation.navigate('NotificationPage')} />
           <MenuItem icon={Book} label="Genre Preferences" onPress={() => navigation.navigate('GenrePreferencesEdit')} />
           <MenuItem icon={CreditCard} label="Payment" onPress={() => navigation.navigate('PaymentMethodPage')} hasDivider />
+          <MenuItem icon={Flag} label="My Disputes" onPress={() => navigation.navigate('MyDisputesScreen')} hasDivider />
           
           <MenuItem icon={Clock} label="Deactivate Account" onPress={() => navigation.navigate('DeactivateAccount')} />
           <MenuItem icon={Trash2} label="Delete Account" onPress={() => navigation.navigate('DeleteAccount')} />

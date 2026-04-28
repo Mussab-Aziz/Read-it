@@ -14,6 +14,11 @@ function authHeaders(): HeadersInit {
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, { ...options, headers: authHeaders() });
   const json = await res.json();
+  if (res.status === 401) {
+    localStorage.removeItem('admin_token');
+    window.location.href = '/login';
+    throw new Error(json.message || 'Unauthorized');
+  }
   if (!res.ok) {
     throw new Error(json.message || 'Request failed');
   }
@@ -95,3 +100,35 @@ export const updateReportStatus = (reportId: string, status: string) =>
     method: 'PATCH',
     body: JSON.stringify({ status }),
   });
+
+// ─── Book Disputes ────────────────────────────────────────────────────────────
+export const getBookDisputes = (params: Record<string, string | number>) =>
+  request<any>(`${BASE}/book-disputes?${new URLSearchParams(params as any)}`);
+
+export const getBookDisputeById = (disputeId: string) =>
+  request<any>(`${BASE}/book-disputes/${disputeId}`);
+
+export const updateBookDisputeStatus = (disputeId: string, status: string, admin_note?: string) =>
+  request<any>(`${BASE}/book-disputes/${disputeId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, admin_note }),
+  });
+
+export const deleteDisputedBook = (disputeId: string) =>
+  request<any>(`${BASE}/book-disputes/${disputeId}/book`, { method: 'DELETE' });
+
+export async function replyToBookDispute(disputeId: string, message: string, file?: File | null) {
+  const token = getToken();
+  const formData = new FormData();
+  formData.append('message', message);
+  if (file) formData.append('attachment', file);
+
+  const res = await fetch(`${BASE}/book-disputes/${disputeId}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Request failed');
+  return json.data;
+}

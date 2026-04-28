@@ -2,7 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { AdminRepository } from '../../infrastructure/repositories/AdminRepository';
-import { UnauthorizedError, NotFoundError } from '../../../../shared/utils/AppError';
+import { BookDisputeRepository } from '../../../book_disputes/infrastructure/repositories/BookDisputeRepository';
+import { UnauthorizedError, NotFoundError, ValidationError } from '../../../../shared/utils/AppError';
 
 // ─── Hardcoded Admin Credentials ─────────────────────────────────────────────
 // To change credentials, update these constants and redeploy.
@@ -21,9 +22,11 @@ function secureCompare(a: string, b: string): boolean {
 
 export class AdminController {
   private repo: AdminRepository;
+  private disputeRepo: BookDisputeRepository;
 
   constructor() {
     this.repo = new AdminRepository();
+    this.disputeRepo = new BookDisputeRepository();
   }
 
   // ─── Auth ──────────────────────────────────────────────────────────────────
@@ -306,6 +309,137 @@ export class AdminController {
       );
 
       res.status(200).json({ status: 'success', data: report });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // ─── Book Disputes ─────────────────────────────────────────────────────────
+
+  getBookDisputes = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const page = Math.max(1, parseInt(req.query.page as string) || 1);
+      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
+      const status = (req.query.status as string) || 'all';
+
+      const result = await this.disputeRepo.getAllDisputes(page, limit, status);
+      res.status(200).json({ status: 'success', data: result });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getBookDisputeById = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { disputeId } = req.params;
+      const dispute = await this.disputeRepo.getDisputeById(disputeId);
+      if (!dispute) throw new NotFoundError('Dispute not found');
+
+      const messages = await this.disputeRepo.getMessages(disputeId);
+      res.status(200).json({ status: 'success', data: { dispute, messages } });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  replyToBookDispute = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { disputeId } = req.params;
+      const { message } = req.body;
+      const hasAttachment = !!(req as any).file;
+
+      if (!hasAttachment && (!message || typeof message !== 'string' || message.trim().length === 0)) {
+        throw new ValidationError('message is required');
+      }
+
+      const dispute = await this.disputeRepo.getDisputeById(disputeId);
+      if (!dispute) throw new NotFoundError('Dispute not found');
+
+      if (dispute.status === 'resolved' || dispute.status === 'dismissed') {
+        return res.status(400).json({ status: 'error', message: 'Cannot reply to a closed dispute' });
+      }
+
+      // Handle optional file attachment
+      let attachmentUrl: string | null = null;
+      let attachmentName: string | null = null;
+      if ((req as any).file) {
+        attachmentUrl = `/uploads/dispute_attachments/${(req as any).file.filename}`;
+        attachmentName = (req as any).file.originalname;
+      }
+
+      const msg = await this.disputeRepo.addMessage({
+        dispute_id: disputeId,
+        sender_type: 'admin',
+        sender_id: null,
+        message: (message || '').trim(),
+        attachment_url: attachmentUrl,
+        attachment_name: attachmentName,
+      });
+
+      await this.repo.logAdminAction(
+        'DISPUTE_REPLY',
+        'dispute',
+        disputeId,
+        `Admin replied to dispute ${disputeId}`
+      );
+
+      res.status(201).json({ status: 'success', data: { message: msg } });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  updateBookDisputeStatus = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { disputeId } = req.params;
+      const { status, admin_note } = req.body;
+
+      const allowed = ['open', 'in_progress', 'resolved', 'dismissed'];
+      if (!allowed.includes(status)) {
+        return res.status(400).json({ status: 'error', message: `Status must be one of: ${allowed.join(', ')}` });
+      }
+
+      const dispute = await this.disputeRepo.updateDisputeStatus(disputeId, status, admin_note);
+      if (!dispute) throw new NotFoundError('Dispute not found');
+
+      await this.repo.logAdminAction(
+        'UPDATE_DISPUTE_STATUS',
+        'dispute',
+        disputeId,
+        `Dispute ${disputeId} status changed to ${status}`
+      );
+
+      res.status(200).json({ status: 'success', data: { dispute } });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteDisputedBook = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { disputeId } = req.params;
+
+      const dispute = await this.disputeRepo.getDisputeById(disputeId);
+      if (!dispute) throw new NotFoundError('Dispute not found');
+
+      const deleted = await this.repo.deleteBook(dispute.book_id);
+      if (!deleted) throw new NotFoundError('Book not found or already deleted');
+
+      // Auto-resolve the dispute after deletion
+      await this.disputeRepo.updateDisputeStatus(
+        disputeId,
+        'resolved',
+        'Book removed by admin following dispute review'
+      );
+
+      await this.repo.logAdminAction(
+        'DELETE_DISPUTED_BOOK',
+        'book',
+        dispute.book_id,
+        `Book ${dispute.book_id} deleted via dispute ${disputeId}`
+      );
+
+      res.status(200).json({ status: 'success', message: 'Book deleted and dispute resolved' });
     } catch (error) {
       next(error);
     }
